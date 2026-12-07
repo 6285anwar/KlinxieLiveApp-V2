@@ -1,0 +1,280 @@
+{% load static %}
+<!DOCTYPE html><html lang="en"><head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>KLINXIE | Professional Shoe Laundry</title>
+            <meta name="description"
+          content="KLINXIE provides professional shoe laundry, cleaning, care and finishing services.">
+
+    <link rel="icon"
+          type="image/png"
+          href="{% static 'admin/images/KLINXIE-logo.png' %}">
+        <link rel="stylesheet" href="{% static 'landing/css/main.css' %}">
+        <link rel="stylesheet" href="{% static 'landing/css/responsive.css' %}">
+    </head>
+<body>
+        <!-- Header Section -->
+        <header class="header-container">
+            <div class="top-navbar">
+                <img src="{% static 'admin/images/logo.png' %}" alt="main-logo" class="icon-logo">
+                <div class="navbar-information">
+                    <div class="media-social-container">
+                        <a href="#"><i class="media-social-icon fa-brands fa-facebook"></i></a>
+                        <a href="#"><i class="media-social-icon fa-brands fa-x-twitter"></i></a>
+                        <a href="#"><i class="media-social-icon fa-brands fa-youtube"></i></a>
+                        <a href="#"><i class="media-social-icon fa-brands fa-telegram"></i></a>
+                    </div>
+
+                    <div class="navbar-contact navbar-mail">
+                        <i class="navbar-contact-icon fa-regular fa-envelope-open"></i>
+                        <div class="navbar-contact-info">
+                            <span class="contact-name">Mail us to</span>
+                            <p class="contact-value">
+                                <a href="mailto:info@klinxie.com">info@klinxie.com</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="navbar-contact navbar-call">
+                        <i class="navbar-contact-icon fa-solid fa-phone-volume"></i>
+                        <div class="navbar-contact-info">
+                            <span class="contact-name">Call Center</span>
+                            <p class="contact-value">
+                                <a href="tel:+919744488876">+91 9744488876</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- Navbar Dekstop -->
+            <nav class="nv-wrapper">
+                <img src="{% static 'admin/images/logo.png' %}" alt="main-logo" class="icon-logo nv-logo" >
+                <div class="nv-menu">
+                    <ul class="nv-list">
+                        <li><a class="nv-link" href="{% url 'index' %}">Home</a></li>
+                        <li><a class="nv-link" href="{% url 'about_us' %}">About Us</a></li>
+                        <li><a class="nv-link" href="{% url 'services' %}">Service</a></li>
+
+                        <li class="nv-has-dropdown nv-dropdown-parent">
+                            <a class="nv-link" href="#page">Page <i class="fa-solid fa-angle-down"></i></a>
+                            <ul class="nv-dropdown">
+                                <li><a class="nv-link" href="{% url 'index' %}#testimonial">Testimonial</a></li>
+                                <li><a class="nv-link" href="{% url 'index' %}#why-choose-us">Why Choose Us</a></li>
+                                <li><a class="nv-link" href="{% url 'index' %}#pricing">Pricing</a></li>
+                                <li><a class="nv-link" href="{% url 'terms_and_conditions' %}">Terms and Conditions</a></li>
+                                
+                            </ul>
+                        </li>
+
+                        <li><a class="nv-link" href="{% url 'contact_us' %}">Contact Us</a></li>
+
+                        <!-- <li class="nv-has-dropdown nv-dropdown-parent">
+                            <a class="nv-link" href="#blog">Blog <i class="fa-solid fa-angle-down"></i></a>
+                            <ul class="nv-dropdown">
+                                <li><a class="nv-link" href="{% static 'landing/blog.html' %}">Blog</a></li>
+                                <li><a class="nv-link" href="{% static 'landing/post.html' %}">Single Post</a></li>
+                            </ul>
+                        </li> -->
+                    </ul>
+                </div>
+
+                <a href="{% url 'contact_us' %}" class="service-button service-navbar-button">
+                    Get Service
+                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                </a>
+
+                <button class="nv-burger" id="openMobileMenu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </nav>
+        </header>
+
+        <!-- Navbar Mobile (Sidebar) -->
+        <nav class="sb-panel" id="mobileSidebar">
+            <div class="sb-top">
+                <button class="sb-close-btn" id="closeMobileMenu">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <ul class="sb-list">
+                <li><a class="nv-link" href="{% url 'index' %}">Home</a></li>
+                <li><a class="nv-link" href="{% url 'about_us' %}">About us</a></li>
+                <li><a class="nv-link" href="{% url 'services' %}">Service</a></li>
+
+                <!-- <li class="sb-has-dropdown nv-dropdown-parent">
+                    <a class="nv-link" href="#pages">Pages <i class="fa-solid fa-angle-down"></i></a>
+                    <ul class="sb-submenu">
+                        <li><a class="nv-link" href="#testimonial">Testimonial</a></li>
+                        <li><a class="nv-link" href="#why-choose-us">Why Choose Us</a></li>
+                        <li><a class="nv-link" href="#pricing">Pricing</a></li>
+                        <li><a class="nv-link" href="{% url 'terms_and_conditions' %}">Terms and Conditions</a></li>terms_and_conditions
+                        <li>
+    <a class="nv-link" href="{% url 'page_404' %}">
+        404 Page
+    </a>
+</li>
+                    </ul>
+                </li> -->
+
+                <li><a class="nv-link" href="{% url 'contact_us' %}">Contact us</a></li>
+
+                <!-- <li class="sb-has-dropdown nv-dropdown-parent">
+                    <a class="nv-link" href="#blog">Blog <i class="fa-solid fa-angle-down"></i></a>
+                    <ul class="sb-submenu">
+                        <li><a class="nv-link" href="{% static 'landing/blog.html' %}">Blog</a></li>
+                        <li><a class="nv-link" href="{% static 'landing/post.html' %}">Single Post</a></li>
+                    </ul>
+                </li> -->
+            </ul>
+        </nav>
+{% block content %}
+{% endblock %}
+      
+
+
+<!-- WhatsApp Floating Button -->
+<a href="https://wa.me/919744488876?text=Hi%20Klinxie%2C%20what%20services%20do%20you%20provide%3F"
+   class="whatsapp-float" 
+   target="_blank"
+   aria-label="Chat on WhatsApp">
+    <i class="fab fa-whatsapp"></i>
+</a>
+
+<style>
+.whatsapp-float {
+    position: fixed;
+    width: 58px;
+    height: 58px;
+    bottom: 25px;
+    right: 25px;
+    background: #25D366;
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    text-decoration: none;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    z-index: 9999;
+    transition: all 0.3s ease;
+}
+
+.whatsapp-float:hover {
+    background: #128C7E;
+    color: #fff;
+    transform: scale(1.1);
+}
+
+@media (max-width: 768px) {
+    .whatsapp-float {
+        width: 52px;
+        height: 52px;
+        bottom: 18px;
+        right: 18px;
+        font-size: 30px;
+    }
+}
+</style>
+
+ 
+
+
+
+
+        <footer class="section footer-section">
+            <div class="footer__page-layout">
+                <div class="footer-home">
+                    <div class="footer-company">
+                        <img src="{% static 'admin/images/logo.png' %}" alt="main-logo" class="icon-logo animation-box anim-normal anim-delay-none" data-animation="fade-up">
+
+                     <h3 class="footer-title animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+    Professional Shoe Cleaning &amp; Care
+</h3>
+
+<p class="footer-decription animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+    KLINXIE provides professional shoe cleaning services to keep your
+    favourite footwear fresh, clean and looking their best.
+</p>
+                        <div class="media-social-container animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                            <a href="#"><i class="media-social-icon fa-brands fa-facebook"></i></a>
+                            <a href="#"><i class="media-social-icon fa-brands fa-x-twitter"></i></a>
+                            <a href="#"><i class="media-social-icon fa-brands fa-youtube"></i></a>
+                            <a href="#"><i class="media-social-icon fa-brands fa-telegram"></i></a>
+                        </div>
+                    </div>
+
+                    <div class="footer-company-info">
+                        <div class="footer-navigation">
+                            <div class="footer-menu">
+                                <h4 class="footer-menu-title animation-box anim-slow anim-delay-md" data-animation="fade-up">
+                                    Page
+                                </h4>
+
+                                <ul class="footer-menu-list animation-box anim-slow anim-delay-lg" data-animation="fade-up">
+                                    <li><a class="footer-menu-item" href="{% url 'index' %}">Home</a></li>
+                                    <li><a class="footer-menu-item" href="{% url 'services' %}">Service</a></li>
+                                    <li><a class="footer-menu-item" href="{% url 'about_us' %}">About us</a></li>
+                                    <li><a class="footer-menu-item" href="{% url 'contact_us' %}">Contact us</a></li>
+                                </ul>
+                            </div>
+<!-- 
+                            <div class="footer-menu">
+                                <h4
+                                    class="footer-menu-title animation-box anim-slow anim-delay-md"
+                                    data-animation="fade-up"
+                                >
+                                    Other
+                                </h4>
+
+                                <ul
+                                    class="footer-menu-list animation-box anim-slow anim-delay-lg"
+                                    data-animation="fade-up"
+                                >
+                                    <li><a class="footer-menu-item" href="#">Support</a></li>
+                                    <li><a class="footer-menu-item" href="{% url 'terms_and_conditions' %}">Terms and Conditions</a></li>
+                                    <li><a class="footer-menu-item" href="{% url 'privacy_policy' %}">Privacy Policy</a></li>
+                                </ul>
+                            </div> -->
+
+                            <div class="footer-menu">
+                                <h4 class="footer-menu-title animation-box anim-slow anim-delay-md" data-animation="fade-up">
+                                    More Info
+                                </h4>
+                                <div class="footer-contact-item">
+                                    <div class="footer-contact-item animation-box anim-slow anim-delay-lg" data-animation="fade-up">
+                                        <i class="fa-solid fa-envelope"></i>
+                                        <span>
+                                            <a href="mailto:info@klinxie.com">info@klinxie.com</a>
+                                        </span>
+                                    </div>
+
+                                    <div class="footer-contact-item animation-box anim-slow anim-delay-lg" data-animation="fade-up">
+                                        <i class="fa-solid fa-clock"></i>
+                                        <span>Mon - Fri : 9.00 am - 5.00 pm</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="footer-bottom">
+                            <p class="copyright animation-box anim-slow anim-delay-lg" data-animation="fade-up">
+                                 © {% now "Y" %} KLINXIE. All Rights Reserved.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        <script src="{% static 'landing/js/bootstrap.bundle.min.js' %}"></script>
+        <script src="{% static 'landing/js/main.js' %}"></script>
+    
+
+</body></html>

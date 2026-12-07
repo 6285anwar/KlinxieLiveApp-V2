@@ -1,0 +1,840 @@
+```html
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+
+{% block title %}All Orders{% endblock %}
+
+{% block content %}
+
+<style>
+ 
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 22px;
+    }
+
+    .page-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: #172033;
+        margin: 0;
+    }
+
+    .page-subtitle {
+        color: #718096;
+        font-size: 14px;
+        margin-top: 5px;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-bottom: 22px;
+    }
+
+    .stat-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        border: 1px solid #e5eaf2;
+    }
+
+    .stat-label {
+        font-size: 13px;
+        color: #718096;
+        margin-bottom: 8px;
+    }
+
+    .stat-value {
+        font-size: 27px;
+        font-weight: 700;
+        color: #172033;
+    }
+
+    .orders-card {
+        background: #fff;
+        border-radius: 14px;
+        border: 1px solid #e4e9f1;
+        overflow: hidden;
+    }
+
+    .status-tabs {
+        display: flex;
+        gap: 28px;
+        padding: 0 20px;
+        border-bottom: 1px solid #e1e7ef;
+        overflow-x: auto;
+    }
+
+    .status-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 19px 0 15px;
+        color: #5b687a;
+        text-decoration: none;
+        font-size: 15px;
+        border-bottom: 3px solid transparent;
+        white-space: nowrap;
+    }
+
+    .status-tab:hover {
+        color: #1463ff;
+    }
+
+    .status-tab.active {
+        color: #1463ff;
+        font-weight: 600;
+        border-bottom-color: #1463ff;
+    }
+
+    .tab-count {
+        min-width: 22px;
+        height: 22px;
+        padding: 0 7px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 20px;
+        background: #f2f5fa;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .filters {
+        padding: 24px 20px 18px;
+        display: grid;
+        grid-template-columns: 1.6fr 1fr 1fr 180px;
+        gap: 16px;
+        align-items: end;
+    }
+
+    .filter-group label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: #172033;
+        margin-bottom: 8px;
+    }
+
+    .input-wrap {
+        position: relative;
+    }
+
+    .input-wrap i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6b7788;
+        z-index: 2;
+    }
+
+    .form-control {
+        width: 100%;
+        height: 43px;
+        border: 1px solid #ccd5e2;
+        border-radius: 8px;
+        padding: 0 14px;
+        font-size: 14px;
+        color: #263348;
+        background: #fff;
+        box-sizing: border-box;
+        outline: none;
+    }
+
+    .search-input {
+        padding-left: 42px;
+    }
+
+    .form-control:focus {
+        border-color: #2870f7;
+        box-shadow: 0 0 0 3px rgba(40,112,247,.10);
+    }
+
+    .filter-btn {
+        height: 43px;
+        border: none;
+        border-radius: 8px;
+        background: #286cf4;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .filter-btn:hover {
+        background: #1558db;
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        padding: 0 20px 20px;
+    }
+
+    .orders-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1050px;
+    }
+
+    .orders-table th {
+        text-align: left;
+        padding: 15px 10px;
+        border-bottom: 1px solid #dce3ed;
+        color: #182235;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .orders-table td {
+        padding: 18px 10px;
+        border-bottom: 1px solid #dce3ed;
+        vertical-align: middle;
+        color: #273449;
+        font-size: 13px;
+    }
+
+    .orders-table tbody tr:hover {
+        background: #f8faff;
+    }
+
+    .order-id {
+        color: #1764e8;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .order-id:hover {
+        text-decoration: underline;
+    }
+
+    .order-date {
+        margin-top: 5px;
+        color: #718096;
+        font-size: 12px;
+    }
+
+    .customer-name {
+        font-weight: 600;
+        color: #263348;
+        margin-bottom: 5px;
+    }
+
+    .customer-phone {
+        color: #718096;
+        font-size: 12px;
+    }
+
+    .source-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 20px;
+        background: #f0eaff;
+        color: #7344d5;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .source-name {
+        font-weight: 600;
+        color: #253149;
+    }
+
+    .source-place {
+        color: #718096;
+        margin-top: 3px;
+        font-size: 12px;
+    }
+
+    .product-name {
+        font-weight: 600;
+        color: #263348;
+        margin-bottom: 4px;
+    }
+
+    .product-detail {
+        color: #718096;
+        font-size: 12px;
+    }
+
+    .service-badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 8px;
+        background: #eaf1ff;
+        color: #1d62e8;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .amount {
+        font-weight: 600;
+        color: #172033;
+        white-space: nowrap;
+    }
+
+    .payment-badge {
+        display: inline-block;
+        padding: 7px 13px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .payment-paid {
+        background: #e2f4e8;
+        color: #079447;
+    }
+
+    .payment-advance {
+        background: #fff1dc;
+        color: #f28b00;
+    }
+
+    .payment-pending {
+        background: #f5f7fa;
+        color: #cbd3df;
+    }
+
+    .payment-refunded {
+        background: #ffe7e7;
+        color: #dc2626;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 7px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .status-pending {
+        background: #f5f7fa;
+        color: #aab5c5;
+    }
+
+    .status-verified {
+        background: #e8efff;
+        color: #2563eb;
+    }
+
+    .status-processing {
+        background: #e8efff;
+        color: #2563eb;
+    }
+
+    .status-shipped {
+        background: #eee9ff;
+        color: #7145d6;
+    }
+
+    .status-delivered {
+        background: #e1f4e8;
+        color: #008f45;
+    }
+
+    .status-cancelled {
+        background: #ffe6e6;
+        color: #e11d48;
+    }
+
+    .view-btn {
+        width: 38px;
+        height: 36px;
+        border-radius: 6px;
+        border: 1px solid #ccd7e7;
+        background: #f4f7fb;
+        color: #111827;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+    }
+
+    .view-btn:hover {
+        background: #e8f0ff;
+        border-color: #8fb1f5;
+        color: #1764e8;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 70px 20px;
+        color: #718096;
+    }
+
+    .empty-state i {
+        font-size: 40px;
+        color: #cbd5e1;
+        margin-bottom: 15px;
+    }
+
+    .empty-state h4 {
+        margin: 0 0 7px;
+        color: #374151;
+        font-size: 17px;
+    }
+
+    .empty-state p {
+        margin: 0;
+        font-size: 13px;
+    }
+
+    @media (max-width: 1100px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .filters {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .orders-page {
+            padding: 18px 14px;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .filters {
+            grid-template-columns: 1fr;
+        }
+
+        .page-title {
+            font-size: 23px;
+        }
+    }
+</style>
+
+ 
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">All Orders</h1>
+            <div class="page-subtitle">All orders assigned to this service centre</div>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-value">{{ total_orders }}</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Pending Orders</div>
+            <div class="stat-value">{{ pending_orders }}</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Completed Orders</div>
+            <div class="stat-value">{{ completed_orders }}</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Cancelled Orders</div>
+            <div class="stat-value">{{ cancelled_orders }}</div>
+        </div>
+
+    </div>
+
+    <div class="orders-card">
+
+        <div class="status-tabs">
+
+            <a href="?status=all"
+               class="status-tab {% if active_status == 'all' %}active{% endif %}">
+                All
+                <span class="tab-count">{{ total_orders }}</span>
+            </a>
+
+            <a href="?status=Pending"
+               class="status-tab {% if active_status == 'Pending' %}active{% endif %}">
+                Pending
+                <span class="tab-count">{{ pending_orders }}</span>
+            </a>
+
+            <a href="?status=Processing"
+               class="status-tab {% if active_status == 'Processing' %}active{% endif %}">
+                Processing
+            </a>
+
+            <a href="?status=Shipped"
+               class="status-tab {% if active_status == 'Shipped' %}active{% endif %}">
+                Shipped
+            </a>
+
+            <a href="?status=Delivered"
+               class="status-tab {% if active_status == 'Delivered' %}active{% endif %}">
+                Delivered
+                <span class="tab-count">{{ completed_orders }}</span>
+            </a>
+
+            <a href="?status=Cancelled"
+               class="status-tab {% if active_status == 'Cancelled' %}active{% endif %}">
+                Cancelled
+                <span class="tab-count">{{ cancelled_orders }}</span>
+            </a>
+
+        </div>
+
+        <form method="GET" class="filters">
+
+            <input type="hidden" name="status" value="{{ active_status }}">
+
+            <div class="filter-group">
+                <label>Search</label>
+                <div class="input-wrap">
+                    <i class="fa fa-search"></i>
+                    <input
+                        type="text"
+                        name="q"
+                        class="form-control search-input"
+                        placeholder="Order ID, customer, phone, store..."
+                        value="{{ query|default:'' }}"
+                    >
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <label>From Date</label>
+                <input
+                    type="date"
+                    name="date_from"
+                    class="form-control"
+                    value="{{ date_from|default:'' }}"
+                >
+            </div>
+
+            <div class="filter-group">
+                <label>To Date</label>
+                <input
+                    type="date"
+                    name="date_to"
+                    class="form-control"
+                    value="{{ date_to|default:'' }}"
+                >
+            </div>
+
+            <div class="filter-group">
+                <button type="submit" class="filter-btn">
+                    Filter
+                </button>
+            </div>
+
+        </form>
+
+        <div class="table-wrapper">
+
+            {% if orders %}
+
+            <table class="orders-table">
+
+                <thead>
+                    <tr>
+                        <th>ORDER</th>
+                        <th>CUSTOMER</th>
+                        <th>SOURCE</th>
+                        <th>PRODUCT</th>
+                        <th>SERVICE</th>
+                        <th>AMOUNT</th>
+                        <th>PAYMENT</th>
+                        <th>STATUS</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                {% for order in orders %}
+
+                    <tr>
+
+                        <td>
+                            <a
+                                href="{% url 'sc_order_detail' order.pk %}"
+                                class="order-id"
+                            >
+                                #{{ order.order_id }}
+                            </a>
+
+                            <div class="order-date">
+                                {{ order.created_at|date:"d M Y" }}
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="customer-name">
+                                {{ order.customer.customer_name|default:"—" }}
+                            </div>
+
+                            {% if order.customer.phone %}
+                            <div class="customer-phone">
+                                <i class="fa fa-phone"></i>
+                                {{ order.customer.phone }}
+                            </div>
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            {% if order.collection_point %}
+
+                                <div class="source-badge">
+                                    <i class="fa fa-briefcase"></i>
+                                    CP
+                                </div>
+
+                                <div class="source-name">
+                                    {{ order.collection_point.collection_point_name|default:"Collection Point" }}
+                                </div>
+
+                                {% if order.collection_point.place %}
+                                <div class="source-place">
+                                    {{ order.collection_point.place }}
+                                </div>
+                                {% endif %}
+
+                            {% elif order.store %}
+
+                                <div class="source-badge">
+                                    <i class="fa fa-store"></i>
+                                    Store
+                                </div>
+
+                                <div class="source-name">
+                                    {{ order.store.store_name|default:"Store" }}
+                                </div>
+
+                            {% else %}
+
+                                <div class="source-name">
+                                    —
+                                </div>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if order.items.all %}
+
+                                {% with first_item=order.items.all|first %}
+
+                                    {% if first_item %}
+
+                                        <div class="product-name">
+                                            {{ first_item.product|default:"—" }}
+                                        </div>
+
+                                        {% if first_item.product_variant %}
+                                        <div class="product-detail">
+                                            {{ first_item.product_variant }}
+                                        </div>
+                                        {% elif first_item.item_name %}
+                                        <div class="product-detail">
+                                            {{ first_item.item_name }}
+                                        </div>
+                                        {% endif %}
+
+                                    {% else %}
+
+                                        <div class="product-name">—</div>
+
+                                    {% endif %}
+
+                                {% endwith %}
+
+                            {% else %}
+
+                                <div class="product-name">
+                                    —
+                                </div>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if order.service %}
+                                <span class="service-badge">
+                                    {{ order.service.service_name|default:"Service" }}
+                                </span>
+                            {% elif order.items.all %}
+
+                                {% with first_item=order.items.all|first %}
+
+                                    {% if first_item.service %}
+                                        <span class="service-badge">
+                                            {{ first_item.service.service_name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="service-badge">
+                                            —
+                                        </span>
+                                    {% endif %}
+
+                                {% endwith %}
+
+                            {% else %}
+
+                                <span class="service-badge">
+                                    —
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+                            <span class="amount">
+                                ₹{{ order.total_amount|floatformat:2 }}
+                            </span>
+                        </td>
+
+                        <td>
+
+                            {% with payment=order.payment_status|default:"Pending" %}
+
+                                {% if payment == "Paid" %}
+
+                                    <span class="payment-badge payment-paid">
+                                        Paid
+                                    </span>
+
+                                {% elif payment == "Advance" %}
+
+                                    <span class="payment-badge payment-advance">
+                                        Advance
+                                    </span>
+
+                                {% elif payment == "Refunded" %}
+
+                                    <span class="payment-badge payment-refunded">
+                                        Refunded
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="payment-badge payment-pending">
+                                        {{ payment }}
+                                    </span>
+
+                                {% endif %}
+
+                            {% endwith %}
+
+                        </td>
+
+                        <td>
+
+                            {% with current_status=order.order_status|default:"Pending" %}
+
+                                {% if current_status == "Pending" %}
+
+                                    <span class="status-badge status-pending">
+                                        Pending
+                                    </span>
+
+                                {% elif current_status == "Verified" or current_status == "verified" %}
+
+                                    <span class="status-badge status-verified">
+                                        Verified
+                                    </span>
+
+                                {% elif current_status == "Processing" or current_status == "processing" %}
+
+                                    <span class="status-badge status-processing">
+                                        Processing
+                                    </span>
+
+                                {% elif current_status == "Shipped" or current_status == "shipped" %}
+
+                                    <span class="status-badge status-shipped">
+                                        Shipped
+                                    </span>
+
+                                {% elif current_status == "Delivered" or current_status == "delivered" %}
+
+                                    <span class="status-badge status-delivered">
+                                        Delivered
+                                    </span>
+
+                                {% elif current_status == "Cancelled" or current_status == "cancelled" %}
+
+                                    <span class="status-badge status-cancelled">
+                                        Cancelled
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="status-badge status-pending">
+                                        {{ current_status }}
+                                    </span>
+
+                                {% endif %}
+
+                            {% endwith %}
+
+                        </td>
+
+                        <td>
+
+                            <a
+                                href="{% url 'sc_order_detail' order.pk %}"
+                                class="view-btn"
+                                title="View Order"
+                            >
+                                <i class="fa fa-eye"></i>
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            {% else %}
+
+                <div class="empty-state">
+                    <i class="fa fa-shopping-bag"></i>
+
+                    <h4>No orders found</h4>
+
+                    <p>
+                        There are no orders matching the selected filters.
+                    </p>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+ 
+
+{% endblock %}

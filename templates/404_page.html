@@ -1,0 +1,51 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" >
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" >
+        <title>KLINXIE | Professional Shoe Laundry</title>
+        <link rel="icon"
+          type="image/png"
+          href="{% static 'admin/images/KLINXIE-logo.png' %}">
+        <link rel="stylesheet" href="{% static 'landing/css/main.css' %}">
+        <link rel="stylesheet" href="{% static 'landing/css/responsive.css' %}">
+    </head>
+
+    <body>
+        <main>
+            <!-- Banner Page Section -->
+            <section class="banner-page-section">
+                <div class="banner-page__page-layout">
+                    <div class="banner-notFound">
+                        <div class="banner-info-notFound">
+                            <span class="404-page-info animation-box anim-slow anim-delay-md" data-animation="fade-up">
+                                404 Page
+                            </span>
+
+                            <h1 class="banner-title">Your Page is not found</h1>
+
+                            <p class="banner-page-description">
+                                The page you're looking for may have been moved, removed,
+                                or is temporarily unavailable. Don't worry! Your favourite
+                                shoes deserve the best care. 
+                            </p>
+
+                            <div class="animation-box anim-slow anim-delay-md" data-animation="fade-up">
+                                <a href="{% url 'index' %}" class="service-button">
+                                    Back to Home
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                            <div class="banner-title-and-menu"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <script src="{% static 'landing/js/main.js' %}"></script>
+        <script src="{% static 'landing/js/bootstrap.bundle.min.js' %}"></script>
+    </body>
+</html>

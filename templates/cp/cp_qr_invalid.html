@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Collection Point Unavailable</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f3f6fb;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 30px;
+        }
+
+        .error-card {
+            width: 100%;
+            max-width: 610px;
+
+            background: #ffffff;
+
+            border-radius: 20px;
+
+            padding: 52px 45px;
+
+            text-align: center;
+
+            box-shadow:
+                0 15px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        .icon {
+            width: 94px;
+            height: 94px;
+
+            margin: 0 auto 28px;
+
+            border-radius: 50%;
+
+            background: #fff1f2;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            color: #dc2626;
+
+            font-size: 48px;
+            font-weight: 700;
+        }
+
+        h1 {
+            margin: 0 0 16px;
+
+            color: #172033;
+
+            font-size: 32px;
+            font-weight: 700;
+
+            line-height: 1.2;
+        }
+
+        .message {
+            max-width: 470px;
+
+            margin: 0 auto 22px;
+
+            color: #64748b;
+
+            font-size: 17px;
+            line-height: 1.6;
+        }
+
+        .code {
+            display: inline-block;
+
+            padding: 10px 20px;
+
+            margin-bottom: 25px;
+
+            background: #f1f5f9;
+
+            border-radius: 9px;
+
+            color: #334155;
+
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .info {
+            margin: 0 auto;
+
+            max-width: 470px;
+
+            color: #64748b;
+
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .back-btn {
+            display: inline-flex;
+
+            align-items: center;
+            justify-content: center;
+
+            margin-top: 30px;
+
+            padding: 12px 24px;
+
+            background: #2563eb;
+
+            color: #ffffff;
+
+            text-decoration: none;
+
+            border-radius: 9px;
+
+            font-size: 15px;
+            font-weight: 600;
+
+            transition:
+                background 0.2s ease,
+                transform 0.2s ease,
+                box-shadow 0.2s ease;
+        }
+
+        .back-btn:hover {
+            background: #1d4ed8;
+
+            transform: translateY(-1px);
+
+            box-shadow:
+                0 6px 15px rgba(37, 99, 235, 0.22);
+        }
+
+        .back-btn:active {
+            transform: translateY(0);
+        }
+
+        @media (max-width: 600px) {
+
+            body {
+                padding: 20px;
+            }
+
+            .error-card {
+                padding: 40px 25px;
+                border-radius: 16px;
+            }
+
+            .icon {
+                width: 78px;
+                height: 78px;
+
+                font-size: 40px;
+
+                margin-bottom: 22px;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            .message {
+                font-size: 15px;
+            }
+
+            .info {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="error-card">
+
+        <!-- Error Icon -->
+        <div class="icon">
+            !
+        </div>
+
+        <!-- Heading -->
+        <h1>
+            Collection Point Unavailable
+        </h1>
+
+        <!-- Main Message -->
+        <p class="message">
+            The collection point you are trying to access
+            is not available or does not exist.
+        </p>
+
+        <!-- Invalid CP Code -->
+        <div class="code">
+            {{ cp_code }}
+        </div>
+
+        <!-- Additional Information -->
+        <p class="info">
+            Please check the QR code or contact the store
+            for assistance.
+        </p>
+
+        <!-- Back / Home Button -->
+        <a href="/" class="back-btn">
+            ← Go to Home
+        </a>
+
+    </div>
+
+</body>
+</html>

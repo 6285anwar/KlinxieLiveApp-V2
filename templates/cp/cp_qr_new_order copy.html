@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>New Order | {{ cp.collection_point_name }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+             <link rel="icon"
+          type="image/png"
+          href="{% static 'admin/images/KLINXIE-logo.png' %}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #eff6ff;
+            min-height: 100vh;
+            padding-bottom: 40px;
+        }
+
+        .top-bar {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .top-bar .back {
+            color: white;
+            text-decoration: none;
+            font-size: 18px;
+            opacity: .9;
+        }
+
+        .top-bar h1 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .top-bar .cp-name {
+            font-size: 11px;
+            opacity: .8;
+        }
+
+        .page-wrap {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 20px 16px;
+        }
+
+        .tag-badge {
+            background: white;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+            border: 2px solid #bfdbfe;
+        }
+
+        .tag-badge i {
+            color: #2563eb;
+            font-size: 20px;
+        }
+
+        .tag-badge .lbl {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .tag-badge .code {
+            font-size: 16px;
+            font-weight: 800;
+            color: #1e293b;
+            font-family: monospace;
+            letter-spacing: 2px;
+        }
+
+        .alerts {
+            margin-bottom: 16px;
+        }
+
+        .alert {
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .alert-danger {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .section {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            color: #2563eb;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .field {
+            margin-bottom: 14px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 5px;
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #1e293b;
+            outline: none;
+            transition: .2s;
+            background: #fafafa;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: #2563eb;
+            background: white;
+        }
+
+        .field textarea {
+            resize: vertical;
+            min-height: 70px;
+        }
+
+        .required {
+            color: #ef4444;
+        }
+
+        .row2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .delivery-tabs {
+            display: flex;
+            background: #f1f5f9;
+            border-radius: 10px;
+            padding: 3px;
+            margin-bottom: 14px;
+        }
+
+        .delivery-tab {
+            flex: 1;
+            text-align: center;
+            padding: 9px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #64748b;
+            border: none;
+            background: none;
+        }
+
+        .delivery-tab.active {
+            background: white;
+            color: #2563eb;
+            box-shadow: 0 1px 4px rgba(0,0,0,.1);
+        }
+
+        .delivery-fixed {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #eff6ff;
+            border: 2px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 11px 14px;
+        }
+
+        .delivery-fixed .amount {
+            font-size: 16px;
+            font-weight: 800;
+            color: #1e3a8a;
+        }
+
+        .delivery-fixed .note {
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        .phone-wrap {
+            position: relative;
+        }
+
+        .phone-spin {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            display: none;
+        }
+
+        .customer-card {
+            border-radius: 12px;
+            padding: 13px 15px;
+            margin-top: 10px;
+            display: none;
+            font-size: 13px;
+            border: 1.5px solid;
+        }
+
+        .customer-card.found {
+            background: #f0fdf4;
+            border-color: #86efac;
+            color: #15803d;
+        }
+
+        .customer-card.new {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+
+        .customer-card .cname {
+            font-weight: 800;
+            font-size: 15px;
+            margin-bottom: 3px;
+        }
+
+        .customer-card .cmeta {
+            font-size: 12px;
+            opacity: .8;
+        }
+
+        .autofilled {
+            border-color: #2563eb !important;
+            background: #eff6ff !important;
+        }
+
+        .service-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .service-item {
+            display: none;
+        }
+
+        .service-label {
+            display: flex;
+            flex-direction: column;
+            padding: 11px 13px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #fafafa;
+        }
+
+        .service-label:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .service-item:checked + .service-label {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .svc-name {
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .svc-price {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .service-item:checked + .service-label .svc-price {
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        /* MEDIA */
+
+        .media-pick-btns {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .media-pick-btn {
+            flex: 1;
+            padding: 11px 8px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            background: white;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .dropzone {
+            border: 2px dashed #93c5fd;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            background: #eff6ff;
+        }
+
+        .dropzone i {
+            font-size: 24px;
+            color: #2563eb;
+            margin-bottom: 6px;
+        }
+
+        .dropzone p {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .dropzone small {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .prev-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #f1f5f9;
+            border: 1.5px solid #e2e8f0;
+        }
+
+        .prev-item img,
+        .prev-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .type-tag {
+            position: absolute;
+            bottom: 3px;
+            left: 3px;
+            background: rgba(0,0,0,.55);
+            color: white;
+            font-size: 9px;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+        .rm-btn {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            background: rgba(220,38,38,.85);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        /* SUMMARY */
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 13px;
+            color: #374151;
+        }
+
+        .price-row.fee-row {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .price-row.total {
+            font-weight: 800;
+            font-size: 16px;
+            border-top: 2px dashed #e5e7eb;
+            margin-top: 6px;
+            padding-top: 10px;
+            color: #1e293b;
+        }
+
+        /* PAYMENT */
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .payment-method {
+            border: 2px solid #e5e7eb;
+            background: #fafafa;
+            border-radius: 12px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .payment-method i {
+            display: block;
+            font-size: 25px;
+            margin-bottom: 7px;
+            color: #64748b;
+        }
+
+        .payment-method strong {
+            display: block;
+            font-size: 13px;
+            color: #374151;
+        }
+
+        .payment-method small {
+            display: block;
+            margin-top: 3px;
+            color: #94a3b8;
+            font-size: 10px;
+        }
+
+        .payment-method.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .payment-method.active i,
+        .payment-method.active strong {
+            color: #2563eb;
+        }
+
+        .payment-method.cash.active {
+            border-color: #16a34a;
+            background: #f0fdf4;
+        }
+
+        .payment-method.cash.active i,
+        .payment-method.cash.active strong {
+            color: #15803d;
+        }
+
+        .pay-type-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .pay-type-btn {
+            flex: 1;
+            padding: 12px 8px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            background: #fafafa;
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .pay-type-btn i {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .pay-type-btn.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1e3a8a;
+        }
+
+        .advance-wrap {
+            display: none;
+            margin-bottom: 14px;
+        }
+
+        .advance-min-hint {
+            font-size: 11px;
+            margin-top: 5px;
+            padding: 6px 10px;
+            border-radius: 7px;
+            display: none;
+        }
+
+        .advance-min-hint.ok {
+            background: #f0fdf4;
+            color: #15803d;
+        }
+
+        .advance-min-hint.err {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .pay-summary {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+        }
+
+        .pay-sum-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 3px 0;
+        }
+
+        .pay-sum-row.fee-sub {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .pay-sum-row.hl {
+            font-weight: 800;
+            font-size: 15px;
+            color: #2563eb;
+            margin-top: 6px;
+            border-top: 1.5px dashed #e5e7eb;
+            padding-top: 8px;
+        }
+
+        .cash-notice {
+            display: none;
+            background: #f0fdf4;
+            border: 1.5px solid #86efac;
+            color: #166534;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .cash-notice i {
+            margin-right: 7px;
+        }
+
+        .online-notice {
+            background: #eff6ff;
+            border: 1.5px solid #93c5fd;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: #1e3a8a;
+            margin-bottom: 16px;
+        }
+
+        .pay-status-box {
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pay-status-box.loading {
+            display: flex;
+            background: #eff6ff;
+            border: 1.5px solid #93c5fd;
+            color: #1e3a8a;
+        }
+
+        .pay-status-box.error {
+            display: flex;
+            background: #fee2e2;
+            border: 1.5px solid #fca5a5;
+            color: #b91c1c;
+        }
+
+        .pay-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: linear-gradient(135deg,#2563eb,#1d4ed8);
+            color: white;
+            box-shadow: 0 4px 14px rgba(37,99,235,.35);
+        }
+
+        .pay-btn.cash-btn {
+            background: linear-gradient(135deg,#16a34a,#15803d);
+            box-shadow: 0 4px 14px rgba(22,163,74,.30);
+        }
+
+        .pay-btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .processing-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(15,23,42,.8);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .processing-overlay.show {
+            display: flex;
+        }
+
+        .processing-card {
+            background: white;
+            border-radius: 20px;
+            padding: 36px 40px;
+            text-align: center;
+            max-width: 300px;
+        }
+
+        .processing-card .spin-icon {
+            font-size: 44px;
+            color: #2563eb;
+            animation: spin 1s linear infinite;
+            display: block;
+            margin-bottom: 16px;
+        }
+
+        .processing-card .title {
+            font-size: 17px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 6px;
+        }
+
+        .processing-card .sub {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media(max-width:500px) {
+            .row2,
+            .service-grid,
+            .payment-methods {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="processing-overlay" id="processing-overlay">
+    <div class="processing-card">
+        <i class="fa fa-circle-notch spin-icon"></i>
+        <div class="title" id="processing-title">Processing...</div>
+        <div class="sub" id="processing-sub">Creating your order, please wait…</div>
+    </div>
+</div>
+
+<div class="top-bar">
+    <a href="/cp-scan/{{ cp_code }}/" class="back">
+        <i class="fa fa-arrow-left"></i>
+    </a>
+
+    <div>
+        <h1>New Service Order</h1>
+        <div class="cp-name">
+            {{ cp.collection_point_name }} · {{ cp.location }}
+        </div>
+    </div>
+</div>
+
+<div class="page-wrap">
+
+{% if messages %}
+<div class="alerts">
+    {% for message in messages %}
+    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if tag_code %}
+<div class="tag-badge">
+    <i class="fa fa-qrcode"></i>
+    <div>
+        <div class="lbl">Linked QR Tag</div>
+        <div class="code">{{ tag_code }}</div>
+    </div>
+</div>
+{% endif %}
+
+<form method="POST"
+      enctype="multipart/form-data"
+      id="orderForm">
+
+{% csrf_token %}
+
+<input type="hidden" name="tag_code" value="{{ tag_code }}">
+
+<!-- PAYMENT CONTROL FIELDS -->
+<input type="hidden" name="hid_payment_done" id="hid_payment_done" value="0">
+<input type="hidden" name="hid_payment_type" id="hid_payment_type" value="full">
+<input type="hidden" name="payment_method" id="hid_payment_method" value="online">
+<input type="hidden" name="hid_advance_amount" id="hid_advance_amount" value="0">
+
+<input type="hidden" name="razorpay_payment_id" id="rz_payment_id" value="">
+<input type="hidden" name="razorpay_order_id" id="rz_order_id" value="">
+<input type="hidden" name="razorpay_signature" id="rz_signature" value="">
+
+<input type="hidden" name="delivery_charge" value="0">
+
+<div id="hidden-file-inputs"></div>
+
+
+<!-- ========================================================= -->
+<!-- 1 CUSTOMER -->
+<!-- ========================================================= -->
+
+<div class="section">
+
+    <div class="section-title">
+        <i class="fa fa-user"></i>
+        Customer Info
+    </div>
+
+    <div class="field">
+
+        <label>
+            Phone Number
+            <span class="required">*</span>
+        </label>
+
+        <div class="phone-wrap">
+
+            <input
+                type="tel"
+                name="phone"
+                id="field-phone"
+                placeholder="Enter 10-digit mobile number"
+                value="{{ form_data.phone|default:'' }}"
+                maxlength="10"
+                inputmode="numeric"
+                oninput="onPhoneInput(this)"
+                autocomplete="off"
+                required>
+
+            <i class="fa fa-spinner fa-spin phone-spin"
+               id="phone-spin"></i>
+
+        </div>
+
+        <div class="customer-card" id="cust-card">
+
+            <div class="cname" id="cust-name-display"></div>
+
+            <div class="cmeta" id="cust-meta-display"></div>
+
+        </div>
+
+    </div>
+
+    <div id="cust-fields" style="display:none;">
+
+        <div class="field">
+
+            <label>
+                Full Name
+                <span class="required">*</span>
+            </label>
+
+            <input
+                type="text"
+                name="customer_name"
+                id="field-name"
+                placeholder="Customer full name"
+                value="{{ form_data.customer_name|default:'' }}"
+                required>
+
+        </div>
+
+        <div class="field">
+
+            <label>Email</label>
+
+            <input
+                type="email"
+                name="email"
+                id="field-email"
+                placeholder="Optional"
+                value="{{ form_data.email|default:'' }}">
+
+        </div>
+
+        <div class="field">
+
+            <label>Address</label>
+
+            <input
+                type="text"
+                name="address"
+                id="field-address"
+                placeholder="Customer address"
+                value="{{ form_data.address|default:'' }}">
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================================= -->
+<!-- 2 ITEM -->
+<!-- ========================================================= -->
+
+<div class="section">
+
+    <div class="section-title">
+        <i class="fa fa-shoe-prints"></i>
+        Item Details
+    </div>
+
+    <div class="field">
+
+        <label>
+            Category
+            <span class="required">*</span>
+        </label>
+
+        <select name="product_type" required>
+
+            <option value="">
+                Select category…
+            </option>
+
+            {% for cat in categories %}
+
+            <option value="{{ cat.category_name }}"
+                {% if form_data.product_type == cat.category_name %}
+                selected
+                {% endif %}>
+
+                {{ cat.category_name }}
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <div class="row2">
+
+        <div class="field">
+
+            <label>Brand</label>
+
+            <input
+                type="text"
+                name="product_brand"
+                placeholder="Nike, Adidas…"
+                value="{{ form_data.product_brand|default:'' }}">
+
+        </div>
+
+        <div class="field">
+
+            <label>Color</label>
+
+            <input
+                type="text"
+                name="product_color"
+                placeholder="White, Black…"
+                value="{{ form_data.product_color|default:'' }}">
+
+        </div>
+
+    </div>
+
+    <div class="field">
+
+        <label>Item Condition</label>
+
+        <textarea
+            name="product_condition"
+            placeholder="Describe visible damage, stains, etc.">{{ form_data.product_condition|default:'' }}</textarea>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================================= -->
+<!-- 3 SERVICES -->
+<!-- ========================================================= -->
+
+<div class="section">
+
+    <div class="section-title">
+
+        <i class="fa fa-sparkles"></i>
+
+        Select Services
+
+        <span class="required">*</span>
+
+    </div>
+
+    <div class="service-grid">
+
+        {% for service in services %}
+
+        <div class="svc-wrap"
+             data-cat="{{ service.category_id }}">
+
+            <input
+                type="checkbox"
+                class="service-item"
+                name="service_id"
+                id="svc_{{ service.id }}"
+                value="{{ service.id }}"
+                data-price="{{ service.service_price }}"
+                onchange="calcTotal()">
+
+            <label
+                for="svc_{{ service.id }}"
+                class="service-label">
+
+                <span class="svc-name">
+                    {{ service.get_service_name_display }}
+                </span>
+
+                <span class="svc-price">
+                    ₹{{ service.service_price }}
+                </span>
+
+            </label>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="field">
+
+        <label>Special Instructions</label>
+
+        <textarea
+            name="special_instructions"
+            placeholder="Any special care requests…">{{ form_data.special_instructions|default:'' }}</textarea>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================================= -->
+<!-- ========================================================= -->
+<!-- 4 DELIVERY -->
+<!-- ========================================================= -->
+
+<div class="section">
+
+    <div class="section-title">
+        <i class="fa fa-truck"></i>
+        Delivery
+    </div>
+
+    <div class="delivery-tabs">
+
+        <button
+            type="button"
+            class="delivery-tab active"
+            id="tab-store"
+            onclick="setDelivery('store')">
+
+            <i class="fa fa-store"></i>
+            Store Pickup
+
+        </button>
+
+        <button
+            type="button"
+            class="delivery-tab"
+            id="tab-home"
+            onclick="setDelivery('home')">
+
+            <i class="fa fa-home"></i>
+            Home Delivery
+
+        </button>
+
+    </div>
+
+    <input
+        type="hidden"
+        name="delivery_type"
+        id="delivery-type-input"
+        value="{{ form_data.delivery_type|default:'store' }}">
+
+    <div id="home-fields" style="display:none;">
+
+        <div class="row2">
+
+            <div class="field">
+
+                <label>
+                    City
+                    <span class="required">*</span>
+                </label>
+
+                <input
+                    type="text"
+                    name="delivery_city"
+                    id="delivery-city"
+                    placeholder="Customer's city"
+                    value="{{ form_data.delivery_city|default:'' }}">
+
+            </div>
+
+            <div class="field">
+
+                <label>Pincode</label>
+
+                <input
+                    type="text"
+                    name="delivery_pincode"
+                    id="delivery-pincode"
+                    placeholder="6-digit pincode"
+                    value="{{ form_data.delivery_pincode|default:'' }}"
+                    maxlength="10"
+                    inputmode="numeric">
+
+            </div>
+
+        </div>
+
+        <div class="field">
+
+            <label>
+                Delivery Address
+                <span class="required">*</span>
+            </label>
+
+            <textarea
+                name="delivery_address"
+                id="delivery-address"
+                placeholder="Customer's full delivery address">{{ form_data.delivery_address|default:'' }}</textarea>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- 5 MEDIA -->
+<!-- ========================================================= -->
+
+<div class="section">
+
+    <div class="section-title">
+        <i class="fa fa-photo-film"></i>
+        Photos & Videos
+    </div>
+
+    <div class="media-pick-btns">
+
+        <button
+            type="button"
+            class="media-pick-btn"
+            onclick="document.getElementById('pick-photo').click()">
+
+            <i class="fa fa-camera"></i>
+            Photos
+
+        </button>
+
+        <button
+            type="button"
+            class="media-pick-btn"
+            onclick="document.getElementById('pick-video').click()">
+
+            <i class="fa fa-video"></i>
+            Videos
+
+        </button>
+
+    </div>
+
+    <input
+        type="file"
+        id="pick-photo"
+        accept="image/*"
+        multiple
+        style="display:none;"
+        onchange="handleFiles(this.files)">
+
+    <input
+        type="file"
+        id="pick-video"
+        accept="video/*"
+        multiple
+        style="display:none;"
+        onchange="handleFiles(this.files)">
+
+    <div
+        class="dropzone"
+        id="dropzone"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="onDrop(event)">
+
+        <i class="fa fa-cloud-arrow-up"></i>
+
+        <p>Drag & drop here</p>
+
+        <small>
+            Photos up to 10 MB · Videos up to 100 MB
+        </small>
+
+    </div>
+
+    <div
+        class="preview-grid"
+        id="preview-grid">
+    </div>
+
+</div>
+
+
+<!-- ========================================================= -->
+<!-- ========================================================= -->
+<!-- 6 SUMMARY -->
+<!-- ========================================================= -->
+
+<div class="section">
+
+    <div class="section-title">
+        <i class="fa fa-receipt"></i>
+        Order Summary
+    </div>
+
+    <div class="price-row">
+        <span>Services</span>
+        <span id="sum-services">₹0.00</span>
+    </div>
+
+    <div class="price-row total">
+
+        <span>Grand Total</span>
+
+        <span id="sum-total">
+            ₹0.00
+        </span>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================================= -->
+<!-- 7 PAYMENT -->
+<!-- ========================================================= -->
+
+<div class="section">
+
+    <div class="section-title">
+        <i class="fa fa-credit-card"></i>
+        Online Payment
+    </div>
+
+    <div class="online-notice">
+
+        <i class="fa fa-shield-halved"></i>
+
+        Pay securely through Razorpay.
+        UPI, Google Pay, Cards and Net Banking are supported.
+        Full payment is required to place the order.
+
+    </div>
+
+    <div class="pay-summary">
+
+        <div class="pay-sum-row">
+
+            <span>Services Subtotal</span>
+
+            <span id="ps-services">₹0.00</span>
+
+        </div>
+
+        <div class="pay-sum-row">
+
+            <span>Order Total</span>
+
+            <span id="ps-grand">₹0.00</span>
+
+        </div>
+
+        <div class="pay-sum-row hl">
+
+            <span>Paying Now</span>
+
+            <span id="ps-paying-now">₹0.00</span>
+
+        </div>
+
+    </div>
+
+    <div
+        class="pay-status-box"
+        id="pay-status-box">
+    </div>
+
+
+    <button
+        type="button"
+        class="pay-btn"
+        id="pay-btn"
+        onclick="processOrder()">
+
+        <i class="fa fa-bolt"></i>
+
+        <span id="pay-btn-text">
+            Submit Order
+        </span>
+
+    </button>
+
+</div>
+
+</form>
+
+</div>
+
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+
+const RAZORPAY_KEY = "{{ razorpay_key }}";
+
+const PAY_URL = '/cp-scan/payment/create/';
+
+const LOOKUP_URL = '/cp-scan/customer-lookup/';
+
+const DELIVERY_CHARGE = 0;
+
+let grandTotal = 0;
+
+let servicesSubtotal = 0;
+
+let payType = 'full';
+
+let paymentMethod = 'online';
+
+let mediaFiles = [];
+
+let lookupTimer = null;
+
+
+/* =========================================================
+   CUSTOMER LOOKUP
+========================================================= */
+
+function onPhoneInput(el) {
+
+    el.value = el.value.replace(/\D/g, '').slice(0, 10);
+
+    const phone = el.value;
+
+    clearTimeout(lookupTimer);
+
+    const card = document.getElementById('cust-card');
+
+    const fields = document.getElementById('cust-fields');
+
+    if (phone.length < 10) {
+
+        card.style.display = 'none';
+
+        if (!phone.length) {
+            fields.style.display = 'none';
+        }
+
+        return;
+    }
+
+    document.getElementById('phone-spin').style.display = 'block';
+
+    lookupTimer = setTimeout(async () => {
+
+        try {
+
+            const response =
+                await fetch(`${LOOKUP_URL}?phone=${phone}`);
+
+            const data = await response.json();
+
+            document.getElementById('phone-spin').style.display = 'none';
+
+            if (data.found) {
+
+                autoFill(
+                    'field-name',
+                    data.customer_name || ''
+                );
+
+                autoFill(
+                    'field-email',
+                    data.email || ''
+                );
+
+                autoFill(
+                    'field-address',
+                    data.address || ''
+                );
+
+                // Copy the selected customer's saved address details.
+                const savedCity = data.delivery_city || data.city || '';
+                const savedPincode = data.delivery_pincode || data.pincode || '';
+                const savedAddress = data.delivery_address || data.address || '';
+
+                autoFill('delivery-city', savedCity);
+                autoFill('delivery-pincode', savedPincode);
+                autoFill('delivery-address', savedAddress);
+
+                // Do not force the customer's previous delivery choice.
+                // The current order's delivery type is selected separately.
+
+                card.className = 'customer-card found';
+
+                document.getElementById(
+                    'cust-name-display'
+                ).textContent =
+                    '👋 Welcome back, ' +
+                    data.customer_name + '!';
+
+                document.getElementById(
+                    'cust-meta-display'
+                ).textContent =
+                    [
+                        data.email,
+                        data.address,
+                        data.order_count +
+                        ' previous order' +
+                        (data.order_count !== 1 ? 's' : '')
+                    ]
+                    .filter(Boolean)
+                    .join(' · ');
+
+            } else {
+
+                clearFill('field-name');
+                clearFill('field-email');
+                clearFill('field-address');
+
+                card.className = 'customer-card new';
+
+                document.getElementById(
+                    'cust-name-display'
+                ).textContent =
+                    '✨ New customer';
+
+                document.getElementById(
+                    'cust-meta-display'
+                ).textContent =
+                    'Please fill in their details below.';
+
+            }
+
+            card.style.display = 'block';
+
+            fields.style.display = 'block';
+
+        } catch (error) {
+
+            document.getElementById(
+                'phone-spin'
+            ).style.display = 'none';
+
+            fields.style.display = 'block';
+
+        }
+
+    }, 500);
+}
+
+
+function autoFill(id, value) {
+
+    const el = document.getElementById(id);
+
+    if (!el) return;
+
+    el.value = value;
+
+    el.classList.toggle(
+        'autofilled',
+        !!value
+    );
+}
+
+
+function clearFill(id) {
+
+    const el = document.getElementById(id);
+
+    if (!el) return;
+
+    el.value = '';
+
+    el.classList.remove('autofilled');
+}
+
+
+/* =========================================================
+   MEDIA
+========================================================= */
+
+function handleFiles(fileList) {
+
+    Array.from(fileList).forEach(file => {
+
+        const isImg =
+            file.type.startsWith('image/');
+
+        const isVid =
+            file.type.startsWith('video/');
+
+        if (!isImg && !isVid) {
+
+            alert(
+                file.name +
+                ' is not supported.'
+            );
+
+            return;
+        }
+
+        if (
+            isImg &&
+            file.size > 10 * 1024 * 1024
+        ) {
+
+            alert(
+                file.name +
+                ' exceeds 10 MB.'
+            );
+
+            return;
+        }
+
+        if (
+            isVid &&
+            file.size > 100 * 1024 * 1024
+        ) {
+
+            alert(
+                file.name +
+                ' exceeds 100 MB.'
+            );
+
+            return;
+        }
+
+        const id =
+            Date.now() + Math.random();
+
+        const url =
+            URL.createObjectURL(file);
+
+        const dt = new DataTransfer();
+
+        dt.items.add(file);
+
+        const input =
+            document.createElement('input');
+
+        input.type = 'file';
+
+        input.name =
+            isImg ? 'photos' : 'videos';
+
+        input.style.display = 'none';
+
+        input.files = dt.files;
+
+        document
+            .getElementById('hidden-file-inputs')
+            .appendChild(input);
+
+        mediaFiles.push({
+            id: id,
+            type: isImg ? 'photo' : 'video',
+            url: url,
+            inputEl: input
+        });
+
+        const item =
+            document.createElement('div');
+
+        item.className = 'prev-item';
+
+        item.id = 'prev-' + id;
+
+        item.innerHTML =
+            isImg
+            ?
+            `<img src="${url}">
+             <span class="type-tag">Photo</span>`
+            :
+            `<video src="${url}" muted preload="metadata"></video>
+             <span class="type-tag">Video</span>`;
+
+        const removeBtn =
+            document.createElement('button');
+
+        removeBtn.type = 'button';
+
+        removeBtn.className = 'rm-btn';
+
+        removeBtn.textContent = '×';
+
+        removeBtn.onclick = () =>
+            removeMedia(id);
+
+        item.appendChild(removeBtn);
+
+        document
+            .getElementById('preview-grid')
+            .appendChild(item);
+
+    });
+
+}
+
+
+function onDrop(event) {
+
+    event.preventDefault();
+
+    document
+        .getElementById('dropzone')
+        .classList.remove('drag-over');
+
+    handleFiles(
+        event.dataTransfer.files
+    );
+
+}
+
+
+function removeMedia(id) {
+
+    const media =
+        mediaFiles.find(x => x.id === id);
+
+    if (media) {
+
+        media.inputEl.remove();
+
+        URL.revokeObjectURL(media.url);
+
+    }
+
+    mediaFiles =
+        mediaFiles.filter(x => x.id !== id);
+
+    const element =
+        document.getElementById('prev-' + id);
+
+    if (element) {
+        element.remove();
+    }
+
+}
+
+
+/* =========================================================
+   TOTALS - SERVICES ONLY (NO DELIVERY / GATEWAY FEES)
+========================================================= */
+
+function calcTotal() {
+
+    servicesSubtotal = 0;
+
+    document
+        .querySelectorAll('input[name="service_id"]:checked')
+        .forEach(cb => {
+            servicesSubtotal += parseFloat(cb.dataset.price || 0);
+        });
+
+    grandTotal = parseFloat(servicesSubtotal.toFixed(2));
+
+    document.getElementById('sum-services').textContent =
+        '₹' + servicesSubtotal.toFixed(2);
+
+    document.getElementById('sum-total').textContent =
+        '₹' + grandTotal.toFixed(2);
+
+    updatePaySummary();
+}
+
+
+function updatePaySummary() {
+
+    document.getElementById('ps-services').textContent =
+        '₹' + servicesSubtotal.toFixed(2);
+
+    document.getElementById('ps-grand').textContent =
+        '₹' + grandTotal.toFixed(2);
+
+    document.getElementById('ps-paying-now').textContent =
+        '₹' + grandTotal.toFixed(2);
+
+}
+
+
+/* =========================================================
+   PAYMENT METHOD - ONLINE ONLY
+========================================================= */
+
+function setPaymentMethod(method = 'online') {
+
+    paymentMethod = 'online';
+
+    document.getElementById('hid_payment_method').value = 'online';
+    document.getElementById('hid_payment_type').value = 'full';
+    document.getElementById('hid_advance_amount').value =
+        grandTotal.toFixed(2);
+
+    document.getElementById('rz-note').style.display = 'block';
+
+    const button = document.getElementById('pay-btn');
+    button.classList.remove('cash-btn');
+
+    const buttonIcon = button.querySelector('i');
+    if (buttonIcon) {
+        buttonIcon.className = 'fa fa-bolt';
+    }
+
+    document.getElementById('pay-btn-text').textContent =
+        'Submit Order';
+
+    updatePaySummary();
+}
+
+
+/* =========================================================
+   DELIVERY
+========================================================= */
+
+function setDelivery(type) {
+
+    const deliveryType = type === 'home' ? 'home' : 'store';
+
+    document.getElementById('delivery-type-input').value = deliveryType;
+
+    document.getElementById('tab-store').classList.toggle(
+        'active',
+        deliveryType === 'store'
+    );
+
+    document.getElementById('tab-home').classList.toggle(
+        'active',
+        deliveryType === 'home'
+    );
+
+    const homeFields = document.getElementById('home-fields');
+    const city = document.getElementById('delivery-city');
+    const address = document.getElementById('delivery-address');
+
+    homeFields.style.display =
+        deliveryType === 'home' ? 'block' : 'none';
+
+    // Store pickup must not submit or validate delivery-only fields.
+    city.required = deliveryType === 'home';
+    address.required = deliveryType === 'home';
+
+    city.disabled = deliveryType !== 'home';
+    document.getElementById('delivery-pincode').disabled =
+        deliveryType !== 'home';
+    address.disabled = deliveryType !== 'home';
+}
+
+
+/* =========================================================
+   STATUS
+========================================================= */
+
+function showStatus(type, message) {
+
+    const box =
+        document.getElementById(
+            'pay-status-box'
+        );
+
+    let icon = '';
+
+    if (type === 'loading') {
+        icon = 'fa-spinner fa-spin';
+    }
+
+    if (type === 'error') {
+        icon = 'fa-times-circle';
+    }
+
+    box.className =
+        'pay-status-box ' + type;
+
+    box.innerHTML =
+        `<i class="fa ${icon}"></i>${message}`;
+
+}
+
+
+/* =========================================================
+   MAIN ORDER PROCESS - ONLINE FULL PAYMENT ONLY
+========================================================= */
+
+function processOrder() {
+
+    // -----------------------------------------------------
+    // 1. VALIDATE CUSTOMER DETAILS
+    // -----------------------------------------------------
+
+    const phoneField = document.getElementById('field-phone');
+    const nameField = document.getElementById('field-name');
+    const emailField = document.getElementById('field-email');
+
+    const customerName = nameField.value.trim();
+    const phone = phoneField.value.trim();
+
+    if (!phone || phone.length !== 10) {
+        alert('Please enter a valid 10-digit phone number.');
+        phoneField.focus();
+        return;
+    }
+
+    if (!customerName) {
+        alert('Please enter customer name.');
+        nameField.focus();
+        return;
+    }
+
+    // Validate optional email only when a value is entered.
+    if (emailField.value.trim() && !emailField.checkValidity()) {
+        emailField.reportValidity();
+        emailField.focus();
+        return;
+    }
+
+    // -----------------------------------------------------
+    // 2. VALIDATE ITEM CATEGORY
+    // -----------------------------------------------------
+
+    const categoryField = document.querySelector(
+        'select[name="product_type"]'
+    );
+
+    if (!categoryField.value) {
+        alert('Please select item category.');
+        categoryField.focus();
+        return;
+    }
+
+    // -----------------------------------------------------
+    // 3. VALIDATE SERVICE SELECTION
+    // -----------------------------------------------------
+
+    const selectedServices = document.querySelectorAll(
+        'input[name="service_id"]:checked'
+    );
+
+    if (!selectedServices.length) {
+        alert('Please select at least one service.');
+        return;
+    }
+
+    // Recalculate immediately before starting payment.
+    calcTotal();
+
+    if (grandTotal <= 0) {
+        alert('Order total must be greater than zero.');
+        return;
+    }
+
+    // -----------------------------------------------------
+    // 4. VALIDATE DELIVERY DETAILS
+    // -----------------------------------------------------
+
+    const deliveryType =
+        document.getElementById('delivery-type-input').value;
+
+    if (deliveryType === 'home') {
+
+        const cityField = document.getElementById('delivery-city');
+        const addressField = document.getElementById('delivery-address');
+
+        if (!cityField.value.trim()) {
+            alert('Please enter delivery city.');
+            cityField.focus();
+            return;
+        }
+
+        if (!addressField.value.trim()) {
+            alert('Please enter delivery address.');
+            addressField.focus();
+            return;
+        }
+    }
+
+    // -----------------------------------------------------
+    // 5. ALL VALIDATIONS PASSED - START RAZORPAY
+    // -----------------------------------------------------
+
+    paymentMethod = 'online';
+    payType = 'full';
+
+    document.getElementById('hid_payment_method').value = 'online';
+    document.getElementById('hid_payment_type').value = 'full';
+    document.getElementById('hid_advance_amount').value =
+        grandTotal.toFixed(2);
+
+    // Razorpay Checkout opens only after all checks above pass.
+    initiateOnlinePayment();
+}
+
+
+/* =========================================================
+   RAZORPAY ONLINE PAYMENT
+========================================================= */
+
+async function initiateOnlinePayment() {
+
+    const amount = grandTotal;
+
+    if (amount <= 0) {
+        alert('Please select at least one service.');
+        return;
+    }
+
+    showStatus('loading', 'Creating online payment…');
+
+    const payButton = document.getElementById('pay-btn');
+    payButton.disabled = true;
+
+    try {
+
+        const response = await fetch(PAY_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrf()
+            },
+            body: JSON.stringify({
+                amount: Math.round(amount * 100),
+                receipt: 'cp_new_order'
+            })
+        });
+
+        const razorpayOrder = await response.json();
+
+        if (!response.ok || razorpayOrder.error) {
+            throw new Error(
+                razorpayOrder.error || 'Unable to create payment order.'
+            );
+        }
+
+        document.getElementById('pay-status-box').className =
+            'pay-status-box';
+
+        const options = {
+
+            key: RAZORPAY_KEY,
+            amount: razorpayOrder.amount,
+            currency: razorpayOrder.currency,
+
+            name: 'Shoe Laundry Pro',
+            description: 'Full Order Payment',
+            order_id: razorpayOrder.id,
+
+            prefill: {
+                name: document.getElementById('field-name').value || '',
+                contact: document.getElementById('field-phone').value || '',
+                email: document.getElementById('field-email').value || ''
+            },
+
+            theme: {
+                color: '#2563eb'
+            },
+
+            handler: function(result) {
+
+                document.getElementById('hid_payment_done').value = '1';
+                document.getElementById('hid_payment_type').value = 'full';
+                document.getElementById('hid_payment_method').value = 'online';
+                document.getElementById('hid_advance_amount').value =
+                    grandTotal.toFixed(2);
+
+                document.getElementById('rz_payment_id').value =
+                    result.razorpay_payment_id;
+
+                document.getElementById('rz_order_id').value =
+                    result.razorpay_order_id;
+
+                document.getElementById('rz_signature').value =
+                    result.razorpay_signature;
+
+                document.getElementById('processing-title').textContent =
+                    'Payment Confirmed!';
+
+                document.getElementById('processing-sub').textContent =
+                    'Creating your order, please wait…';
+
+                document.getElementById('processing-overlay').classList.add('show');
+
+                setTimeout(() => {
+                    document.getElementById('orderForm').submit();
+                }, 300);
+            },
+
+            modal: {
+                ondismiss: function() {
+                    showStatus(
+                        'error',
+                        'Payment cancelled. Tap the button to try again.'
+                    );
+                    payButton.disabled = false;
+                }
+            }
+        };
+
+        const razorpay = new Razorpay(options);
+
+        razorpay.on('payment.failed', function(response) {
+            showStatus(
+                'error',
+                response.error?.description || 'Payment failed. Please try again.'
+            );
+            payButton.disabled = false;
+        });
+
+        razorpay.open();
+
+    } catch (error) {
+
+        showStatus('error', 'Error: ' + error.message);
+        payButton.disabled = false;
+
+    }
+}
+
+
+/* =========================================================
+   CSRF
+========================================================= */
+
+function getCsrf() {
+
+    return document.querySelector(
+        '[name=csrfmiddlewaretoken]'
+    ).value;
+
+}
+
+
+/* =========================================================
+   INITIAL LOAD
+========================================================= */
+
+document.addEventListener(
+    'DOMContentLoaded',
+    function() {
+
+        [
+            {% for id in selected_service_ids %}
+                {{ id }},
+            {% endfor %}
+        ].forEach(id => {
+
+            const checkbox =
+                document.getElementById(
+                    'svc_' + id
+                );
+
+            if (checkbox) {
+                checkbox.checked = true;
+            }
+
+        });
+
+
+        const phone =
+            document.getElementById(
+                'field-phone'
+            );
+
+        if (
+            phone &&
+            phone.value.length === 10
+        ) {
+
+            document.getElementById(
+                'cust-fields'
+            ).style.display = 'block';
+
+        }
+
+
+        const savedDeliveryType =
+            document.getElementById('delivery-type-input').value || 'store';
+
+        setDelivery(savedDeliveryType);
+
+        // Online payment and full payment are mandatory.
+        setPaymentMethod('online');
+
+        calcTotal();
+
+    }
+);
+
+</script>
+
+</body>
+</html>

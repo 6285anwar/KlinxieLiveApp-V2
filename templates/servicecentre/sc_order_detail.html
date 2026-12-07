@@ -1,0 +1,1908 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}Order {{ order.order_id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid  ">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+        <div>
+            <a href="{% url 'sc_all_orders' %}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="fa fa-arrow-left me-1"></i>Back to Orders
+            </a>
+            <h4 class="fw-bold mb-0">Order {{ order.order_id }}</h4>
+            <small class="text-muted">
+                <i class="fa fa-clock me-1"></i>
+                Placed on {{ order.created_at|date:"d M Y, h:i A" }}
+                &nbsp;·&nbsp;
+                <i class="fa fa-store me-1"></i>{{ order.store.store_name }}
+                {% if order.collection_point %}
+                &nbsp;·&nbsp;
+                <i class="fa fa-box-open me-1"></i>{{ order.collection_point.collection_point_name }}
+                {% endif %}
+            </small>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <!-- Payment status badge -->
+            {% comment %} <span class="badge p-2
+                {% if order.payment_status == 'Refunded' %}bg-danger
+                {% elif order.payment_status == 'Paid' %}bg-success
+                {% elif order.payment_status == 'Advance' %}bg-warning text-dark
+                {% elif order.payment_status == 'Failed' %}bg-danger
+                {% else %}bg-secondary{% endif %}">
+                {% if order.payment_status == 'Refunded' %}
+                    <i class="fa fa-rotate-left me-1"></i>
+                {% else %}
+                    <i class="fa fa-credit-card me-1"></i>
+                {% endif %}
+                {{ order.payment_status }}
+            </span> {% endcomment %}
+            <!-- Payment status badge -->
+            <span class="badge p-2
+                {% if order.payment_status == 'Paid' %}bg-success
+                {% elif order.payment_status == 'Advance' %}bg-warning text-dark
+                {% elif order.payment_status == 'Refunded' or order.payment_status == 'Failed' %}bg-danger
+                {% else %}bg-secondary{% endif %}">
+                <i class="fa fa-credit-card me-1"></i>{{ order.payment_status|default:"Pending" }}
+            </span>
+
+            <!-- Order status badge -->
+            <span class="badge p-2
+                {% if order.order_status == 'Delivered' %}bg-success
+                {% elif order.order_status == 'Processing' %}bg-warning text-dark
+                {% elif order.order_status == 'Cancelled' %}bg-danger
+                {% elif order.order_status == 'Shipped' %}bg-info
+                {% else %}bg-secondary{% endif %}">
+                <i class="fa fa-box me-1"></i>{{ order.order_status }}
+            </span>
+            <!-- Latest SC status badge — hidden when cancelled -->
+            {% if latest_sc_status and order.order_status != 'Cancelled' %}
+            <span class="badge p-2 bg-dark">
+                <i class="fa fa-circle-check me-1"></i>{{ latest_sc_status.display_label }}
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} border-0 mb-3 alert-dismissible fade show">
+        <i class="fa fa-{% if message.tags == 'error' %}exclamation-triangle{% else %}check-circle{% endif %} me-2"></i>
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN -->
+        <div class="col-lg-8">
+
+            <!-- SC STATUS UPDATE -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-rotate text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Service Status</h6>
+                    <span class="ms-auto badge bg-secondary bg-opacity-10 text-secondary"
+                          style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none;">
+                        Service Centre
+                    </span>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- PAYMENT / APPROVAL SUMMARY -->
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-md-4">
+                            <div class="rounded-3 p-3 h-100"
+                                 style="background:#f8fafc;border:1px solid #e2e8f0;">
+                                <div class="small text-muted mb-1">
+                                    <i class="fa fa-credit-card me-1"></i>Payment
+                                </div>
+                                <div class="fw-bold">
+                                    {{ order.payment_status|default:"Pending" }}
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    {{ order.payment_method|default:"—" }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="rounded-3 p-3 h-100"
+                                 style="background:#f8fafc;border:1px solid #e2e8f0;">
+                                <div class="small text-muted mb-1">
+                                    <i class="fa fa-indian-rupee-sign me-1"></i>Amount Paid
+                                </div>
+                                <div class="fw-bold text-success">
+                                    ₹{{ amount_paid|floatformat:2 }}
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    Balance: ₹{{ balance_due|floatformat:2 }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="rounded-3 p-3 h-100"
+                                 style="background:#f8fafc;border:1px solid #e2e8f0;">
+                                <div class="small text-muted mb-1">
+                                    <i class="fa fa-user-shield me-1"></i>Service Access
+                                </div>
+
+                                {% if can_start_service %}
+                                    <div class="fw-bold text-success">
+                                        <i class="fa fa-circle-check me-1"></i>Approved
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Service can be processed
+                                    </div>
+                                {% elif is_online_order and not is_fully_paid %}
+                                    <div class="fw-bold text-danger">
+                                        <i class="fa fa-lock me-1"></i>Payment Pending
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Online payment required
+                                    </div>
+                                {% elif is_offline_order and not is_admin_verified %}
+                                    <div class="fw-bold text-warning">
+                                        <i class="fa fa-clock me-1"></i>Admin Approval Required
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Waiting for Admin payment approval
+                                    </div>
+                                {% else %}
+                                    <div class="fw-bold text-warning">
+                                        <i class="fa fa-clock me-1"></i>Waiting
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                    </div>
+
+                    {% if order.order_status == 'Cancelled' %}
+
+                    <!-- CANCELLED -->
+                    <div class="d-flex align-items-start gap-3 p-3 rounded-3"
+                         style="background:#fef2f2; border:1.5px solid #fecaca;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:42px;height:42px;background:#fecaca;">
+                            <i class="fa fa-ban" style="color:#dc2626;font-size:17px;"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold mb-1" style="color:#dc2626;font-size:14px;">
+                                Order Cancelled
+                            </div>
+                            <div style="font-size:13px;color:#ef4444;line-height:1.5;">
+                                No further Service Centre status updates are allowed.
+                            </div>
+                        </div>
+                    </div>
+
+                    {% elif final_payment_requested %}
+
+                    <!-- FINAL PAYMENT REQUEST ALREADY SENT -->
+                    <div class="d-flex align-items-start gap-3 p-3 rounded-3"
+                         style="background:#eff6ff;border:1.5px solid #bfdbfe;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:42px;height:42px;background:#dbeafe;">
+                            <i class="fa fa-paper-plane" style="color:#2563eb;font-size:16px;"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="fw-bold mb-1" style="color:#1d4ed8;font-size:14px;">
+                                Final Payment Request Sent
+                            </div>
+                            <div style="font-size:13px;color:#475569;line-height:1.5;">
+                                Service Centre has completed the work.
+                                Admin will collect the remaining payment and complete the order.
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge rounded-pill px-3 py-2"
+                                      style="background:#dbeafe;color:#1d4ed8;border:1px solid #bfdbfe;">
+                                    <i class="fa fa-indian-rupee-sign me-1"></i>
+                                    Balance ₹{{ balance_due|floatformat:2 }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% elif order.order_status == 'Shipped' %}
+
+                    <!-- READY FOR DELIVERY / ADMIN REQUEST -->
+                    <div class="d-flex align-items-start gap-3 p-3 rounded-3"
+                         style="background:#fffbeb;border:1.5px solid #fde68a;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:42px;height:42px;background:#fef3c7;">
+                            <i class="fa fa-paper-plane" style="color:#d97706;font-size:16px;"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold mb-1" style="color:#92400e;font-size:14px;">
+                                Work Completed — Admin Request Sent
+                            </div>
+                            <div style="font-size:13px;color:#78350f;line-height:1.5;">
+                                The Service Centre has marked the work as Ready for Delivery.
+                                Admin will handle the remaining payment and final completion.
+                            </div>
+                            <div class="mt-2 d-flex gap-2 flex-wrap">
+                                <span class="badge rounded-pill px-3 py-2" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;">
+                                    <i class="fa fa-paper-plane me-1"></i> Admin Request Sent
+                                </span>
+                                <span class="badge rounded-pill px-3 py-2" style="background:#dbeafe;color:#1d4ed8;border:1px solid #bfdbfe;">
+                                    <i class="fa fa-indian-rupee-sign me-1"></i> Balance ₹{{ balance_due|floatformat:2 }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% elif not can_start_service %}
+
+                    <!-- BLOCKED BY PAYMENT / APPROVAL -->
+                    <div class="d-flex align-items-start gap-3 p-3 rounded-3"
+                         style="background:#fff7ed;border:1.5px solid #fed7aa;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:42px;height:42px;background:#ffedd5;">
+                            <i class="fa fa-lock" style="color:#ea580c;font-size:16px;"></i>
+                        </div>
+                        <div>
+                            {% if is_offline_order %}
+                                <div class="fw-bold mb-1" style="color:#c2410c;font-size:14px;">
+                                    Waiting for Admin Approval
+                                </div>
+                                <div style="font-size:13px;color:#9a3412;line-height:1.5;">
+                                    Payment must be collected/approved by Admin before
+                                    the Service Centre can start processing this order.
+                                </div>
+                            {% elif is_online_order and not is_fully_paid %}
+                                <div class="fw-bold mb-1" style="color:#c2410c;font-size:14px;">
+                                    Online Payment Pending
+                                </div>
+                                <div style="font-size:13px;color:#9a3412;line-height:1.5;">
+                                    Complete online payment before starting service.
+                                </div>
+                            {% else %}
+                                <div class="fw-bold mb-1" style="color:#c2410c;font-size:14px;">
+                                    Service Locked
+                                </div>
+                                <div style="font-size:13px;color:#9a3412;line-height:1.5;">
+                                    Payment/approval is required before processing.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% else %}
+
+                    <!-- NORMAL SERVICE STATUS FORM -->
+                    <form method="POST" id="scStatusForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="sc_status_update">
+                        <input type="hidden" name="status_video_token" id="statusVideoToken">
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Service Stage</label>
+
+                                <select name="sc_status"
+                                        class="form-select"
+                                        id="scStatusSelect"
+                                        onchange="toggleNoteField(this.value)"
+                                        required>
+
+                                    <option value="" disabled selected>
+                                        — Select stage —
+                                    </option>
+
+                                    {% for val, label in sc_status_choices %}
+                                        {% if val == 'order_received' or val == 'pickup_scheduled' or val == 'item_collected' or val == 'inspection' or val == 'work_in_progress' or val == 'finishing_polishing' or val == 'quality_check' or val == 'ready_for_delivery' or val == 'other' %}
+                                        <option value="{{ val }}">{{ label }}</option>
+                                        {% endif %}
+                                    {% endfor %}
+
+                                </select>
+                            </div>
+
+                            <div class="col-12" id="scNoteWrap" style="display:none;">
+                                <label class="form-label fw-semibold">
+                                    Note <span class="text-danger">*</span>
+                                </label>
+
+                                <textarea name="sc_note"
+                                          id="scNoteInput"
+                                          class="form-control"
+                                          rows="2"
+                                          placeholder="Describe the custom update…"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <button type="submit"
+                                        class="btn btn-dark fw-bold px-4">
+                                    <i class="fa fa-check me-1"></i>
+                                    Save Status
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- STATUS VIDEO QR MODAL (separate from product media and scanner QR) -->
+                    <div id="statusVideoModal" class="status-video-modal" aria-hidden="true">
+                        <div class="status-video-modal-card">
+                            <button type="button" class="status-video-close" onclick="closeStatusVideoModal()" aria-label="Close">&times;</button>
+                            <h5 id="statusVideoTitle" class="fw-bold mb-2">Upload Status Video</h5>
+                            <p class="text-muted small mb-3">Scan this QR code with your mobile phone, or copy the upload link.</p>
+                            <img id="statusVideoQR" src="" alt="Status video upload QR code">
+                            <button type="button" class="btn btn-outline-dark w-100 mt-3" id="copyStatusVideoLinkBtn" onclick="copyStatusVideoLink()">
+                                <i class="fa fa-copy me-1"></i> Copy Upload URL
+                            </button>
+
+                            <div class="my-3 d-flex align-items-center gap-2">
+                                <hr class="flex-grow-1"><span class="small text-muted fw-semibold">OR UPLOAD HERE</span><hr class="flex-grow-1">
+                            </div>
+                            <form id="statusVideoDirectUploadForm" method="POST" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                <div class="text-start border rounded-3 p-3 bg-light">
+                                    <label for="statusVideoDirectFile" class="form-label fw-semibold mb-2">Select or record video</label>
+                                    <input type="file" id="statusVideoDirectFile" name="video" class="form-control" accept="video/*" capture="environment" required>
+                                </div>
+                                <button type="submit" id="statusVideoDirectUploadBtn" class="btn btn-primary w-100 mt-2">
+                                    <i class="fa fa-upload me-1"></i> Upload Video Here
+                                </button>
+                            </form>
+                            <div id="statusVideoUploadState" class="small text-muted mt-3">
+                                Upload using QR/link or select a video above. Status updates automatically after upload.
+                            </div>
+                        </div>
+                    </div>
+
+                    {% endif %}
+
+                </div>
+            </div>
+
+            <!-- SC STATUS HISTORY TIMELINE -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-timeline text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Service Progress Timeline</h6>
+                    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+                          style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0;">
+                        {{ sc_status_updates.count }} update{{ sc_status_updates.count|pluralize }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% if sc_status_updates %}
+                    <div class="sc-timeline">
+                        {% for update in sc_status_updates %}
+                        <div class="sc-timeline-item">
+                            <div class="sc-timeline-dot
+                                {% if update.status == 'delivered' %}dot-done
+                                {% elif update.status == 'other' %}dot-other
+                                {% else %}dot-active{% endif %}">
+                                {% if update.status == 'order_received' %}<i class="fa fa-inbox"></i>
+                                {% elif update.status == 'pickup_scheduled' %}<i class="fa fa-calendar-check"></i>
+                                {% elif update.status == 'shoes_collected' %}<i class="fa fa-box"></i>
+                                {% elif update.status == 'inspection' %}<i class="fa fa-magnifying-glass"></i>
+                                {% elif update.status == 'work_in_progress' %}<i class="fa fa-broom"></i>
+                                {% elif update.status == 'finishing_polishing' %}<i class="fa fa-star"></i>
+                                {% elif update.status == 'quality_check' %}<i class="fa fa-clipboard-check"></i>
+                                {% elif update.status == 'ready_for_delivery' %}<i class="fa fa-truck-ramp-box"></i>
+                                {% elif update.status == 'delivered' %}<i class="fa fa-check-double"></i>
+                                {% else %}<i class="fa fa-comment-dots"></i>
+                                {% endif %}
+                            </div>
+                            <div class="sc-timeline-content">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span class="fw-bold" style="font-size:14px; color:#1e293b;">
+                                        {{ update.display_label }}
+                                    </span>
+                                    {% if update.status == 'other' %}
+                                    <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary"
+                                          style="font-size:10px;">Custom</span>
+                                    {% endif %}
+                                </div>
+                                {% if update.status != 'other' and update.note %}
+                                <div class="mt-1 small text-muted"
+                                     style="border-left:2px solid #e2e8f0; padding-left:8px;">
+                                    <i class="fa fa-note-sticky me-1 opacity-50"></i>{{ update.note }}
+                                </div>
+                                {% endif %}
+                                <div class="mt-1 small text-muted">
+                                    <i class="fa fa-clock me-1 opacity-50"></i>
+                                    {{ update.created_at|date:"d M Y, h:i A" }}
+                                    &nbsp;·&nbsp;
+                                    <i class="fa fa-user me-1 opacity-50"></i>
+                                    {{ update.updated_by }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fa fa-timeline fa-2x mb-3 d-block opacity-20"></i>
+                        <p class="mb-0 small">No service updates yet. Add the first stage above.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ORDER ITEMS -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-list-ul text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Order Items</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr class="small text-uppercase text-muted">
+                                    <th class="ps-4">Service</th>
+                                    <th>Category</th>
+                                    {% comment %} <th>Unit Price</th> {% endcomment %}
+                                    <th class="text-center">Qty</th>
+                                    {% comment %} <th class="text-end pe-4">Total</th> {% endcomment %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order_items %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-bold text-dark">
+                                            {% if item.service %}{{ item.service.get_service_name_display }}{% else %}—{% endif %}
+                                        </div>
+                                        {% if item.notes %}
+                                        <div class="mt-1 p-2 rounded small text-muted"
+                                             style="background:#fff9e6;border-left:3px solid #ffc107;">
+                                            <i class="fa fa-note-sticky me-1"></i>{{ item.notes }}
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-muted small">
+                                        {% if item.service and item.service.category %}{{ item.service.category.category_name }}{% else %}—{% endif %}
+                                    </td>
+                                    {% comment %} <td>₹{{ item.price|floatformat:2 }}</td> {% endcomment %}
+                                    <td class="text-center">{{ item.quantity }}</td>
+                                    {% comment %} <td class="text-end pe-4 fw-bold">₹{{ item.total_price|floatformat:2 }}</td> {% endcomment %}
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="5" class="text-center text-muted py-4">No items found</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% comment %} <div class="card-footer bg-white border-top py-3">
+                    <div class="col-md-5 ms-auto">
+                        <div class="d-flex justify-content-between mb-2 text-muted">
+                            <span>Subtotal</span><span>₹{{ subtotal|floatformat:2 }}</span>
+                        </div>
+                        {% if delivery_charge > 0 %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Delivery Charge</span><span>₹{{ delivery_charge|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        {% if order.gateway_fee > 0 %}
+                        <div class="d-flex justify-content-between mb-1 small text-muted">
+                            <span><i class="fa fa-bolt me-1"></i>Platform Fee (2%)</span>
+                            <span>₹{{ order.gateway_fee|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small text-muted">
+                            <span>GST on Fee (18%)</span>
+                            <span>₹{{ order.gateway_gst|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between fw-bold fs-6 mb-2">
+                            <span>Grand Total</span><span>₹{{ grand_total|floatformat:2 }}</span>
+                        </div>
+                        {% if amount_paid > 0 %}
+                        <div class="d-flex justify-content-between text-success mb-2">
+                            <span>{% if order.payment_status == 'Advance' %}Advance Paid{% else %}Amount Paid{% endif %}</span>
+                            <span>₹{{ amount_paid|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        {% if order.payment_status == 'Refunded' %}
+                        <div class="d-flex justify-content-between mb-2"
+                             style="color:#dc2626;">
+                            <span><i class="fa fa-rotate-left me-1"></i>Refunded</span>
+                            <span class="fw-bold">₹{{ total_paid_txn|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="d-flex justify-content-between fw-bold">
+                            <span>Balance Due</span>
+                            <span class="{% if balance_due == 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if balance_due == 0 %}<i class="fa fa-check-circle me-1"></i>Fully Paid
+                                {% else %}₹{{ balance_due|floatformat:2 }}{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div> {% endcomment %}
+            </div>
+
+            <!-- PRODUCT DETAILS -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-shoe-prints text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Product Details</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block mb-1">Type</span>
+                            <span class="fw-semibold">{{ order.product_type|default:"—" }}</span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block mb-1">Brand</span>
+                            <span class="fw-semibold">{{ order.product_brand|default:"—" }}</span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block mb-1">Model</span>
+                            <span class="fw-semibold">{{ order.product_model|default:"—" }}</span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block mb-1">Color</span>
+                            <span class="fw-semibold">{{ order.product_color|default:"—" }}</span>
+                        </div>
+                        {% if order.product_condition %}
+                        <div class="col-12">
+                            <span class="text-muted small d-block mb-1">Condition Notes</span>
+                            <span>{{ order.product_condition }}</span>
+                        </div>
+                        {% endif %}
+                        {% if order.special_instructions %}
+                        <div class="col-12">
+                            <span class="text-muted small d-block mb-1">Special Instructions</span>
+                            <div class="p-2 rounded small" style="background:#f8f9fa;border-left:3px solid #6c757d;">
+                                {{ order.special_instructions }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRODUCT MEDIA -->
+            {% with media_list=order.media.all %}
+            {% if media_list %}
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-images text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Product Photos &amp; Videos</h6>
+                    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+                          style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0; font-weight:600;">
+                        {{ media_list.count }} file{{ media_list.count|pluralize }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="sc-media-grid">
+                        {% for media in media_list %}
+                        <div class="sc-media-thumb" onclick="scOpenLightbox({{ forloop.counter0 }})"
+                             data-src="{{ media.file.url }}" data-type="{{ media.media_type }}">
+                            {% if media.is_photo %}
+                                <img src="{{ media.file.url }}" alt="product photo {{ forloop.counter }}" loading="lazy">
+                            {% else %}
+                                <video src="{{ media.file.url }}" muted preload="metadata"></video>
+                                <div class="sc-video-play"><i class="fa fa-play-circle"></i></div>
+                            {% endif %}
+                            <span class="sc-media-badge">
+                                {% if media.is_photo %}<i class="fa fa-image me-1"></i>Photo
+                                {% else %}<i class="fa fa-video me-1"></i>Video{% endif %}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-images text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Product Photos &amp; Videos</h6>
+                </div>
+                <div class="card-body text-center py-5 text-muted">
+                    <i class="fa fa-image fa-2x mb-3 d-block opacity-25"></i>
+                    <p class="mb-0 small">No media uploaded for this order.</p>
+                </div>
+            </div>
+            {% endif %}
+            {% endwith %}
+
+<!-- SERVICE CENTRE STATUS VIDEOS -->
+<div class="card shadow-sm border-0 mb-4">
+
+    <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+        <i class="fa fa-video text-primary"></i>
+
+        <h6 class="mb-0 fw-bold">Service Centre Videos</h6>
+
+        <span class="ms-auto badge bg-primary bg-opacity-10 text-primary">
+            {{ status_videos|length }} uploaded
+        </span>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row g-3">
+
+            {% for video_record in status_videos %}
+                {% if video_record.video %}
+
+                <div class="col-12 col-md-6 col-lg-6">
+
+                    <div class="card border rounded-3 p-2 h-100">
+
+                        <!-- VIDEO PLAYER -->
+                        <div class="w-100 bg-dark rounded-2 overflow-hidden">
+                            <video
+                                controls
+                                preload="metadata"
+                                class="w-100 d-block"
+                                style="height:150px; object-fit:contain; background:#000;">
+                                <source src="{{ video_record.video.url }}">
+                                Your browser does not support video playback.
+                            </video>
+                        </div>
+
+                        <!-- VIDEO DETAILS -->
+                        <div class="pt-2 px-1">
+
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+
+                                <strong class="small text-dark">
+                                    {% if video_record.status == 'order_received' %}
+                                        order_received
+                                    {% elif video_record.status == 'ready_for_delivery' %}
+                                        ready_for_delivery
+                                    {% else %}
+                                        {{ video_record.status|title }}
+                                    {% endif %}
+                                </strong>
+
+                                <span class="badge bg-success">
+                                    Uploaded
+                                </span>
+
+                            </div>
+
+                            {% if video_record.note %}
+                            <p class="small text-muted mt-2 mb-1">
+                                {{ video_record.note }}
+                            </p>
+                            {% endif %}
+
+                            {% if video_record.uploaded_at %}
+                            <div class="small text-muted mt-2">
+                                <i class="fa fa-clock me-1"></i>
+                                {{ video_record.uploaded_at|date:"d M Y, h:i A" }}
+                            </div>
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+            {% empty %}
+
+                <div class="col-12">
+                    <div class="text-center py-4 text-muted">
+                        <i class="fa fa-video fa-2x mb-2 d-block opacity-25"></i>
+                        <p class="mb-0">No Service Centre videos uploaded yet.</p>
+                    </div>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+</div>
+
+
+            <!-- ADMIN STATUS HISTORY (read-only) -->
+            {% comment %} <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-clock-rotate-left text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Admin Order Status History</h6>
+                    <span class="ms-auto badge bg-secondary bg-opacity-10 text-secondary"
+                          style="font-size:10px; border-radius:20px; padding:3px 10px; text-transform:none;">
+                        View only
+                    </span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped mb-0 small">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="ps-3">#</th>
+                                    <th>Date &amp; Time</th>
+                                    {% comment %} <th>Payment</th> {% endcomment %}
+                                    {% comment %} <th>Order Status</th>
+                                    <th>Note</th>
+                                    <th>By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in status_logs %}
+                                <tr>
+                                    <td class="ps-3">{{ forloop.counter }}</td>
+                                    <td>{{ log.created_at|date:"d M Y H:i" }}</td>  {% endcomment %}
+                                    {% comment %} <td>
+                                        <span class="badge
+                                            {% if log.payment_status == 'Refunded' %}bg-danger
+                                            {% elif log.payment_status == 'Paid' %}bg-success
+                                            {% elif log.payment_status == 'Advance' %}bg-warning text-dark
+                                            {% elif log.payment_status == 'Failed' %}bg-danger
+                                            {% else %}bg-secondary{% endif %}">
+                                            {% if log.payment_status == 'Refunded' %}
+                                                <i class="fa fa-rotate-left me-1"></i>
+                                            {% endif %}
+                                            {{ log.payment_status }}
+                                        </span>
+                                    </td> {% endcomment %}
+                                    {% comment %} <td>
+                                        <span class="badge
+                                            {% if log.order_status == 'Delivered' %}bg-success
+                                            {% elif log.order_status == 'Processing' %}bg-warning text-dark
+                                            {% elif log.order_status == 'Cancelled' %}bg-danger
+                                            {% elif log.order_status == 'Shipped' %}bg-info
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ log.order_status }}
+                                        </span>
+                                    </td>
+                                    <td>{{ log.note|default:"—" }}</td>
+                                    <td>{{ log.updated_by }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-3">
+                                        No status updates yet
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div> {% endcomment %}
+
+        </div><!-- /col-lg-8 -->
+
+        <!-- RIGHT COLUMN -->
+        <div class="col-lg-4">
+
+            <!-- STORE INFO -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-store me-1"></i>Store
+                    </h6>
+                    <p class="mb-1 fw-bold">{{ order.store.store_name }}</p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-id-badge me-2"></i>{{ order.store.store_code }}</p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.store.owner_phone }}</p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.store.location }}</p>
+                    {% if order.store.pincode %}
+                    <p class="mb-0 small text-muted">
+                        <i class="fa fa-map-pin me-2"></i>Pincode:
+                        <strong class="text-dark">{{ order.store.pincode }}</strong>
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- COLLECTION POINT INFO -->
+            {% if order.collection_point %}
+            <div class="card border-0 shadow-sm mb-4" style="border-left:3px solid #6f42c1 !important;">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small" style="color:#6f42c1;">
+                        <i class="fa fa-box-open me-1"></i>Collection Point
+                    </h6>
+                    <p class="mb-1 fw-bold">{{ order.collection_point.collection_point_name }}</p>
+                    {% if order.collection_point.collection_point_code %}
+                    <p class="mb-1 small text-muted"><i class="fa fa-id-badge me-2"></i>{{ order.collection_point.collection_point_code }}</p>
+                    {% endif %}
+                    <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.collection_point.operator_phone }}</p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.collection_point.location }}</p>
+                    {% if order.collection_point.pincode %}
+                    <p class="mb-1 small text-muted">
+                        <i class="fa fa-map-pin me-2"></i>Pincode:
+                        <strong class="text-dark">{{ order.collection_point.pincode }}</strong>
+                    </p>
+                    {% endif %}
+                    {% if order.collection_point.address %}
+                    <p class="mb-0 small text-muted"><i class="fa fa-location-dot me-2"></i>{{ order.collection_point.address }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- PAYMENT SUMMARY -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-wallet me-1"></i>Payment Summary
+                    </h6>
+
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Grand Total</span>
+                        <strong>₹{{ grand_total|floatformat:2 }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Amount Paid</span>
+                        <strong class="text-success">₹{{ amount_paid|floatformat:2 }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between pt-2 border-top">
+                        <span class="fw-semibold">Balance Due</span>
+                        {% if balance_due == 0 %}
+                            <strong class="text-success">
+                                <i class="fa fa-check-circle me-1"></i>Fully Paid
+                            </strong>
+                        {% else %}
+                            <strong class="text-danger">
+                                ₹{{ balance_due|floatformat:2 }}
+                            </strong>
+                        {% endif %}
+                    </div>
+
+                    {% if is_offline_order and not is_admin_verified %}
+                    <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small border-0">
+                        <i class="fa fa-user-shield me-1"></i>
+                        Waiting for Admin payment approval.
+                    </div>
+                    {% endif %}
+
+                    {% if final_payment_request_exists %}
+                    <div class="alert alert-primary py-2 px-3 mt-3 mb-0 small border-0">
+                        <i class="fa fa-paper-plane me-1"></i>
+                        Final payment request sent to Admin.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- CUSTOMER INFO -->
+            {% comment %} <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-user me-1"></i>Customer
+                    </h6>
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0"
+                             style="width:42px;height:42px;">
+                            <i class="fa fa-user text-secondary"></i>
+                        </div>
+                        <div>
+                            <p class="mb-0 fw-bold">{{ order.customer.customer_name }}</p>
+                            <small class="text-muted">{{ order.customer.email|default:"No email" }}</small>
+                        </div>
+                    </div>
+                    <p class="mb-1 small">
+                        <i class="fa fa-phone me-2 text-muted"></i>
+                        <a href="tel:{{ order.customer.phone }}"
+                           class="text-dark text-decoration-none fw-semibold">
+                            {{ order.customer.phone }}
+                        </a>
+                    </p>
+                    {% if order.customer.address %}
+                    <p class="mb-0 small text-muted ps-4">{{ order.customer.address }}</p>
+                    {% endif %}
+                </div>
+            </div> {% endcomment %}
+<!-- EXTRA CHARGE SECTION -->
+<div class="card mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fa fa-plus-circle me-2"></i>
+            Add Extra Charge
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <input
+                type="hidden"
+                name="action"
+                value="add_extra_charge"
+            >
+
+            <div class="mb-3">
+                <label class="form-label">
+                    Extra Amount (₹)
+                </label>
+
+                <input
+                    type="number"
+                    name="extra_amount"
+                    class="form-control"
+                    placeholder="Enter extra amount"
+                    min="0.01"
+                    max="100000"
+                    step="0.01"
+                    required
+                >
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">
+                    Reason / Note
+                </label>
+
+                <textarea
+                    name="extra_note"
+                    class="form-control"
+                    rows="3"
+                    placeholder="Explain why this extra charge is required..."
+                    required
+                ></textarea>
+            </div>
+
+            <button
+                type="submit"
+                class="btn btn-primary"
+            >
+                <i class="fa fa-paper-plane me-1"></i>
+                Save Extra Charge
+            </button>
+
+        </form>
+
+    </div>
+</div>
+
+
+<!-- EXISTING EXTRA CHARGES -->
+<div class="card mb-4 shadow-sm border-0">
+
+    <div class="card-header bg-white border-bottom py-3">
+        <h5 class="mb-0 fw-bold">
+            <i class="fa fa-receipt me-2 text-primary"></i>
+            Added Extra Charges
+            <span class="badge bg-primary ms-2">
+                {{ extra_charges|length }}
+            </span>
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        {% for charge in extra_charges %}
+
+        <div class="border rounded-3 p-3 mb-3">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                <h6 class="text-primary fw-bold mb-0">
+                    <i class="fa fa-plus-circle me-1"></i>
+                    Extra Charge
+                </h6>
+
+                <span class="badge
+                    {% if charge.payment_status == 'Paid' %}
+                        bg-success
+                    {% elif charge.payment_status == 'Pending' %}
+                        bg-warning text-dark
+                    {% else %}
+                        bg-secondary
+                    {% endif %}">
+                    {{ charge.payment_status|default:"Pending" }}
+                </span>
+
+            </div>
+
+            <h5 class="fw-bold mt-3 mb-2">
+                ₹{{ charge.amount|floatformat:2 }}
+            </h5>
+
+            {% if charge.reason %}
+            <p class="text-muted small mb-2">
+                <i class="fa fa-note-sticky me-1"></i>
+                {{ charge.reason }}
+            </p>
+            {% endif %}
+
+            <small class="text-muted">
+                <i class="fa fa-calendar me-1"></i>
+                {{ charge.created_at|date:"d M Y, h:i A" }}
+            </small>
+
+        </div>
+
+        {% empty %}
+
+        <div class="text-center py-4 text-muted">
+            <i class="fa fa-receipt fa-2x mb-2 d-block opacity-25"></i>
+            <p class="mb-0">No extra charges added.</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+</div>
+
+            <!-- DELIVERY INFO -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-truck me-1"></i>Delivery Info
+                    </h6>
+                    <p class="mb-2 small">
+                        <span class="text-muted me-1">Method:</span>
+                        <strong>{{ order.get_delivery_type_display }}</strong>
+                    </p>
+                    {% if order.delivery_city %}
+                    <p class="mb-1 small"><i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.delivery_city }}</p>
+                    {% endif %}
+                    {% if order.delivery_pincode %}
+                    <p class="mb-1 small">
+                        <i class="fa fa-map-pin me-2 text-muted"></i>Pincode:
+                        <strong class="text-dark">{{ order.delivery_pincode }}</strong>
+                    </p>
+                    {% endif %}
+                    {% if order.delivery_address %}
+                    <p class="mb-2 small text-muted ps-4">{{ order.delivery_address }}</p>
+                    {% endif %}
+                    {% if order.delivery_type == 'home' and order.delivery_charge > 0 %}
+                    <p class="mb-1 small">
+                        <i class="fa fa-indian-rupee-sign me-2 text-muted"></i>
+                        Delivery charge: <strong class="text-dark">₹{{ order.delivery_charge|floatformat:2 }}</strong>
+                    </p>
+                    {% endif %}
+                    {% if order.pickup_date %}
+                    <p class="mb-1 small">
+                        <i class="fa fa-calendar me-2 text-muted"></i>
+                        Pickup: <strong>{{ order.pickup_date|date:"d M Y" }}</strong>
+                    </p>
+                    {% endif %}
+                    {% if order.delivery_date %}
+                    <p class="mb-0 small">
+                        <i class="fa fa-calendar-check me-2 text-muted"></i>
+                        Est. Delivery: <strong>{{ order.delivery_date|date:"d M Y" }}</strong>
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- PAYMENT TRANSACTIONS -->
+            {% comment %} {% with txns=order.transactions.all %}
+            <div class="card border-0 shadow-sm mb-4" style="overflow:hidden;">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-credit-card text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Payment Transactions</h6>
+                    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+                          style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0;">
+                        {{ txns.count }}
+                    </span>
+                </div>
+                {% if txns %}
+                    {% for txn in txns %}
+                    <div class="txn-item">
+                        <div class="txn-header">
+                            <div class="txn-badges">
+                                <span class="txn-label">Txn #{{ txn.transaction_no }}</span>
+                                {% if txn.payment_type == 'advance' %}
+                                    <span class="badge-advance">Advance</span>
+                                {% else %}
+                                    <span class="badge-full">Full</span>
+                                {% endif %}
+                                <span class="badge-method">
+                                    {% if txn.payment_method == 'upi' %}
+                                        <i class="fa fa-mobile-alt me-1"></i>
+                                    {% else %}
+                                        <i class="fa fa-money-bill me-1"></i>
+                                    {% endif %}
+                                    {{ txn.payment_method|capfirst }}
+                                </span>
+                            </div>
+                            <span class="txn-amount">₹{{ txn.amount|floatformat:2 }}</span>
+                        </div>
+                        <div class="txn-meta">
+                            <i class="fa fa-clock"></i>
+                            <span>{{ txn.created_at|date:"d M Y, h:i A" }}</span>
+                            <span class="txn-dot">·</span>
+                            <span class="badge-paid-check"><i class="fa fa-check-circle"></i> Paid</span>
+                            {% if txn.paid_by %}
+                                <span class="txn-dot">·</span>
+                                <span>{{ txn.paid_by }}</span>
+                            {% endif %}
+                        </div>
+                        {% if txn.razorpay_payment_id %}
+                        <div class="rz-block">
+                            <div class="rz-label">
+                                <i class="fa fa-check-circle text-success"></i> Payment ID
+                            </div>
+                            <div class="rz-value rz-primary">{{ txn.razorpay_payment_id }}</div>
+                            {% if txn.razorpay_order_id %}
+                            <div class="rz-label mt-1">
+                                <i class="fa fa-hashtag"></i> Razorpay Order ID
+                            </div>
+                            <div class="rz-value rz-secondary">{{ txn.razorpay_order_id }}</div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <div class="txn-footer">
+                        <div class="txn-footer-item">
+                            <span class="txn-footer-label">Total Paid</span>
+                            <span class="txn-footer-value text-success">
+                                ₹{{ total_paid_txn|floatformat:2 }}
+                            </span>
+                        </div>
+                        <div class="txn-footer-item text-end">
+                            <span class="txn-footer-label">Method</span>
+                            <span class="txn-footer-value" style="font-size:13px; text-transform:capitalize;">
+                                {% if last_txn %}{{ last_txn.payment_method|capfirst }}{% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Refund notice -->
+                    {% if order.payment_status == 'Refunded' %}
+                    <div style="padding:12px 18px; background:#fef2f2; border-top:1px solid #fecaca;">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa fa-rotate-left" style="color:#dc2626; font-size:13px;"></i>
+                            <div>
+                                <div style="font-size:12px; font-weight:700; color:#dc2626;">
+                                    Refund Processed
+                                </div>
+                                <div style="font-size:11px; color:#ef4444;">
+                                    ₹{{ total_paid_txn|floatformat:2 }} refunded to
+                                    {{ order.customer.customer_name }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                {% else %}
+                    <div class="txn-empty">
+                        <i class="fa fa-credit-card fa-2x mb-2 d-block opacity-25"></i>
+                        No payment transactions recorded yet.
+                    </div>
+                {% endif %}
+            </div>
+            {% endwith %} {% endcomment %}
+
+            <!-- SCANNER / QR CODE -->
+            {% if scanner %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body text-center">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="fw-bold mb-0 text-uppercase small text-muted">
+                            <i class="fa fa-qrcode me-1"></i>Scanner Tag
+                        </h6>
+                        <span class="badge rounded-pill
+                            {% if scanner.status == 'available' %}bg-success
+                            {% elif scanner.status == 'in_use' %}bg-warning text-dark
+                            {% else %}bg-secondary{% endif %}"
+                            style="font-size:10px; padding:4px 10px;">
+                            {% if scanner.status == 'available' %}
+                                <i class="fa fa-circle-check me-1"></i>Available
+                            {% elif scanner.status == 'in_use' %}
+                                <i class="fa fa-link me-1"></i>In Use
+                            {% else %}
+                                <i class="fa fa-check-double me-1"></i>Completed
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if scanner.qr_code %}
+                    <div class="qr-wrapper mx-auto mb-3">
+                        <img src="{{ scanner.qr_code.url }}"
+                             alt="QR Code for {{ scanner.scanner_label }}" class="qr-img">
+                    </div>
+                    {% else %}
+                    <div class="qr-placeholder mx-auto mb-3">
+                        <i class="fa fa-qrcode fa-3x text-muted opacity-25"></i>
+                        <p class="small text-muted mt-2 mb-0">QR image not generated</p>
+                    </div>
+                    {% endif %}
+                    <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill mb-3"
+                         style="background:#f1f5f9; border:1.5px solid #e2e8f0;">
+                        <i class="fa fa-tag text-muted" style="font-size:12px;"></i>
+                        <span class="fw-bold" style="font-size:14px; letter-spacing:1px;">
+                            {{ scanner.scanner_label }}
+                        </span>
+                    </div>
+                    {% if scanner and scanner.id and scanner.current_order_id == order.pk %}
+                    <div class="pt-2 border-top mt-3">
+                        <div class="row g-2">
+
+                            <!-- Reset Button -->
+                            <div class="col-6">
+                                <form method="POST"
+                                    onsubmit="return confirm('Reset scanner tag {{ scanner.scanner_label }}?\n\nThe tag will be marked as Available for reuse.\nAll order data stays safely in the database.')">
+
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="reset_scanner">
+
+                                    <button type="submit"
+                                            class="btn btn-outline-danger w-100 fw-semibold"
+                                            style="border-radius:8px; font-size:13px; padding:10px 0;">
+                                        <i class="fa fa-rotate-left me-2"></i>Reset
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Download and Print Buttons -->
+                            <div class="col-6">
+                                <div class="row g-2">
+
+                                    <!-- Download Icon -->
+                                    <div class="col-6">
+                                        <a href="{% url 'sc_download_scanner_qr' scanner.id %}"
+                                        class="btn btn-outline-primary w-100"
+                                        title="Download QR Code"
+                                        style="border-radius:8px; padding:10px 0;">
+                                            <i class="fa fa-download"></i>
+                                        </a>
+                                    </div>
+
+                                    <!-- Print Icon -->
+                                    <div class="col-6">
+                                        <button type="button"
+                                                onclick="printScannerQR()"
+                                                class="btn btn-outline-success w-100"
+                                                title="Print QR Code"
+                                                style="border-radius:8px; padding:10px 0;">
+                                            <i class="fa fa-print"></i>
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <p class="text-muted mt-2 mb-0" style="font-size:11px; line-height:1.5;">
+                            Releases this tag for reuse on a new order.<br>
+                            Order data is kept safely in the database.
+                        </p>
+                    </div>
+                    {% else %}
+                    <div class="pt-2 border-top mt-3">
+                        <span class="badge bg-success rounded-pill px-3 py-2" style="font-size:11px;">
+                            <i class="fa fa-circle-check me-1"></i>Tag Released — Available for Reuse
+                        </span>
+                        <p class="text-muted mt-2 mb-0" style="font-size:11px;">
+                            This tag is free for the next order.
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% elif order.scanner_label_used %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-qrcode me-1"></i>Scanner Tag
+                    </h6>
+                    <span class="badge bg-dark px-3 py-2" style="font-size:13px; letter-spacing:1px;">
+                        <i class="fa fa-tag me-1"></i>{{ order.scanner_label_used }}
+                    </span>
+                    <p class="text-muted mt-2 mb-0 small">
+                        Tag record removed, but this order's audit data is preserved.
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- CALL CUSTOMER -->
+            {% comment %} <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                    <i class="fa fa-phone text-muted"></i>
+                    <h6 class="fw-bold mb-0">Call Customer</h6>
+                </div>
+                <div class="card-body">
+                    <a href="tel:{{ order.customer.phone }}"
+                       class="d-flex align-items-center gap-2 p-2 rounded bg-light text-decoration-none mb-3">
+                        <i class="fa fa-phone-volume text-success fs-5"></i>
+                        <span class="fw-bold text-dark">{{ order.customer.phone }}</span>
+                    </a>
+                    <form method="POST">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="log_call">
+                        <select name="call_status" class="form-select mb-2">
+                            {% for val, label in call_status_choices %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fa fa-phone me-1"></i>Log Call
+                        </button>
+                    </form>
+                </div>
+            </div> {% endcomment %}
+
+            <!-- CALL HISTORY -->
+            {% comment %} <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                    <i class="fa fa-clock-rotate-left text-muted"></i>
+                    <h6 class="fw-bold mb-0">Call History</h6>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            {% for log in call_logs %}
+                            <tr>
+                                <td class="ps-3">
+                                    <span class="badge
+                                        {% if log.call_status == 'Connected' %}bg-success
+                                        {% elif log.call_status == 'Not Answered' %}bg-danger
+                                        {% elif log.call_status == 'Busy' %}bg-warning text-dark
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ log.call_status }}
+                                    </span>
+                                </td>
+                                <td class="text-muted small">{{ log.called_by }}</td>
+                                <td class="text-end pe-3 text-muted small">
+                                    {{ log.called_at|date:"d M, H:i" }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-3 small">
+                                    No calls logged yet
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div> {% endcomment %}
+
+        </div><!-- /col-lg-4 -->
+    </div><!-- /row -->
+</div><!-- /container -->
+
+<!-- LIGHTBOX -->
+<div id="scLightbox" onclick="scCloseLightboxBackdrop(event)">
+    <button class="sc-lb-close" onclick="scCloseLightbox()">&times;</button>
+    <button class="sc-lb-nav prev" onclick="scShiftLightbox(-1)">
+        <i class="fa fa-chevron-left"></i>
+    </button>
+    <button class="sc-lb-nav next" onclick="scShiftLightbox(1)">
+        <i class="fa fa-chevron-right"></i>
+    </button>
+    <div id="scLbMedia"></div>
+    <div class="sc-lb-counter" id="scLbCounter"></div>
+</div>
+
+<style>
+    .card { border-radius: 10px; }
+
+    /* SC Timeline */
+    .sc-timeline { position: relative; }
+    .sc-timeline-item {
+        display: flex; gap: 14px; position: relative;
+        padding-bottom: 22px; align-items: flex-start;
+    }
+    .sc-timeline-item:last-child { padding-bottom: 0; }
+    .sc-timeline-item:not(:last-child)::before {
+        content: ''; position: absolute; left: 18px; top: 38px; bottom: 0;
+        width: 2px; background: #e2e8f0; z-index: 0;
+    }
+    .sc-timeline-dot {
+        width: 38px; height: 38px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0; font-size: 14px; z-index: 1; position: relative;
+    }
+    .dot-done   { background: #dcfce7; color: #16a34a; border: 2px solid #86efac; }
+    .dot-active { background: #dbeafe; color: #2563eb; border: 2px solid #bfdbfe; }
+    .dot-other  { background: #f1f5f9; color: #64748b; border: 2px solid #e2e8f0; }
+    .sc-timeline-content { flex: 1; padding-top: 6px; }
+
+    /* QR */
+    .qr-wrapper {
+        width:160px; height:160px; padding:10px; background:white;
+        border:2px solid #e2e8f0; border-radius:12px;
+        display:flex; align-items:center; justify-content:center;
+        box-shadow:0 2px 8px rgba(0,0,0,0.06);
+    }
+    .qr-img { width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }
+    .qr-placeholder {
+        width:160px; height:160px; background:#f8fafc;
+        border:2px dashed #e2e8f0; border-radius:12px;
+        display:flex; flex-direction:column; align-items:center; justify-content:center;
+    }
+
+    /* Media */
+    .sc-media-grid {
+        display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px;
+    }
+    .sc-media-thumb {
+        position:relative; border-radius:10px; overflow:hidden;
+        aspect-ratio:1; background:#f1f5f9; border:1.5px solid #e2e8f0;
+        cursor:pointer; transition:transform 0.15s, box-shadow 0.15s;
+    }
+    .sc-media-thumb:hover { transform:scale(1.04); box-shadow:0 4px 16px rgba(0,0,0,0.13); }
+    .sc-media-thumb img, .sc-media-thumb video {
+        width:100%; height:100%; object-fit:cover; display:block;
+    }
+    .sc-media-badge {
+        position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.55);
+        color:white; font-size:10px; padding:2px 7px; border-radius:4px;
+        font-weight:600; pointer-events:none;
+    }
+    .sc-video-play {
+        position:absolute; inset:0; display:flex; align-items:center;
+        justify-content:center; font-size:30px; color:rgba(255,255,255,0.9); pointer-events:none;
+    }
+
+    /* Lightbox */
+    #scLightbox {
+        display:none; position:fixed; inset:0; z-index:9999;
+        background:rgba(0,0,0,0.93); align-items:center;
+        justify-content:center; flex-direction:column;
+    }
+    #scLightbox.open { display:flex; }
+    #scLightbox img, #scLightbox video {
+        max-width:92vw; max-height:82vh; border-radius:10px;
+        object-fit:contain; box-shadow:0 8px 40px rgba(0,0,0,0.5);
+    }
+    .sc-lb-close {
+        position:absolute; top:18px; right:22px; color:white;
+        font-size:30px; cursor:pointer; background:none; border:none;
+        opacity:0.8; line-height:1; z-index:1;
+    }
+    .sc-lb-close:hover { opacity:1; }
+    .sc-lb-nav {
+        position:absolute; top:50%; transform:translateY(-50%);
+        background:rgba(255,255,255,0.15); border:none; color:white;
+        font-size:22px; padding:12px 16px; border-radius:8px; cursor:pointer; z-index:1;
+    }
+    .sc-lb-nav:hover { background:rgba(255,255,255,0.28); }
+    .sc-lb-nav.prev { left:16px; }
+    .sc-lb-nav.next { right:16px; }
+    .sc-lb-counter { color:rgba(255,255,255,0.6); font-size:13px; margin-top:14px; }
+
+    /* Transactions */
+    .txn-item {
+        padding:14px 18px; border-bottom:1px solid #f1f5f9; transition:background 0.15s;
+    }
+    .txn-item:last-of-type { border-bottom:none; }
+    .txn-item:hover { background:#fafcff; }
+    .txn-header {
+        display:flex; align-items:center; justify-content:space-between;
+        margin-bottom:7px; flex-wrap:wrap; gap:5px;
+    }
+    .txn-badges { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+    .txn-label { font-size:13px; font-weight:700; color:#1e293b; }
+    .txn-amount { font-size:15px; font-weight:800; color:#1e293b; white-space:nowrap; }
+    .txn-meta {
+        display:flex; align-items:center; gap:6px; font-size:12px;
+        color:#64748b; flex-wrap:wrap; margin-bottom:8px;
+    }
+    .txn-dot { color:#cbd5e1; }
+    .badge-advance {
+        background:#ff6b35; color:white; font-size:10px; font-weight:700;
+        border-radius:5px; padding:2px 8px;
+    }
+    .badge-full {
+        background:#16a34a; color:white; font-size:10px; font-weight:700;
+        border-radius:5px; padding:2px 8px;
+    }
+    .badge-method {
+        background:#f1f5f9; color:#475569; font-size:10px; font-weight:600;
+        border-radius:5px; padding:2px 8px; text-transform:capitalize;
+    }
+    .badge-paid-check {
+        display:inline-flex; align-items:center; gap:3px; background:#dcfce7;
+        color:#16a34a; font-size:10px; font-weight:600; border-radius:20px; padding:2px 8px;
+    }
+    .rz-block {
+        background:#f0f7ff; border-left:3px solid #3b82f6;
+        border-radius:6px; padding:9px 12px; font-size:12px;
+    }
+    .rz-label {
+        font-size:10px; font-weight:700; text-transform:uppercase;
+        letter-spacing:0.5px; color:#94a3b8; display:flex;
+        align-items:center; gap:4px; margin-bottom:2px;
+    }
+    .rz-value { font-weight:600; word-break:break-all; margin-bottom:6px; }
+    .rz-value:last-child { margin-bottom:0; }
+    .rz-primary { color:#2563eb; font-size:12px; }
+    .rz-secondary { color:#64748b; font-size:11px; }
+    .txn-footer {
+        padding:12px 18px; background:#f8fafc;
+        display:flex; justify-content:space-between;
+        align-items:center; flex-wrap:wrap; gap:8px;
+        border-top:1px solid #f1f5f9;
+    }
+    .txn-footer-item { display:flex; flex-direction:column; gap:1px; }
+    .txn-footer-label {
+        font-size:10px; color:#94a3b8; font-weight:600;
+        text-transform:uppercase; letter-spacing:0.4px;
+    }
+    .txn-footer-value { font-size:15px; font-weight:800; }
+    .txn-empty { text-align:center; padding:28px 20px; color:#94a3b8; font-size:13px; }
+
+/* Status video QR modal */
+.status-video-modal { display:none; position:fixed; inset:0; z-index:100000; background:rgba(15,23,42,.72); padding:18px; align-items:center; justify-content:center; }
+.status-video-modal.show { display:flex; }
+.status-video-modal-card { position:relative; width:100%; max-width:430px; max-height:90vh; overflow:auto; background:#fff; color:#1f2937; border-radius:16px; padding:26px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+.status-video-modal-card img { display:block; width:230px; height:230px; object-fit:contain; margin:12px auto; }
+.status-video-close { position:absolute; right:12px; top:8px; border:0; background:transparent; font-size:28px; line-height:1; color:#64748b; }
+
+</style>
+
+<script>
+/* ── Show note field only when "Other" is selected ── */
+function toggleNoteField(val) {
+    const wrap  = document.getElementById('scNoteWrap');
+    const input = document.getElementById('scNoteInput');
+    if (!wrap) return;
+    const show  = val === 'other';
+    wrap.style.display = show ? 'block' : 'none';
+    input.required     = show;
+    if (!show) input.value = '';
+}
+
+/* ── Status video QR workflow ── */
+const scForm = document.getElementById('scStatusForm');
+const scStatusSelect = document.getElementById('scStatusSelect');
+const statusTokenInput = document.getElementById('statusVideoToken');
+
+let statusVideoCreating = false;
+let currentStatusVideoUploadUrl = '';
+
+function scEl(id) {
+    return document.getElementById(id);
+}
+
+if (scForm && scStatusSelect) {
+    scForm.addEventListener('submit', async function (e) {
+        const selected = scStatusSelect.value;
+
+        if (!selected) {
+            e.preventDefault();
+            alert('Please select a service stage first.');
+            return;
+        }
+
+        if (selected === 'other') {
+            const note = scEl('scNoteInput');
+            if (!note || !note.value.trim()) {
+                e.preventDefault();
+                alert('Please add a note when selecting "Other".');
+                if (note) note.focus();
+                return;
+            }
+        }
+
+        // These two statuses require a video. Open QR modal instead of
+        // saving the status immediately. The upload endpoint saves status.
+        if (!['order_received', 'ready_for_delivery'].includes(selected)) {
+            return;
+        }
+
+        e.preventDefault();
+
+        if (statusVideoCreating) return;
+        statusVideoCreating = true;
+
+        const submitButton = scForm.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
+
+        try {
+            const body = new FormData();
+            body.append('status', selected);
+
+            const noteInput = scEl('scNoteInput');
+            if (noteInput && noteInput.value.trim()) {
+                body.append('note', noteInput.value.trim());
+            }
+
+            const csrfInput = scForm.querySelector('[name="csrfmiddlewaretoken"]');
+
+            const response = await fetch("{% url 'sc_create_status_video_token' order.pk %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfInput ? csrfInput.value : '',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.upload_url || !data.qr_url) {
+                throw new Error(data.error || 'Could not create upload link.');
+            }
+
+            if (statusTokenInput) statusTokenInput.value = data.token || '';
+
+            const title = scEl('statusVideoTitle');
+            const qr = scEl('statusVideoQR');
+            const directForm = scEl('statusVideoDirectUploadForm');
+            const fileInput = scEl('statusVideoDirectFile');
+            const uploadButton = scEl('statusVideoDirectUploadBtn');
+            const uploadState = scEl('statusVideoUploadState');
+            const modal = scEl('statusVideoModal');
+
+            if (!title || !qr || !directForm || !fileInput || !uploadButton || !uploadState || !modal) {
+                throw new Error('Status video modal is incomplete. Check the modal HTML element IDs.');
+            }
+
+            title.textContent = selected === 'order_received'
+                ? 'Order Received - Unboxing Video'
+                : 'Ready for Delivery - Packing Video';
+
+            qr.src = data.qr_url;
+            currentStatusVideoUploadUrl = data.upload_url;
+            directForm.action = data.direct_upload_url || data.upload_url;
+            fileInput.value = '';
+            fileInput.disabled = false;
+            uploadButton.disabled = false;
+            uploadButton.innerHTML = '<i class="fa fa-upload me-1"></i> Upload Video Here';
+
+            uploadState.textContent = 'Scan the QR, copy the upload link, or upload a video here. Status updates automatically after successful upload.';
+            uploadState.className = 'small text-muted mt-3';
+
+            modal.classList.add('show');
+            modal.setAttribute('aria-hidden', 'false');
+
+        } catch (err) {
+            alert(err.message || 'Could not start video upload.');
+        } finally {
+            statusVideoCreating = false;
+            if (submitButton) submitButton.disabled = false;
+        }
+    });
+}
+
+// Direct upload from the modal uses fetch and expects JSON.
+// On success, the existing order detail page is opened again with updated status.
+const directUploadForm = scEl('statusVideoDirectUploadForm');
+
+if (directUploadForm) {
+    directUploadForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const fileInput = scEl('statusVideoDirectFile');
+        const uploadButton = scEl('statusVideoDirectUploadBtn');
+        const uploadState = scEl('statusVideoUploadState');
+
+        if (!fileInput || !fileInput.files || !fileInput.files.length) {
+            alert('Please select or record a video first.');
+            return;
+        }
+
+        const file = fileInput.files[0];
+        if (!file.type || !file.type.startsWith('video/')) {
+            alert('Please select a valid video file.');
+            return;
+        }
+
+        if (!this.action) {
+            alert('Upload URL is not ready. Please reopen the status modal.');
+            return;
+        }
+
+        const formData = new FormData(this);
+
+        uploadButton.disabled = true;
+        fileInput.disabled = true;
+        uploadButton.textContent = 'Uploading... Please wait';
+        uploadState.textContent = 'Video uploading. Please keep this page open...';
+        uploadState.className = 'small text-muted mt-3';
+
+        try {
+            const response = await fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                throw new Error('Server did not return a valid upload response. Check the upload URL and Django view.');
+            }
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Video upload failed.');
+            }
+
+            uploadState.textContent = 'Video uploaded successfully. Updating order status...';
+            uploadState.className = 'small text-success fw-semibold mt-3';
+
+            window.location.href = data.redirect_url || window.location.href;
+
+        } catch (err) {
+            uploadState.textContent = err.message || 'Video upload failed. Please try again.';
+            uploadState.className = 'small text-danger mt-3';
+
+            uploadButton.disabled = false;
+            fileInput.disabled = false;
+            uploadButton.innerHTML = '<i class="fa fa-upload me-1"></i> Try Upload Again';
+        }
+    });
+}
+
+function closeStatusVideoModal() {
+    const modal = scEl('statusVideoModal');
+    if (modal) {
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+}
+function printScannerQR() {
+
+    {% if scanner and scanner.id %}
+        const imageUrl = "{% url 'sc_download_scanner_qr' scanner.id %}?print=1";
+    {% else %}
+        alert("Scanner QR is not available for this order.");
+        return;
+    {% endif %}
+
+    const printWindow = window.open('', '_blank');
+
+    if (!printWindow) {
+        alert("Please allow pop-ups to print.");
+        return;
+    }
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Print QR Code</title>
+
+            <style>
+                @page {
+                    margin: 0;
+                }
+
+                html, body {
+                    margin: 0;
+                    padding: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: white;
+                }
+
+                body {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    padding: 5mm;
+                    box-sizing: border-box;
+                }
+
+                img {
+                    width: 100%;
+                    height: 100%;
+                    max-width: 100%;
+                    max-height: 100%;
+                    object-fit: contain;
+                    display: block;
+                }
+            </style>
+        </head>
+
+        <body>
+            <img id="qrImage" src="${imageUrl}" alt="Scanner QR Code">
+
+            <script>
+                const img = document.getElementById('qrImage');
+
+                img.onload = function() {
+                    window.print();
+                    window.close();
+                };
+
+                img.onerror = function() {
+                    alert('QR image loading failed.');
+                    window.close();
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+}
+function copyStatusVideoLink() {
+    if (!currentStatusVideoUploadUrl) {
+        alert('Upload URL is not ready yet.');
+        return;
+    }
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(currentStatusVideoUploadUrl)
+            .then(() => alert('One-time upload URL copied.'))
+            .catch(() => fallbackCopyStatusVideoLink());
+    } else {
+        fallbackCopyStatusVideoLink();
+    }
+}
+
+function fallbackCopyStatusVideoLink() {
+    const temp = document.createElement('textarea');
+    temp.value = currentStatusVideoUploadUrl;
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    document.body.appendChild(temp);
+    temp.select();
+
+    try {
+        document.execCommand('copy');
+        alert('One-time upload URL copied.');
+    } catch (err) {
+        alert('Could not copy the URL. Please try again.');
+    }
+
+    temp.remove();
+}
+
+/* ── Media lightbox ── */
+const scMediaItems = Array.from(
+    document.querySelectorAll('.sc-media-thumb')
+).map(el => ({ src: el.dataset.src, type: el.dataset.type }));
+let scCurrentIndex = 0;
+
+function scOpenLightbox(index) {
+    scCurrentIndex = index; scRenderLightbox();
+    document.getElementById('scLightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function scCloseLightbox() {
+    const lb = document.getElementById('scLightbox');
+    lb.classList.remove('open'); document.body.style.overflow = '';
+    const vid = lb.querySelector('video'); if (vid) vid.pause();
+}
+function scCloseLightboxBackdrop(e) {
+    if (e.target === document.getElementById('scLightbox')) scCloseLightbox();
+}
+function scShiftLightbox(dir) {
+    scCurrentIndex = (scCurrentIndex + dir + scMediaItems.length) % scMediaItems.length;
+    scRenderLightbox();
+}
+function scRenderLightbox() {
+    const item    = scMediaItems[scCurrentIndex];
+    const wrapper = document.getElementById('scLbMedia');
+    const counter = document.getElementById('scLbCounter');
+    const oldVid  = wrapper.querySelector('video'); if (oldVid) oldVid.pause();
+    wrapper.innerHTML = item.type === 'photo'
+        ? `<img src="${item.src}" alt="media ${scCurrentIndex + 1}">`
+        : `<video src="${item.src}" controls autoplay
+               style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
+    counter.textContent = `${scCurrentIndex + 1} / ${scMediaItems.length}`;
+    const showNav = scMediaItems.length > 1;
+    document.querySelector('.sc-lb-nav.prev').style.display = showNav ? '' : 'none';
+    document.querySelector('.sc-lb-nav.next').style.display = showNav ? '' : 'none';
+}
+document.addEventListener('keydown', (e) => {
+    const lb = document.getElementById('scLightbox');
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'ArrowLeft')  scShiftLightbox(-1);
+    if (e.key === 'ArrowRight') scShiftLightbox(1);
+    if (e.key === 'Escape')     scCloseLightbox();
+});
+
+
+
+
+
+</script>
+
+{% endblock %}

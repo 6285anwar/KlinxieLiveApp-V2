@@ -1,0 +1,798 @@
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<style>
+    .order-page {
+        padding-bottom: 40px;
+    }
+
+    .page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .page-subtitle {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: 14px;
+    }
+
+    .scanner-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 14px;
+        border-radius: 8px;
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #dbeafe;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .form-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+        margin-bottom: 20px;
+    }
+
+    .form-card-header {
+        padding: 18px 22px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .form-card-header i {
+        color: #2563eb;
+        font-size: 16px;
+    }
+
+    .form-card-header h5 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .form-card-body {
+        padding: 22px;
+    }
+
+    .form-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 7px;
+    }
+
+    .form-control,
+    .form-select {
+        min-height: 43px;
+        border-radius: 8px;
+        border: 1px solid #d8dee9;
+        font-size: 14px;
+        color: #1e293b;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+    }
+
+    textarea.form-control {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .required {
+        color: #dc2626;
+    }
+
+    .service-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .service-option {
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        padding: 13px;
+        transition: .2s ease;
+        background: #fff;
+    }
+
+    .service-option:hover {
+        border-color: #93c5fd;
+        background: #f8fbff;
+    }
+
+    .service-option label {
+        cursor: pointer;
+        width: 100%;
+        margin: 0;
+    }
+
+    .service-name {
+        font-weight: 600;
+        color: #1e293b;
+        font-size: 14px;
+    }
+
+    .service-price {
+        display: block;
+        margin-top: 4px;
+        color: #64748b;
+        font-size: 13px;
+    }
+
+    .scanner-info {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 9px;
+        padding: 14px 16px;
+    }
+
+    .scanner-info-title {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #64748b;
+        font-weight: 700;
+    }
+
+    .scanner-info-value {
+        margin-top: 3px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .action-bar {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 18px 22px;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .btn-cancel {
+        min-height: 42px;
+        padding: 0 20px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .btn-cancel:hover {
+        background: #f8fafc;
+        color: #1e293b;
+    }
+
+    .btn-create {
+        min-height: 42px;
+        padding: 0 24px;
+        border-radius: 8px;
+        border: 0;
+        background: #2563eb;
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .btn-create:hover {
+        background: #1d4ed8;
+        color: #fff;
+    }
+
+    .help-text {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 6px;
+    }
+
+    @media (max-width: 767px) {
+        .page-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .service-list {
+            grid-template-columns: 1fr;
+        }
+
+        .action-bar {
+            flex-direction: column-reverse;
+        }
+
+        .btn-create,
+        .btn-cancel {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="order-page">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+
+        <div>
+            <h2 class="page-title">
+                Register New Order
+            </h2>
+
+            <p class="page-subtitle">
+                Create a new service order and assign it to the scanner.
+            </p>
+        </div>
+
+        {% if scanner %}
+        <div class="scanner-badge">
+            <i class="fa-solid fa-qrcode"></i>
+            Scanner: {{ scanner.scanner_label }}
+        </div>
+        {% endif %}
+
+    </div>
+
+
+    <!-- FORM -->
+    <form method="POST"
+          enctype="multipart/form-data"
+          action="{% url 'admin_scanner_new_order' scanner.scanner_label %}">
+
+        {% csrf_token %}
+
+        <!-- SCANNER -->
+        <div class="form-card">
+
+            <div class="form-card-header">
+                <i class="fa-solid fa-qrcode"></i>
+                <h5>Scanner Information</h5>
+            </div>
+
+            <div class="form-card-body">
+
+                <div class="scanner-info">
+
+                    <div class="scanner-info-title">
+                        Scanner Tag
+                    </div>
+
+                    <div class="scanner-info-value">
+                        <i class="fa-solid fa-tag me-1"></i>
+                        {{ scanner.scanner_label }}
+                    </div>
+
+                    <input type="hidden"
+                           name="scanner_label"
+                           value="{{ scanner.scanner_label }}">
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CUSTOMER INFORMATION -->
+        <div class="form-card">
+
+            <div class="form-card-header">
+                <i class="fa-solid fa-user"></i>
+                <h5>Customer Information</h5>
+            </div>
+
+            <div class="form-card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Customer Name <span class="required">*</span>
+                        </label>
+
+                        <input type="text"
+                               name="customer_name"
+                               class="form-control"
+                               placeholder="Enter customer name"
+                               value="{{ form_data.customer_name|default:'' }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Phone Number <span class="required">*</span>
+                        </label>
+
+                        <input type="text"
+                               name="phone"
+                               class="form-control"
+                               maxlength="10"
+                               placeholder="10-digit phone number"
+                               value="{{ form_data.phone|default:'' }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Email
+                        </label>
+
+                        <input type="email"
+                               name="email"
+                               class="form-control"
+                               placeholder="customer@example.com"
+                               value="{{ form_data.email|default:'' }}">
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Address
+                        </label>
+
+                        <input type="text"
+                               name="address"
+                               class="form-control"
+                               placeholder="Customer address"
+                               value="{{ form_data.address|default:'' }}">
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- PRODUCT INFORMATION -->
+        <div class="form-card">
+
+            <div class="form-card-header">
+                <i class="fa-solid fa-shoe-prints"></i>
+                <h5>Product Information</h5>
+            </div>
+
+            <div class="form-card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Product Category <span class="required">*</span>
+                        </label>
+
+                        <select name="product_type"
+                                class="form-select"
+                                required>
+
+                            <option value="">
+                                Select product category
+                            </option>
+
+                            {% for category in categories %}
+
+                            <option value="{{ category.category_name }}"
+                                {% if form_data.product_type == category.category_name %}
+                                    selected
+                                {% endif %}>
+                                {{ category.category_name }}
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Brand
+                        </label>
+
+                        <input type="text"
+                               name="product_brand"
+                               class="form-control"
+                               placeholder="Nike, Adidas, Puma..."
+                               value="{{ form_data.product_brand|default:'' }}">
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Model
+                        </label>
+
+                        <input type="text"
+                               name="product_model"
+                               class="form-control"
+                               placeholder="Product model"
+                               value="{{ form_data.product_model|default:'' }}">
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Colour
+                        </label>
+
+                        <input type="text"
+                               name="product_color"
+                               class="form-control"
+                               placeholder="Black, White..."
+                               value="{{ form_data.product_color|default:'' }}">
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Condition
+                        </label>
+
+                        <select name="product_condition"
+                                class="form-select">
+
+                            <option value="">
+                                Select condition
+                            </option>
+
+                            <option value="new"
+                                {% if form_data.product_condition == 'new' %}
+                                    selected
+                                {% endif %}>
+                                New
+                            </option>
+
+                            <option value="good"
+                                {% if form_data.product_condition == 'good' %}
+                                    selected
+                                {% endif %}>
+                                Good
+                            </option>
+
+                            <option value="used"
+                                {% if form_data.product_condition == 'used' %}
+                                    selected
+                                {% endif %}>
+                                Used
+                            </option>
+
+                            <option value="damaged"
+                                {% if form_data.product_condition == 'damaged' %}
+                                    selected
+                                {% endif %}>
+                                Damaged
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SERVICES -->
+        <div class="form-card">
+
+            <div class="form-card-header">
+                <i class="fa-solid fa-list-check"></i>
+                <h5>Select Services</h5>
+            </div>
+
+            <div class="form-card-body">
+
+                <div class="service-list">
+
+                    {% for service in services %}
+
+                    <div class="service-option">
+
+                        <label>
+
+                            <div class="d-flex gap-2">
+
+                                <input type="checkbox"
+                                       name="service_id"
+                                       value="{{ service.id }}"
+                                       class="form-check-input mt-1"
+                                       {% if service.id in selected_service_ids %}
+                                           checked
+                                       {% endif %}>
+
+                                <div>
+
+                                    <div class="service-name">
+                                        {{ service.get_service_name_display }}
+                                    </div>
+
+                                    <span class="service-price">
+                                        ₹{{ service.service_price }}
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        </label>
+
+                    </div>
+
+                    {% empty %}
+
+                    <div class="alert alert-warning mb-0">
+                        No active services available.
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- DELIVERY -->
+        <div class="form-card">
+
+            <div class="form-card-header">
+                <i class="fa-solid fa-truck"></i>
+                <h5>Delivery Information</h5>
+            </div>
+
+            <div class="form-card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Delivery Type
+                        </label>
+
+                        <select name="delivery_type"
+                                id="deliveryType"
+                                class="form-select">
+
+                            <option value="store"
+                                {% if form_data.delivery_type == 'store' %}
+                                    selected
+                                {% endif %}>
+                                Store Pickup
+                            </option>
+
+                            <option value="home"
+                                {% if form_data.delivery_type == 'home' %}
+                                    selected
+                                {% endif %}>
+                                Home Delivery
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            City <span class="required">*</span>
+                        </label>
+
+                        <input type="text"
+                               name="delivery_city"
+                               class="form-control"
+                               placeholder="City"
+                               value="{{ form_data.delivery_city|default:'' }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Pincode
+                        </label>
+
+                        <input type="text"
+                               name="delivery_pincode"
+                               maxlength="6"
+                               class="form-control"
+                               placeholder="6-digit pincode"
+                               value="{{ form_data.delivery_pincode|default:'' }}">
+
+                    </div>
+
+
+                    <div class="col-12">
+
+                        <label class="form-label">
+                            Delivery Address
+                        </label>
+
+                        <textarea name="delivery_address"
+                                  class="form-control"
+                                  placeholder="Enter delivery address">{{ form_data.delivery_address|default:'' }}</textarea>
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Pickup Date
+                        </label>
+
+                        <input type="date"
+                               name="pickup_date"
+                               class="form-control"
+                               value="{{ form_data.pickup_date|default:'' }}">
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Delivery Date
+                        </label>
+
+                        <input type="date"
+                               name="delivery_date"
+                               class="form-control"
+                               value="{{ form_data.delivery_date|default:'' }}">
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <label class="form-label">
+                            Delivery Charge
+                        </label>
+
+                        <input type="number"
+                               name="delivery_charge"
+                               class="form-control"
+                               min="0"
+                               step="0.01"
+                               value="{{ form_data.delivery_charge|default:'0' }}">
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- SPECIAL INSTRUCTIONS -->
+        <div class="form-card">
+
+            <div class="form-card-header">
+                <i class="fa-solid fa-note-sticky"></i>
+                <h5>Additional Information</h5>
+            </div>
+
+            <div class="form-card-body">
+
+                <label class="form-label">
+                    Special Instructions
+                </label>
+
+                <textarea name="special_instructions"
+                          class="form-control"
+                          placeholder="Add any special instructions for this order...">{{ form_data.special_instructions|default:'' }}</textarea>
+
+                <div class="help-text">
+                    These instructions will be available to the service centre team.
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ACTIONS -->
+        <div class="form-card">
+
+            <div class="action-bar">
+
+                <a href="{% url 'scanners_list' %}"
+                   class="btn btn-cancel">
+                    <i class="fa-solid fa-arrow-left me-1"></i>
+                    Back to Scanners
+                </a>
+
+                <button type="submit"
+                        class="btn btn-create">
+                    <i class="fa-solid fa-plus me-1"></i>
+                    Create Order
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const deliveryType = document.getElementById("deliveryType");
+    const deliveryAddress = document.querySelector(
+        '[name="delivery_address"]'
+    );
+
+    function updateDeliveryAddress() {
+
+        if (!deliveryType || !deliveryAddress) return;
+
+        if (deliveryType.value === "home") {
+            deliveryAddress.required = true;
+        } else {
+            deliveryAddress.required = false;
+        }
+    }
+
+    if (deliveryType) {
+        deliveryType.addEventListener(
+            "change",
+            updateDeliveryAddress
+        );
+
+        updateDeliveryAddress();
+    }
+
+});
+</script>
+
+{% endblock %}

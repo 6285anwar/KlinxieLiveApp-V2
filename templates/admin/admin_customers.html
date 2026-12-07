@@ -1,0 +1,205 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item active">Customers</li>
+  </ol>
+</nav>
+
+<div class="mb-5">
+  <h2 class="text-bold text-body-emphasis">Customers</h2>
+  <p class="text-body-tertiary">View and manage all registered customers across stores.</p>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<div id="customersTable">
+
+  <!-- Search -->
+  <div class="mb-4">
+    <form method="GET">
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <!-- Left: search input -->
+        <div class="position-relative" style="width:260px;">
+          <input class="form-control form-control-sm pe-4 search-input" type="search" name="search"
+                 placeholder="Search by name or phone..." value="{{ search }}" />
+          <span class="fas fa-search position-absolute top-50 translate-middle-y"
+                style="right:10px; pointer-events:none; color:#adb5bd;"></span>
+        </div>
+        <!-- Right: buttons -->
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-sm btn-primary text-nowrap">Search</button>
+          {% if search %}
+          <a href="{% url 'admin_customers' %}" class="btn btn-sm btn-outline-secondary text-nowrap">Clear</a>
+          {% endif %}
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+    <div class="table-responsive scrollbar ms-n1 ps-1">
+      <table class="table table-sm fs-9 mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="align-middle ps-3" style="min-width:50px;">#</th>
+            <th class="align-middle" style="min-width:200px;">CUSTOMER</th>
+            <th class="align-middle" style="min-width:140px;">PHONE</th>
+            <th class="align-middle" style="min-width:200px;">EMAIL</th>
+            <th class="align-middle" style="min-width:180px;">STORE</th>
+            <th class="align-middle" style="min-width:100px;">ORDERS</th>
+            <th class="align-middle" style="min-width:130px;">JOINED</th>
+            <th class="align-middle text-end pe-3" style="min-width:100px;">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody class="list">
+          {% for customer in customers %}
+          <tr class="hover-actions-trigger position-static clickable-row"
+              style="cursor:pointer;"
+              onclick="window.location='{% url 'admin_customer_detail' customer.id %}'">
+
+            <td class="align-middle ps-3 py-3 text-body-tertiary fw-semibold">
+              {{ forloop.counter0|add:customers.start_index }}
+            </td>
+
+            <td class="align-middle py-3 white-space-nowrap">
+              <div class="d-flex align-items-center">
+                <div class="avatar avatar-m">
+                  <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                    <span>{{ customer.customer_name|slice:":1" }}</span>
+                  </div>
+                </div>
+                <div class="ms-3">
+                  <p class="mb-0 fw-bold text-body-emphasis">{{ customer.customer_name }}</p>
+                  {% if customer.address %}
+                  <span class="fs-10 text-body-tertiary">{{ customer.address|truncatechars:30 }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+
+            <td class="align-middle py-3 white-space-nowrap">
+              <a href="tel:{{ customer.phone }}" class="fw-semibold text-body-highlight text-decoration-none"
+                 onclick="event.stopPropagation()">
+                {{ customer.phone }}
+              </a>
+            </td>
+
+            <td class="align-middle py-3 white-space-nowrap">
+              {% if customer.email %}
+                <a href="mailto:{{ customer.email }}" class="text-body-tertiary text-decoration-none fs-9"
+                   onclick="event.stopPropagation()">
+                  {{ customer.email }}
+                </a>
+              {% else %}
+                <span class="text-body-tertiary">—</span>
+              {% endif %}
+            </td>
+
+            <td class="align-middle py-3 white-space-nowrap">
+              <span class="fw-semibold text-body-highlight">{{ customer.store.store_name }}</span>
+              <div class="fs-10 text-body-tertiary">{{ customer.store.location }}</div>
+            </td>
+
+            <td class="align-middle py-3 white-space-nowrap">
+              {% if customer.order_count > 0 %}
+                <span class="badge badge-phoenix badge-phoenix-primary">{{ customer.order_count }} order{{ customer.order_count|pluralize }}</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-secondary">No orders</span>
+              {% endif %}
+            </td>
+
+            <td class="align-middle py-3 white-space-nowrap">
+              <span class="text-body-tertiary fw-semibold">{{ customer.created_at|date:"d M Y" }}</span>
+              <div class="fs-10 text-body-tertiary">{{ customer.created_at|date:"h:i A" }}</div>
+            </td>
+
+            <td class="align-middle py-3 text-end pe-3 white-space-nowrap">
+              <a href="{% url 'admin_customer_detail' customer.id %}"
+                 class="btn btn-sm btn-phoenix-primary"
+                 onclick="event.stopPropagation()">
+                <span class="fas fa-eye me-1"></span> View
+              </a>
+            </td>
+
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-body-tertiary">
+              {% if search %}
+                No customers found matching "<strong>{{ search }}</strong>".
+              {% else %}
+                No customers registered yet.
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if customers.has_other_pages %}
+  <div class="d-flex justify-content-end mt-3">
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if customers.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ customers.previous_page_number }}&search={{ search }}">
+            <span class="fas fa-chevron-left"></span>
+          </a>
+        </li>
+        {% endif %}
+        {% for num in customers.paginator.page_range %}
+        <li class="page-item {% if customers.number == num %}active{% endif %}">
+          <a class="page-link" href="?page={{ num }}&search={{ search }}">{{ num }}</a>
+        </li>
+        {% endfor %}
+        {% if customers.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ customers.next_page_number }}&search={{ search }}">
+            <span class="fas fa-chevron-right"></span>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+
+</div>
+
+<style>
+  .clickable-row:hover {
+    background-color: var(--phoenix-emphasis-bg, rgba(0,0,0,0.04)) !important;
+    transition: background-color 0.15s ease;
+  }
+</style>
+
+<script>
+  var navLink = document.getElementById('nav17');
+  if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Service Centre{% endblock %} | klinxie</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="">
+    <meta name="author" content="">
+  <link rel="icon" type="image/png"
+      href="{% static 'admin/images/KLINXIE-logo.png' %}?v=2">
+    <link href="{% static 'sc/css/vendor.min.css' %}" rel="stylesheet">
+    <link href="{% static 'sc/css/app.min.css' %}" rel="stylesheet">
+
+<style>
+    .menu-item.active {
+        border-left: 4px solid #007bff;
+    }
+    .menu-item.active .menu-link,
+    .menu-item.active .menu-icon i,
+    .menu-item.active .menu-text {
+        color: #007bff !important;
+        font-weight: bold;
+    }
+    .app-sidebar {
+        position: fixed;
+        top: 60px !important;
+        bottom: 0;
+        height: calc(100vh - 60px) !important;
+        z-index: 1020;
+    }
+    .app-sidebar-content {
+        height: 100%;
+        overflow-y: auto !important;
+    }
+
+    /* Spacer pushes bell+profile to the right */
+    .menu-spacer {
+        flex: 1 1 auto;
+    }
+
+    /* Profile dropdown tweaks */
+    .dropdown-menu .dropdown-user-info {
+        padding: 0.5rem 1rem 0.4rem;
+        line-height: 1.3;
+    }
+    .dropdown-menu .dropdown-item.text-danger:hover {
+        background-color: #fff1f1;
+    }
+</style>
+</head>
+
+<body>
+    <div id="app" class="app">
+
+        <!-- BEGIN #header -->
+        <div id="header" class="app-header">
+
+            <!-- BEGIN mobile-toggler -->
+            <div class="mobile-toggler">
+                <button type="button" class="menu-toggler" data-toggle="sidebar-mobile">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </button>
+            </div>
+            <!-- END mobile-toggler -->
+
+            <!-- BEGIN brand -->
+            <div class="brand">
+                <div class="desktop-toggler">
+                    <button type="button" class="menu-toggler" data-toggle="sidebar-minify">
+                        <span class="bar"></span>
+                        <span class="bar"></span>
+                    </button>
+                </div>
+
+                <img src="{% static 'admin/images/logo.png' %}" alt="klinxie Logo" width="150">
+
+            </div>
+            <!-- END brand -->
+
+            <!-- BEGIN menu -->
+            <div class="menu">
+
+                <!-- Spacer to push bell and profile to the right -->
+                <div class="menu-spacer"></div>
+
+                <!-- Notification Bell -->
+                {% comment %} <div class="menu-item dropdown">
+                    <a href="#" data-bs-toggle="dropdown" data-display="static" class="menu-link">
+                        <div class="menu-icon"><i class="fa fa-bell nav-icon"></i></div>
+                        <div class="menu-label">0</div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end dropdown-notification">
+                        <h6 class="dropdown-header text-body-emphasis mb-1">Notifications</h6>
+                        <div class="p-2 text-center mb-n1">
+                            <a href="#" class="text-body-emphasis text-opacity-50 text-decoration-none">See all</a>
+                        </div>
+                    </div>
+                </div> {% endcomment %}
+
+                <!-- ── Profile Dropdown ─────────────────────────── -->
+                <div class="menu-item dropdown">
+                    <a href="#" data-bs-toggle="dropdown" data-display="static" class="menu-link">
+                       <div class="menu-img online rounded-circle d-flex align-items-center justify-content-center">
+    <i class="fa-solid fa-user" style="font-size: 14px;"></i>
+</div>
+                        <div class="menu-text">{{ request.session.sc_name|default:"Service Centre" }}</div>
+                    </a>
+
+                    <div class="dropdown-menu dropdown-menu-end me-lg-3">
+
+                        <!-- User info -->
+                        <div class="dropdown-user-info">
+                            <div class="fw-semibold" style="font-size:0.88rem;">
+                                {{ request.session.sc_name|default:"Service Centre" }}
+                            </div>
+                            <div class="text-muted" style="font-size:0.78rem;">
+                                {{ request.session.sc_username|default:"" }}
+                            </div>
+                        </div>
+
+                        <div class="dropdown-divider"></div>
+
+                        <!-- Change Password → goes to profile page -->
+                        <a class="dropdown-item d-flex align-items-center" href="{% url 'sc_profile' %}">
+                            <i class="fa fa-key fa-fw me-2 text-body text-opacity-50"></i>
+                            Change Password
+                        </a>
+
+                        <div class="dropdown-divider"></div>
+
+                        <!-- Sign Out -->
+                        <a class="dropdown-item d-flex align-items-center text-danger" href="{% url 'sc_logout' %}">
+                            <i class="fa fa-right-from-bracket fa-fw me-2"></i>
+                            Sign Out
+                        </a>
+
+                    </div>
+                </div>
+                <!-- ── End Profile Dropdown ─────────────────────── -->
+
+            </div>
+            <!-- END menu -->
+
+        </div>
+        <!-- END #header -->
+
+        <!-- BEGIN #sidebar -->
+        <div id="sidebar" class="app-sidebar">
+            <div class="app-sidebar-content" data-scrollbar="true" data-height="100%">
+                <div class="menu">
+
+                    <div class="menu-header">Management</div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_home' %}active{% endif %}">
+                        <a href="{% url 'sc_home' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-laptop"></i></span>
+                            <span class="menu-text">Home</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_analytics' %}active{% endif %}">
+                        <a href="{% url 'sc_analytics' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-chart-line"></i></span>
+                            <span class="menu-text">Analytics</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_stores' %}active{% endif %}">
+                        <a href="{% url 'sc_stores' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-shop"></i></span>
+                            <span class="menu-text">Stores</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_collection_points' %}active{% endif %}">
+                        <a href="{% url 'sc_collection_points' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-mobile-screen-button"></i></span>
+                            <span class="menu-text">Collection Points</span>
+                        </a>
+                    </div>
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_scan' %}active{% endif %}">
+                        <a href="{% url 'sc_scan' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-qrcode"></i></span>
+                            <span class="menu-text">Scan QR Tag</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-header">Sales</div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_all_orders' %}active{% endif %}">
+                        <a href="{% url 'sc_all_orders' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-shopping-basket"></i></span>
+                            <span class="menu-text">All Orders</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_store_orders' %}active{% endif %}">
+                        <a href="{% url 'sc_store_orders' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-store"></i></span>
+                            <span class="menu-text">Store Orders</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_cp_orders' %}active{% endif %}">
+                        <a href="{% url 'sc_cp_orders' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-tablet-alt"></i></span>
+                            <span class="menu-text">Collection Point Orders</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_customers' %}active{% endif %}">
+                        <a href="{% url 'sc_customers' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-users"></i></span>
+                            <span class="menu-text">Customers</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_reviews' %}active{% endif %}">
+                        <a href="{% url 'sc_reviews' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-star"></i></span>
+                            <span class="menu-text">Reviews</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-header">Reports</div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_order_report' %}active{% endif %}">
+                        <a href="{% url 'sc_order_report' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-file-invoice-dollar"></i></span>
+                            <span class="menu-text">Order Report</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_customer_report' %}active{% endif %}">
+                        <a href="{% url 'sc_customer_report' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-address-card"></i></span>
+                            <span class="menu-text">Customer Report</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_service_report' %}active{% endif %}">
+                        <a href="{% url 'sc_service_report' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-hand-sparkles"></i></span>
+                            <span class="menu-text">Service Report</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-header">Settings</div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_profile' %}active{% endif %}">
+                        <a href="{% url 'sc_profile' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-user-circle"></i></span>
+                            <span class="menu-text">Profile</span>
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+            <button class="app-sidebar-mobile-backdrop" data-dismiss="sidebar-mobile"></button>
+        </div>
+        <!-- END #sidebar -->
+
+        <!-- BEGIN #content -->
+        <div id="content" class="app-content">
+            {% block content %}{% endblock %}
+        </div>
+        <!-- END #content -->
+
+    </div>
+
+    <script data-cfasync="false" src="{% static 'sc/js/email-decode.min.js' %}"></script>
+    <script src="{% static 'sc/js/vendor.min.js' %}"></script>
+    <script src="{% static 'sc/js/app.min.js' %}"></script>
+
+    <!-- Ensure Bootstrap dropdowns are initialised -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var dropdownElements = document.querySelectorAll('[data-bs-toggle="dropdown"]');
+            dropdownElements.forEach(function (el) {
+                new bootstrap.Dropdown(el);
+            });
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

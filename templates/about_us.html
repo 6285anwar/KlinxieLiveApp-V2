@@ -1,0 +1,358 @@
+
+{% extends 'base_public.html' %}
+{% load static %}
+{% block content %}
+
+        <main>
+            <!-- Banner Page Section -->
+            <section class="section banner-page-section">
+                <div class="banner-page__page-layout">
+                    <div class="banner-page">
+                        <div class="banner-description">
+                            <h1 class="banner-title animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                                About us
+                            </h1>
+                            <p
+                                class="banner-page-description animation-box anim-fast anim-delay-sm"
+                                data-animation="fade-up"
+                            >
+KLINXIE is a Kozhikode-based shoe care brand dedicated to professional cleaning, careful handling, and quality service to keep your favourite shoes fresh and looking their best.                            </p>
+                            <div class="banner-title-and-menu"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            
+<!-- Service Section -->
+<section class="section service-section">
+    <div class="page-container service__page-layout">
+        <div class="service-home">
+
+            <div class="service-top">
+                <div class="section-marker">
+                    <i class="section-icon fa-solid fa-shoe-prints"></i>
+                    <span class="section-name font-xs">Our Values</span>
+                </div>
+
+                <h2 class="service-heading">
+                    Complete Shoe Care with KLINXIE
+                </h2>
+            </div>
+
+            <div class="service-tabs-container">
+
+                <!-- Service Buttons -->
+                <div class="service-option-tabs" id="serviceTabs">
+
+                    <button
+                        class="option-button active-button"
+                        data-tab-target="#quality-first"
+                        type="button">
+                        Quality First
+                    </button>
+
+                    <button
+                        class="option-button"
+                        data-tab-target="#careful-cleaning"
+                        type="button">
+                        Careful Cleaning
+                    </button>
+
+                    <button
+                        class="option-button"
+                        data-tab-target="#customer-care"
+                        type="button">
+                        Customer Care
+                    </button>
+
+                    <button
+                        class="option-button"
+                        data-tab-target="#reliable-delivery"
+                        type="button">
+                        Reliable Delivery
+                    </button>
+
+                </div>
+
+                <!-- Service Content -->
+                <div class="service-option-content" id="serviceTabsContent">
+
+                    <!-- 1. Quality First -->
+                    <div class="service-option-description tab-pane active show"
+                         id="quality-first">
+
+                        <div class="option-description-img-image">
+                            <img
+                                src="{% static 'landing/images/s5.png' %}"
+                                alt="Premium Shoe Cleaning"
+                                class="option-description-img animation-box anim-normal anim-delay-none"
+                                data-animation="fade-up"
+                            >
+                        </div>
+
+                        <div class="option-description">
+
+                            <h3 class="option-title animation-box anim-fast anim-delay-none"
+                                data-animation="fade-up">
+                                Quality Shoe Cleaning You Can Trust
+                            </h3>
+
+                            <p class="option-text animation-box anim-fast anim-delay-sm"
+                               data-animation="fade-up">
+                                At KLINXIE, quality comes first in every cleaning process.
+                                We carefully clean your footwear using professional
+                                techniques to remove dirt, stains and unwanted odours
+                                while maintaining its original look and comfort.
+                            </p>
+
+                            <div class="animation-box anim-fast anim-delay-md"
+                                 data-animation="fade-up">
+                                <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                    Get Service
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+
+                    <!-- 2. Careful Cleaning -->
+                    <div class="service-option-description tab-pane"
+                         id="careful-cleaning">
+
+                        <div class="option-description-img-image">
+                            <img
+                                src="{% static 'landing/images/s3.png' %}"
+                                alt="Professional Shoe Deep Cleaning"
+                                class="option-description-img animation-box anim-normal anim-delay-none"
+                                data-animation="fade-up"
+                            >
+                        </div>
+
+                        <div class="option-description">
+
+                            <h3 class="option-title animation-box anim-fast anim-delay-none"
+                                data-animation="fade-up">
+                                Gentle and Detailed Shoe Cleaning
+                            </h3>
+
+                            <p class="option-text animation-box anim-fast anim-delay-sm"
+                               data-animation="fade-up">
+                                Every pair of shoes deserves the right care.
+                                Our careful cleaning approach is suited to different
+                                shoe materials and conditions. From everyday sneakers
+                                to delicate footwear, we focus on every detail to
+                                deliver a fresh and clean finish.
+                            </p>
+
+                            <div class="animation-box anim-fast anim-delay-md"
+                                 data-animation="fade-up">
+                                <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                    Get Service
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+
+                    <!-- 3. Customer Care -->
+                    <div class="service-option-description tab-pane"
+                         id="customer-care">
+
+                        <div class="option-description-img-image">
+                            <img
+                                src="{% static 'landing/images/s2.png' %}"
+                                alt="Premium Customer Shoe Care"
+                                class="option-description-img animation-box anim-normal anim-delay-none"
+                                data-animation="fade-up"
+                            >
+                        </div>
+
+                        <div class="option-description">
+
+                            <h3 class="option-title animation-box anim-fast anim-delay-none"
+                                data-animation="fade-up">
+                                Your Satisfaction Is Our Priority
+                            </h3>
+
+                            <p class="option-text animation-box anim-fast anim-delay-sm"
+                               data-animation="fade-up">
+                                At KLINXIE, our customers are at the centre of
+                                everything we do. We listen to your needs, handle
+                                every pair with care and aim to provide a smooth
+                                and satisfying shoe cleaning experience from
+                                start to finish.
+                            </p>
+
+                            <div class="animation-box anim-fast anim-delay-md"
+                                 data-animation="fade-up">
+                                <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                    Get Service
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+
+                    <!-- 4. Reliable Delivery -->
+                    <div class="service-option-description tab-pane"
+                         id="reliable-delivery">
+
+                        <div class="option-description-img-image">
+                            <img
+                                src="{% static 'landing/images/s4.png' %}"
+                                alt="Safe Shoe Delivery"
+                                class="option-description-img animation-box anim-normal anim-delay-none"
+                                data-animation="fade-up"
+                            >
+                        </div>
+
+                        <div class="option-description">
+
+                            <h3 class="option-title animation-box anim-fast anim-delay-none"
+                                data-animation="fade-up">
+                                Safe and Reliable Shoe Delivery
+                            </h3>
+
+                            <p class="option-text animation-box anim-fast anim-delay-sm"
+                               data-animation="fade-up">
+                                We understand how important your favourite footwear
+                                is to you. After cleaning, we carefully prepare
+                                your shoes and work to return them safely and on
+                                time, so you can enjoy fresh and clean footwear
+                                without any hassle.
+                            </p>
+
+                            <div class="animation-box anim-fast anim-delay-md"
+                                 data-animation="fade-up">
+                                <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                    Get Service
+                                    <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                </a>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+           
+<!-- About Section -->
+<section class="section about-section">
+    <div class="page-container about__page-layout">
+        <div class="about-home">
+
+            <div class="about-content-image">
+                <div
+                    class="card-achievement animation-box anim-normal anim-delay-sm"
+                    data-animation="fade-up"
+                >
+                    <i class="achievement-icon fa-solid fa-shoe-prints"></i>
+                    <div class="achievement-desription">
+                        <span class="name-achievement font-md">Expert Shoe Care</span>
+                        <p class="achievement-subtitle">Best Cleaning <br>You Can Trust</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="about-content-description">
+                <div
+                    class="section-marker animation-box anim-normal anim-delay-sm"
+                    data-animation="fade-up"
+                >
+                    <i class="section-icon fa-solid fa-shoe-prints"></i>
+                    <span class="section-name font-xs">About Us</span>
+                </div>
+
+                <h2 class="about-header animation-box anim-normal anim-delay-sm"
+                    data-animation="fade-up">
+                    Bringing Your Favourite Shoes Back to Life
+                </h2>
+
+                <p
+                    class="about-description animation-box anim-normal anim-delay-md"
+                    data-animation="fade-up"
+                >
+                    KLINXIE is a Kozhikode-based shoe care brand dedicated to
+                    professional cleaning, careful handling, and quality service
+                    to keep your favourite shoes fresh and looking their best.
+                </p>
+
+                <div class="about-features">
+                    <div
+                        class="about-feature-box animation-box anim-normal anim-delay-none"
+                        data-animation="fade-up"
+                    >
+                        <i class="feature-icon fa-solid fa-spray-can-sparkles"></i>
+                        <h3 class="feature-name font-xs">Professional Cleaning</h3>
+                    </div>
+
+                    <div
+                        class="about-feature-box animation-box anim-normal anim-delay-sm"
+                        data-animation="fade-up"
+                    >
+                        <i class="feature-icon fa-solid fa-heart"></i>
+                        <h3 class="feature-name font-xs">Careful Shoe Care</h3>
+                    </div>
+                </div>
+
+                <div class="about-progress">
+                    <div
+                        class="about-skill animation-box anim-normal anim-delay-md"
+                        data-animation="fade-in"
+                    >
+                        <div class="skill-header">
+                            <span class="skill-name">Cleaning Quality</span>
+                            <span class="skill-percent">35%</span>
+                        </div>
+
+                        <div class="skill-progress">
+                            <div
+                                class="progress-bar anim-slow anim-delay-sm"
+                                data-animation="progress"
+                                data-percent="92"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="about-skill animation-box anim-normal anim-delay-md"
+                        data-animation="fade-in"
+                    >
+                        <div class="skill-header">
+                            <span class="skill-name">Customer Satisfaction</span>
+                            <span class="skill-percent">35%</span>
+                        </div>
+
+                        <div class="skill-progress">
+                            <div
+                                class="progress-bar anim-slow anim-delay-sm"
+                                data-animation="progress"
+                                data-percent="97"
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+
+            
+         
+        </main>
+
+{% endblock %}

@@ -1,0 +1,1040 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block title %}New Service Order{% endblock %}
+
+{% block content %}
+
+<style>
+    .form-section {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 20px;
+        border: none;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .form-section-title {
+        font-size: 14px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: #64748b;
+        margin-bottom: 18px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #f1f5f9;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .form-section-title i { color: #3b82f6; font-size: 15px; }
+    .form-label { font-weight: 600; font-size: 13px; color: #374151; margin-bottom: 5px; }
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1.5px solid #e2e8f0;
+        font-size: 14px;
+        padding: 9px 12px;
+        transition: border-color 0.2s;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+    }
+    .form-control.is-invalid { border-color: #ef4444; }
+    .form-control.is-valid   { border-color: #22c55e; }
+    .invalid-feedback { font-size: 12px; color: #ef4444; display: none; margin-top: 4px; }
+    .form-control.is-invalid ~ .invalid-feedback { display: block; }
+
+    .customer-mode-toggle { display: flex; gap: 10px; margin-bottom: 18px; }
+    .mode-btn {
+        flex: 1; padding: 10px 14px; border-radius: 8px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .mode-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
+
+    #lookup-status { font-size: 13px; margin-top: 6px; min-height: 20px; }
+    .lookup-found    { color: #16a34a; }
+    .lookup-notfound { color: #dc2626; }
+    .lookup-loading  { color: #94a3b8; }
+    .auto-filled { background: #f0fdf4 !important; border-color: #86efac !important; }
+
+    .service-card {
+        border: 2px solid #e2e8f0; border-radius: 10px;
+        padding: 14px; cursor: pointer; transition: all 0.2s;
+        position: relative; display: block;
+    }
+    .service-card:hover    { border-color: #3b82f6; background: #f8fbff; }
+    .service-card.selected { border-color: #3b82f6; background: #eff6ff; }
+    .service-card.selected::after {
+        content: '\f00c'; font-family: 'Font Awesome 5 Free'; font-weight: 900;
+        position: absolute; top: 8px; right: 10px; color: #3b82f6; font-size: 13px;
+    }
+    .service-card input[type="checkbox"] { display: none; }
+    .service-price-tag  { font-size: 15px; font-weight: 700; color: #2563eb; }
+    .service-name-label { font-weight: 600; font-size: 14px; color: #1e293b; }
+    .service-desc       { font-size: 12px; color: #94a3b8; }
+    .service-error { color: #ef4444; font-size: 13px; margin-top: 8px; display: none; }
+    .service-error.visible { display: block; }
+
+    .delivery-type-wrap { display: flex; gap: 10px; margin-bottom: 18px; }
+    .delivery-btn {
+        flex: 1; padding: 12px 14px; border-radius: 10px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .delivery-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
+    .delivery-btn i { display: block; font-size: 20px; margin-bottom: 6px; }
+
+    .upload-zone {
+        border: 2px dashed #cbd5e1; border-radius: 12px;
+        padding: 32px 20px; text-align: center; cursor: pointer;
+        transition: all 0.2s; background: #f8fafc;
+    }
+    .upload-zone:hover, .upload-zone.drag-over { border-color: #3b82f6; background: #eff6ff; }
+    .upload-zone-icon { font-size: 32px; color: #94a3b8; margin-bottom: 10px; }
+    .upload-zone-text { font-size: 14px; font-weight: 600; color: #374151; }
+    .upload-zone-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .upload-zone-hint span {
+        display: inline-block; margin: 3px 4px; background: #e2e8f0;
+        border-radius: 4px; padding: 2px 8px; font-size: 11px; color: #64748b;
+    }
+    #media-preview-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 10px; margin-top: 14px;
+    }
+    .preview-item {
+        position: relative; border-radius: 10px; overflow: hidden;
+        background: #f1f5f9; aspect-ratio: 1; border: 1.5px solid #e2e8f0;
+    }
+    .preview-item img, .preview-item video { width:100%;height:100%;object-fit:cover;display:block; }
+    .preview-item .preview-remove {
+        position: absolute; top: 5px; right: 5px; width: 22px; height: 22px;
+        border-radius: 50%; background: rgba(239,68,68,0.9); color: white;
+        border: none; font-size: 11px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; z-index: 2;
+    }
+    .preview-item .preview-type-badge {
+        position: absolute; bottom: 5px; left: 5px;
+        background: rgba(0,0,0,0.55); color: white;
+        font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
+    }
+    .preview-item .video-play-icon {
+        position: absolute; inset: 0; display: flex; align-items: center;
+        justify-content: center; font-size: 26px; color: rgba(255,255,255,0.85); pointer-events: none;
+    }
+    #media-count-badge { font-size: 12px; margin-top: 8px; color: #64748b; }
+
+    /* Summary */
+    .summary-row {
+        display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;
+    }
+    .summary-row .label { color: #94a3b8; }
+    .summary-row .value { font-weight: 600; color: #1e293b; }
+    .summary-row.fee-row .label { color: #b0b8c4; font-size: 12px; }
+    .summary-row.fee-row .value { color: #b0b8c4; font-size: 12px; font-weight: 500; }
+    .summary-total {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-top: 10px; padding-top: 12px; border-top: 2px solid #f1f5f9;
+    }
+    #summary-services-list { list-style: none; padding: 0; margin: 0; }
+    #summary-services-list li {
+        display: flex; justify-content: space-between;
+        font-size: 13px; padding: 5px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    #summary-services-list li:last-child { border-bottom: none; }
+    #summary-services-list .svc-name  { color: #374151; font-weight: 500; }
+    #summary-services-list .svc-price { color: #2563eb; font-weight: 600; }
+
+    /* Payment Section */
+    .payment-method-tabs { display: flex; gap: 10px; margin-bottom: 18px; }
+    .pay-tab {
+        flex: 1; padding: 12px 14px; border-radius: 10px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .pay-tab i { display: block; font-size: 22px; margin-bottom: 5px; }
+    .pay-tab.active.cash { border-color: #16a34a; background: #f0fdf4; color: #16a34a; }
+    .pay-tab.active.upi  { border-color: #7c3aed; background: #f5f3ff; color: #7c3aed; }
+
+    .pay-amount-tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .pay-amount-btn {
+        flex: 1; padding: 10px; border-radius: 8px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .pay-amount-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
+
+    .payment-summary-box {
+        background: #f8fafc; border-radius: 10px;
+        padding: 14px 16px; margin-top: 14px;
+        border: 1.5px solid #e2e8f0;
+    }
+    .payment-summary-box .ps-row {
+        display: flex; justify-content: space-between;
+        font-size: 13px; padding: 4px 0;
+    }
+    .payment-summary-box .ps-row .ps-label { color: #94a3b8; }
+    .payment-summary-box .ps-row .ps-value { font-weight: 600; color: #1e293b; }
+    .payment-summary-box .ps-row.fee-sub .ps-label { font-size: 11px; color: #b0b8c4; }
+    .payment-summary-box .ps-row.fee-sub .ps-value { font-size: 11px; color: #b0b8c4; font-weight: 500; }
+    .payment-summary-box .ps-row.fee-sub { display: none; }
+    .payment-summary-box .ps-row.total .ps-value { color: #2563eb; font-size: 16px; }
+
+    .razorpay-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #f5f3ff; border: 1px solid #ddd6fe;
+        border-radius: 6px; padding: 4px 10px; font-size: 11px;
+        color: #7c3aed; font-weight: 600; margin-top: 8px;
+    }
+
+    #payment-status-indicator {
+        display: none; padding: 12px 16px; border-radius: 10px;
+        font-size: 13px; font-weight: 600; margin-top: 12px;
+        align-items: center; gap: 8px;
+    }
+    #payment-status-indicator.success {
+        display: flex; background: #f0fdf4; color: #16a34a; border: 1.5px solid #86efac;
+    }
+    #payment-status-indicator.error {
+        display: flex; background: #fef2f2; color: #dc2626; border: 1.5px solid #fca5a5;
+    }
+    #payment-status-indicator.loading {
+        display: flex; background: #eff6ff; color: #2563eb; border: 1.5px solid #bfdbfe;
+    }
+</style>
+
+<div class="p-3">
+
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h4 class="fw-bold mb-0">New Service Order</h4>
+            <p class="text-muted mb-0" style="font-size:13px;">Fill in the details to create a new service order.</p>
+        </div>
+        <a href="{% url 'store_orders' %}" class="btn btn-light fw-600" style="font-size:13px;">
+            <i class="fa fa-arrow-left me-2"></i> Back to Orders
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} border-0 mb-3">
+            <i class="fa fa-exclamation-triangle me-2"></i> {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="{% url 'store_order_form' %}" id="orderForm"
+          enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="scanner_label"       value="{{ scanner_label|default:'' }}">
+        <input type="hidden" name="delivery_type"       id="input_delivery_type"  value="store">
+        <input type="hidden" name="payment_method"      id="hid_payment_method"   value="pending">
+        <input type="hidden" name="payment_type"        id="hid_payment_type"     value="pending">
+        <input type="hidden" name="advance_amount"      id="hid_advance_amount"   value="0">
+        <input type="hidden" name="payment_done"        id="hid_payment_done"     value="0">
+        <input type="hidden" name="razorpay_payment_id" id="hid_rz_payment_id"    value="">
+        <input type="hidden" name="gateway_fee"         id="hid_gateway_fee"      value="0">
+        <input type="hidden" name="gateway_gst"         id="hid_gateway_gst"      value="0">
+        <input type="hidden" name="apply_gateway_fee"   id="hid_apply_gateway_fee" value="0">
+
+        <div class="row g-3">
+            <div class="col-xl-8">
+
+                <!-- CUSTOMER INFORMATION -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-user"></i> Customer Information</div>
+                    <div class="customer-mode-toggle">
+                        <div class="mode-btn active" id="btn-new" onclick="setMode('new')">
+                            <i class="fa fa-user-plus me-1"></i> New Customer
+                        </div>
+                        <div class="mode-btn" id="btn-existing" onclick="setMode('existing')">
+                            <i class="fa fa-search me-1"></i> Existing Customer
+                        </div>
+                    </div>
+                    <div id="lookup-section" style="display:none;" class="mb-3">
+                        <label class="form-label">Enter Phone Number to Lookup</label>
+                        <div class="input-group">
+                            <input type="tel" id="lookup-phone" class="form-control" maxlength="10"
+                                   placeholder="10-digit mobile number"
+                                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); handleLookup(this.value)">
+                            <span class="input-group-text bg-white" style="border-left:0;">
+                                <i class="fa fa-search text-muted"></i>
+                            </span>
+                        </div>
+                        <div id="lookup-status"></div>
+                    </div>
+                    <div class="row g-3" id="customer-fields">
+                        <div class="col-md-6">
+                            <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" name="customer_name" id="field-name" class="form-control"
+                                   placeholder="e.g. John Doe" required
+                                   value="{{ form_data.customer_name|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                            <input type="tel" name="phone" id="field-phone" class="form-control"
+                                   placeholder="10-digit number" required maxlength="10"
+                                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); validatePhone(this)"
+                                   value="{{ form_data.phone|default:'' }}">
+                            <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" id="field-email" class="form-control"
+                                   placeholder="e.g. john@email.com" oninput="validateEmail(this)"
+                                   value="{{ form_data.email|default:'' }}">
+                            <div class="invalid-feedback">Please enter a valid email address.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Address</label>
+                            <input type="text" name="address" id="field-address" class="form-control"
+                                   placeholder="Customer address"
+                                   value="{{ form_data.address|default:'' }}">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRODUCT DETAILS -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-shoe-prints"></i> Product Details</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Product Category <span class="text-danger">*</span></label>
+                            <select name="product_type" class="form-select" required>
+                                <option value="" disabled selected>Select category</option>
+                                {% for category in categories %}
+                                <option value="{{ category.category_name }}"
+                                    {% if form_data.product_type == category.category_name %}selected{% endif %}>
+                                    {{ category.category_name }}
+                                </option>
+                                {% empty %}
+                                <option disabled>No categories found</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Brand</label>
+                            <input type="text" name="product_brand" class="form-control"
+                                   placeholder="e.g. Nike, Adidas"
+                                   value="{{ form_data.product_brand|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Model</label>
+                            <input type="text" name="product_model" class="form-control"
+                                   placeholder="e.g. Air Max 90"
+                                   value="{{ form_data.product_model|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Color</label>
+                            <input type="text" name="product_color" class="form-control"
+                                   placeholder="e.g. White, Black"
+                                   value="{{ form_data.product_color|default:'' }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Condition / Notes</label>
+                            <textarea name="product_condition" class="form-control" rows="2"
+                                      placeholder="Describe the current condition of the product...">{{ form_data.product_condition|default:'' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRODUCT MEDIA UPLOAD -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fa fa-images"></i> Product Photos & Videos
+                        <span class="ms-auto text-muted fw-400" style="font-size:12px; text-transform:none; letter-spacing:0;">Optional</span>
+                    </div>
+                    <p class="text-muted mb-3" style="font-size:12px;">
+                        <i class="fa fa-info-circle me-1 text-primary"></i>
+                        Upload photos or videos to document the product's condition before service.
+                    </p>
+                    <div class="upload-zone" id="uploadZone"
+                         onclick="document.getElementById('mediaPickerInput').click()">
+                        <input type="file" id="mediaPickerInput" style="display:none;"
+                               accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo"
+                               multiple>
+                        <div class="upload-zone-icon"><i class="fa fa-cloud-upload-alt"></i></div>
+                        <div class="upload-zone-text">Click to upload or drag &amp; drop</div>
+                        <div class="upload-zone-hint">
+                            <span>JPG</span><span>PNG</span><span>WEBP</span>
+                            <span>MP4</span><span>MOV</span><span>AVI</span>
+                        </div>
+                        <div class="upload-zone-hint mt-2" style="color:#94a3b8;">
+                           Max: 10 MB per photo &bull; 25 MB per video
+                        </div>
+                    </div>
+                    <div id="hidden-file-inputs"></div>
+                    <div id="media-preview-grid"></div>
+                    <div id="media-count-badge" style="display:none;"></div>
+                </div>
+
+                <!-- SERVICE SELECTION -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fa fa-concierge-bell"></i> Select Services
+                        <span class="ms-auto badge bg-primary" id="service-count-badge" style="display:none;"></span>
+                    </div>
+                    <p class="text-muted mb-3" style="font-size:12px;">
+                        <i class="fa fa-info-circle me-1"></i> You can select multiple services for this order.
+                    </p>
+                    {% if services %}
+                        <div class="row g-2">
+                            {% for service in services %}
+                            <div class="col-md-6">
+                                <label class="service-card w-100" id="card-{{ service.id }}">
+                                    <input type="checkbox" name="service_id" value="{{ service.id }}"
+                                           data-price="{{ service.service_price }}"
+                                           data-name="{{ service.get_service_name_display }}"
+                                           data-time="{{ service.estimated_time }}"
+                                           {% if service.id|stringformat:"s" in selected_service_ids %}checked{% endif %}>
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <div class="service-name-label">{{ service.get_service_name_display }}</div>
+                                            <div class="service-desc">{{ service.category.category_name }} &bull; {{ service.estimated_time }}</div>
+                                        </div>
+                                        <div class="service-price-tag">₹{{ service.service_price }}</div>
+                                    </div>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted" style="border:2px dashed #e2e8f0; border-radius:10px;">
+                            <i class="fa fa-exclamation-circle fa-2x mb-2 d-block opacity-25"></i>
+                            No active services found.
+                        </div>
+                    {% endif %}
+                    <div class="service-error" id="service-error">
+                        <i class="fa fa-exclamation-circle me-1"></i> Please select at least one service.
+                    </div>
+                    <div class="mt-3">
+                        <label class="form-label">Special Instructions</label>
+                        <textarea name="special_instructions" class="form-control" rows="2"
+                                  placeholder="Any special requests or instructions...">{{ form_data.special_instructions|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                <!-- DELIVERY SECTION -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-truck"></i> Delivery Details</div>
+                    <div class="delivery-type-wrap">
+                        <div class="delivery-btn active" id="delivery-store" onclick="setDelivery('store')">
+                            <i class="fa fa-store"></i> Store Pickup
+                        </div>
+                        <div class="delivery-btn" id="delivery-home" onclick="setDelivery('home')">
+                            <i class="fa fa-home"></i> Home Delivery
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label">City <span class="text-danger">*</span></label>
+                            <input type="text" name="delivery_city" id="delivery_city" class="form-control"
+                                   placeholder="e.g. Mumbai" required
+                                   value="{{ form_data.delivery_city|default:'' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Pincode</label>
+                            <input type="text" name="delivery_pincode" id="delivery_pincode"
+                                   class="form-control" placeholder="e.g. 673001" maxlength="6"
+                                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,6); validatePincode(this)"
+                                   value="{{ form_data.delivery_pincode|default:'' }}">
+                            <div class="invalid-feedback">Enter a valid 6-digit pincode.</div>
+                        </div>
+                    </div>
+                    <div id="home-address-section" style="display:none;">
+                        <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
+                        <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2"
+                                  placeholder="Full delivery address...">{{ form_data.delivery_address|default:'' }}</textarea>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="col-xl-4">
+
+                <!-- Order Summary -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
+                    <div id="summary-services-section" style="display:none; margin-bottom:10px;">
+                        <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
+                        <ul id="summary-services-list"></ul>
+                    </div>
+                    <div class="summary-row" id="no-service-row">
+                        <span class="label">Services</span>
+                        <span class="value">— None selected</span>
+                    </div>
+                    <div class="summary-row mt-1">
+                        <span class="label">Services Total</span>
+                        <span class="value" id="summary-price">₹0.00</span>
+                    </div>
+                    <div class="summary-row align-items-center mt-2">
+                        <span class="label">Delivery Charge (₹)</span>
+                        <div style="width:110px;">
+                            <input type="number" name="delivery_charge" id="delivery_charge"
+                                   class="form-control form-control-sm text-end"
+                                   placeholder="0.00" min="0" step="0.01" value="0"
+                                   oninput="updateTotal()">
+                        </div>
+                    </div>
+                    <div class="summary-row fee-row mt-1" id="sum-fee-row" style="display:none;">
+                        <span class="label"><i class="fa fa-info-circle me-1"></i>Gateway Fee (2%)</span>
+                        <span class="value" id="summary-gw-fee">₹0.00</span>
+                    </div>
+                    <div class="summary-row fee-row" id="sum-gst-row" style="display:none;">
+                        <span class="label"><i class="fa fa-info-circle me-1"></i>GST on Fee (18%)</span>
+                        <span class="value" id="summary-gw-gst">₹0.00</span>
+                    </div>
+                    <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
+                        <span class="label">Media Attached</span>
+                        <span class="value text-success" id="media-summary-count">0 files</span>
+                    </div>
+                    <div class="summary-total">
+                        <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
+                        <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
+                    </div>
+                </div>
+
+                <!-- PAYMENT SECTION -->
+                <div class="form-section" id="payment-section">
+                    <div class="form-section-title">
+                        <i class="fa fa-credit-card"></i> Payment
+                        <span class="ms-auto" id="payment-done-badge" style="display:none;">
+                            <span class="badge bg-success bg-opacity-10 text-success px-2 py-1" style="font-size:11px; text-transform:none; letter-spacing:0;">
+                                <i class="fa fa-check me-1"></i> Payment Recorded
+                            </span>
+                        </span>
+                    </div>
+
+                    <!-- Payment Method Tabs -->
+                    <div class="payment-method-tabs">
+                        <div class="pay-tab cash" id="tab-cash" onclick="setPayMethod('cash')">
+                            <i class="fa fa-money-bill-wave"></i> Cash
+                        </div>
+                        <div class="pay-tab upi" id="tab-upi" onclick="setPayMethod('upi')">
+                            <i class="fa fa-mobile-alt"></i> UPI / Card
+                            <div class="razorpay-badge mt-1" style="font-size:10px; padding:2px 6px;">
+                                <i class="fa fa-bolt"></i> via Razorpay
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full / Advance Tabs -->
+                    <div class="pay-amount-tabs">
+                        <div class="pay-amount-btn active" id="amt-full" onclick="setPayAmount('full')">
+                            <i class="fa fa-check-circle me-1"></i> Full Payment
+                        </div>
+                        <div class="pay-amount-btn" id="amt-advance" onclick="setPayAmount('advance')">
+                            <i class="fa fa-hand-holding-usd me-1"></i> Advance Only
+                        </div>
+                    </div>
+
+                    <!-- Advance amount input -->
+                    <div id="advance-input-wrap" style="display:none;" class="mb-3">
+                        <label class="form-label">Advance Amount (₹) <span class="text-danger">*</span></label>
+                        <input type="number" id="advance_amount_input" class="form-control"
+                               placeholder="Enter advance amount" min="1" step="0.01"
+                               oninput="updatePaymentSummary()">
+                        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
+                            Minimum: <strong id="min-advance-hint" style="color:#3b82f6;">₹0.00</strong>
+                            &nbsp;&bull;&nbsp; Balance due will be collected at delivery.
+                        </div>
+                    </div>
+
+                    <!-- Payment Summary Box -->
+                    <div class="payment-summary-box">
+                        <div class="ps-row">
+                            <span class="ps-label">Services + Delivery</span>
+                            <span class="ps-value" id="ps-base-total">₹0.00</span>
+                        </div>
+                        <div class="ps-row fee-sub" id="ps-fee-row">
+                            <span class="ps-label">Gateway Fee (2%)</span>
+                            <span class="ps-value" id="ps-gw-fee">₹0.00</span>
+                        </div>
+                        <div class="ps-row fee-sub" id="ps-gst-row">
+                            <span class="ps-label">GST on Fee (18%)</span>
+                            <span class="ps-value" id="ps-gw-gst">₹0.00</span>
+                        </div>
+                        <div class="ps-row">
+                            <span class="ps-label">Order Total</span>
+                            <span class="ps-value" id="ps-order-total">₹0.00</span>
+                        </div>
+                        <div class="ps-row" id="ps-advance-row" style="display:none;">
+                            <span class="ps-label">Advance Amount</span>
+                            <span class="ps-value text-warning" id="ps-advance-val">₹0.00</span>
+                        </div>
+                        <div class="ps-row" id="ps-balance-row" style="display:none;">
+                            <span class="ps-label">Balance at Delivery</span>
+                            <span class="ps-value text-danger" id="ps-balance-val">₹0.00</span>
+                        </div>
+                        <hr style="border-color:#e2e8f0; margin:8px 0;">
+                        <div class="ps-row total">
+                            <span class="ps-label fw-700">Paying Now</span>
+                            <span class="ps-value" id="ps-paying-now">₹0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Payment Status Indicator -->
+                    <div id="payment-status-indicator"></div>
+
+                    <!-- Pay Button -->
+                    <button type="button" id="pay-btn" class="btn btn-success w-100 fw-bold py-2 mt-3"
+                            style="border-radius:8px; font-size:15px;" onclick="initiatePayment()">
+                        <i class="fa fa-lock me-2"></i>
+                        <span id="pay-btn-text">Record Cash Payment</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </form>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+const serviceData = {
+    {% for service in services %}
+    "{{ service.id }}": {
+        name:  "{{ service.get_service_name_display }}",
+        price: {{ service.service_price }},
+        time:  "{{ service.estimated_time }}"
+    },
+    {% endfor %}
+};
+
+const RAZORPAY_KEY    = "{{ razorpay_key }}";
+const RZ_FEE_RATE     = 0.02;
+const RZ_GST_RATE     = 0.18;
+const ADVANCE_MIN_PCT = 0.50;
+
+let selectedServicePrice = 0;
+let baseTotal            = 0;
+let grandTotal           = 0;
+let lookupTimer          = null;
+let currentMode          = 'new';
+let payMethod            = 'cash';
+let payAmountType        = 'full';
+let paymentDone          = false;
+
+function computeFees(base) {
+    const fee   = parseFloat((base * RZ_FEE_RATE).toFixed(2));
+    const gst   = parseFloat((fee  * RZ_GST_RATE).toFixed(2));
+    const total = parseFloat((base + fee + gst).toFixed(2));
+    return { fee, gst, total };
+}
+
+function setFeeVisibility(show) {
+    document.getElementById('sum-fee-row').style.display = show ? 'flex' : 'none';
+    document.getElementById('sum-gst-row').style.display = show ? 'flex' : 'none';
+    document.getElementById('ps-fee-row').style.display  = show ? 'flex' : 'none';
+    document.getElementById('ps-gst-row').style.display  = show ? 'flex' : 'none';
+}
+
+// MEDIA UPLOAD
+let mediaFiles = [];
+const pickerInput    = document.getElementById('mediaPickerInput');
+const previewGrid    = document.getElementById('media-preview-grid');
+const countBadge     = document.getElementById('media-count-badge');
+const uploadZone     = document.getElementById('uploadZone');
+const hiddenInputsEl = document.getElementById('hidden-file-inputs');
+const MAX_PHOTOS = 10, MAX_VIDEOS = 3;
+const imageTypes = ['image/jpeg','image/png','image/webp'];
+const videoTypes = ['video/mp4','video/quicktime','video/x-msvideo'];
+
+pickerInput.addEventListener('change', function () { handleFiles(Array.from(this.files)); this.value = ''; });
+uploadZone.addEventListener('dragover',  (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', ()  => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault(); uploadZone.classList.remove('drag-over');
+    handleFiles(Array.from(e.dataTransfer.files));
+});
+
+function handleFiles(files) {
+    files.forEach(file => {
+        const isImage = imageTypes.includes(file.type);
+        const isVideo = videoTypes.includes(file.type);
+        if (!isImage && !isVideo) { alert(`"${file.name}" not supported.`); return; }
+        const pc = mediaFiles.filter(m=>m.type==='photo').length;
+        const vc = mediaFiles.filter(m=>m.type==='video').length;
+        if (isImage && pc >= MAX_PHOTOS) { alert(`Max ${MAX_PHOTOS} photos.`); return; }
+        if (isVideo && vc >= MAX_VIDEOS)  { alert(`Max ${MAX_VIDEOS} videos.`); return; }
+        if (isImage && file.size > 10*1024*1024)  { alert(`"${file.name}" > 10MB.`); return; }
+        if (isVideo && file.size > 25*1024*1024)  { alert(`"${file.name}" exceeds the 25 MB limit.`); return; }
+        const id=Date.now()+Math.random(), url=URL.createObjectURL(file), type=isImage?'photo':'video';
+        const dt=new DataTransfer(); dt.items.add(file);
+        const input=document.createElement('input');
+        input.type='file'; input.name='product_media'; input.style.display='none'; input.files=dt.files;
+        hiddenInputsEl.appendChild(input);
+        mediaFiles.push({id,file,url,type,inputEl:input});
+        renderPreview({id,url,type});
+    });
+    updateMediaSummary();
+}
+function renderPreview({id,url,type}) {
+    const item=document.createElement('div');
+    item.className='preview-item'; item.dataset.id=id;
+    item.innerHTML = type==='photo'
+        ? `<img src="${url}"><button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button><span class="preview-type-badge">Photo</span>`
+        : `<video src="${url}" muted></video><div class="video-play-icon"><i class="fa fa-play-circle"></i></div><button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button><span class="preview-type-badge">Video</span>`;
+    previewGrid.appendChild(item);
+}
+function removeMedia(id) {
+    const e=mediaFiles.find(m=>m.id===id); if(e) e.inputEl.remove();
+    mediaFiles=mediaFiles.filter(m=>m.id!==id);
+    const el=previewGrid.querySelector(`[data-id="${id}"]`); if(el) el.remove();
+    updateMediaSummary();
+}
+function updateMediaSummary() {
+    const total=mediaFiles.length, pc=mediaFiles.filter(m=>m.type==='photo').length, vc=mediaFiles.filter(m=>m.type==='video').length;
+    if(!total){countBadge.style.display='none';document.getElementById('media-summary-row').style.display='none';return;}
+    let parts=[]; if(pc) parts.push(`${pc} photo${pc>1?'s':''}`); if(vc) parts.push(`${vc} video${vc>1?'s':''}`);
+    const label=parts.join(', ');
+    countBadge.style.display='block'; countBadge.innerHTML=`<i class="fa fa-paperclip me-1"></i> ${label} attached`;
+    document.getElementById('media-summary-row').style.display='flex';
+    document.getElementById('media-summary-count').textContent=label;
+}
+
+// Customer Mode
+function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('btn-new').classList.toggle('active', mode==='new');
+    document.getElementById('btn-existing').classList.toggle('active', mode==='existing');
+    document.getElementById('lookup-section').style.display = mode==='existing'?'block':'none';
+    if(mode==='new'){clearCustomerFields(false);document.getElementById('lookup-status').innerHTML='';document.getElementById('lookup-phone').value='';}
+    else clearCustomerFields(true);
+}
+function clearCustomerFields(lock) {
+    ['field-name','field-phone','field-email','field-address'].forEach(id=>{
+        const el=document.getElementById(id); el.value=''; el.classList.remove('auto-filled','is-valid','is-invalid'); el.readOnly=lock;
+    });
+}
+function handleLookup(phone) {
+    const statusEl=document.getElementById('lookup-status'); clearTimeout(lookupTimer);
+    if(phone.length<10){statusEl.innerHTML='';clearCustomerFields(true);return;}
+    statusEl.innerHTML='<span class="lookup-loading"><i class="fa fa-spinner fa-spin me-1"></i> Searching...</span>';
+    lookupTimer=setTimeout(()=>{
+        fetch(`/store/customer-lookup/?phone=${phone}`,{headers:{'X-Requested-With':'XMLHttpRequest'}})
+        .then(r=>r.json()).then(data=>{
+            if(data.found){statusEl.innerHTML=`<span class="lookup-found"><i class="fa fa-check-circle me-1"></i> Found: <strong>${data.customer_name}</strong></span>`;fillCustomerFields(data);}
+            else{statusEl.innerHTML=`<span class="lookup-notfound"><i class="fa fa-times-circle me-1"></i> Not found — will register as new.</span>`;clearCustomerFields(false);document.getElementById('field-phone').value=phone;}
+        });
+    },500);
+}
+function fillCustomerFields(data) {
+    // Fill customer fields
+    const map = {
+        'field-name':    data.customer_name || '',
+        'field-phone':   data.phone         || '',
+        'field-email':   data.email         || '',
+        'field-address': data.address       || '',
+    };
+    Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        el.value = val;
+        el.readOnly = true;
+        el.classList.add('auto-filled');
+    });
+
+    // Prefill delivery fields
+    if (data.delivery_city) {
+        const cityEl = document.getElementById('delivery_city');
+        cityEl.value = data.delivery_city;
+        cityEl.classList.add('auto-filled');
+    }
+    if (data.delivery_pincode) {
+        const pinEl = document.getElementById('delivery_pincode');
+        pinEl.value = data.delivery_pincode;
+        pinEl.classList.add('auto-filled');
+        validatePincode(pinEl);
+    }
+    if (data.delivery_type) {
+        setDelivery(data.delivery_type);
+    }
+    if (data.delivery_address && data.delivery_type === 'home') {
+        const addrEl = document.getElementById('delivery_address');
+        addrEl.value = data.delivery_address;
+        addrEl.classList.add('auto-filled');
+    }
+}
+function validatePhone(input) {
+    const val=input.value.replace(/\D/g,'');
+    input.classList.toggle('is-valid',val.length===10); input.classList.toggle('is-invalid',val.length>0&&val.length!==10);
+}
+function validateEmail(input) {
+    const val=input.value.trim(); if(!val){input.classList.remove('is-valid','is-invalid');return true;}
+    const ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    input.classList.toggle('is-valid',ok); input.classList.toggle('is-invalid',!ok); return ok;
+}
+function validatePincode(input) {
+    const val = input.value.replace(/\D/g, '');
+    if (!val) { input.classList.remove('is-valid', 'is-invalid'); return; }
+    const ok = val.length === 6;
+    input.classList.toggle('is-valid', ok);
+    input.classList.toggle('is-invalid', !ok);
+}
+
+// Service Selection
+function updateSummary() {
+    const checked=document.querySelectorAll('input[name="service_id"]:checked');
+    const listEl=document.getElementById('summary-services-list');
+    const svcSect=document.getElementById('summary-services-section');
+    const noSvcRow=document.getElementById('no-service-row');
+    const badge=document.getElementById('service-count-badge');
+    listEl.innerHTML=''; selectedServicePrice=0;
+    if(!checked.length){
+        svcSect.style.display='none'; noSvcRow.style.display='flex'; badge.style.display='none';
+        document.getElementById('summary-price').innerText='₹0.00'; updateTotal(); return;
+    }
+    checked.forEach(cb=>{
+        const d=serviceData[cb.value]; if(!d) return; selectedServicePrice+=d.price;
+        const li=document.createElement('li');
+        li.innerHTML=`<span class="svc-name">${d.name}</span><span class="svc-price">₹${d.price.toFixed(2)}</span>`;
+        listEl.appendChild(li);
+    });
+    svcSect.style.display='block'; noSvcRow.style.display='none'; badge.style.display='inline-block';
+    badge.textContent=checked.length+' selected';
+    document.getElementById('summary-price').innerText='₹'+selectedServicePrice.toFixed(2);
+    updateTotal();
+}
+document.querySelectorAll('input[name="service_id"]').forEach(cb=>{
+    if(cb.checked) cb.closest('.service-card').classList.add('selected');
+    cb.addEventListener('change',function(){
+        this.closest('.service-card').classList.toggle('selected',this.checked);
+        document.getElementById('service-error').classList.remove('visible');
+        updateSummary();
+    });
+});
+updateSummary();
+
+// Delivery
+function setDelivery(type) {
+    document.getElementById('input_delivery_type').value=type;
+    document.getElementById('delivery-store').classList.toggle('active',type==='store');
+    document.getElementById('delivery-home').classList.toggle('active',type==='home');
+    document.getElementById('home-address-section').style.display=type==='home'?'block':'none';
+    document.getElementById('delivery_address').required=type==='home';
+}
+
+function updateTotal() {
+    const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
+    baseTotal    = selectedServicePrice + charge;
+    const isUpi  = (payMethod === 'upi');
+    let fee = 0, gst = 0;
+    if (isUpi) {
+        const computed = computeFees(baseTotal);
+        fee = computed.fee; gst = computed.gst; grandTotal = computed.total;
+    } else {
+        grandTotal = baseTotal;
+    }
+    document.getElementById('hid_gateway_fee').value       = fee.toFixed(2);
+    document.getElementById('hid_gateway_gst').value       = gst.toFixed(2);
+    document.getElementById('hid_apply_gateway_fee').value = isUpi ? '1' : '0';
+    document.getElementById('summary-total').innerText    = '₹' + grandTotal.toFixed(2);
+    document.getElementById('summary-gw-fee').innerText   = '₹' + fee.toFixed(2);
+    document.getElementById('summary-gw-gst').innerText   = '₹' + gst.toFixed(2);
+    document.getElementById('ps-base-total').innerText    = '₹' + baseTotal.toFixed(2);
+    document.getElementById('ps-gw-fee').innerText        = '₹' + fee.toFixed(2);
+    document.getElementById('ps-gw-gst').innerText        = '₹' + gst.toFixed(2);
+    document.getElementById('ps-order-total').innerText   = '₹' + grandTotal.toFixed(2);
+    setFeeVisibility(isUpi);
+    if (payAmountType === 'advance') refreshMinAdvance();
+    updatePaymentSummary();
+}
+
+function refreshMinAdvance() {
+    const minAdv = parseFloat((grandTotal * ADVANCE_MIN_PCT).toFixed(2));
+    document.getElementById('min-advance-hint').textContent = '₹' + minAdv.toFixed(2);
+    const inp = document.getElementById('advance_amount_input');
+    if (!inp.value || parseFloat(inp.value) < minAdv) inp.value = minAdv.toFixed(2);
+}
+
+// PAYMENT LOGIC
+function setPayMethod(method) {
+    payMethod = method;
+    document.getElementById('tab-cash').classList.toggle('active', method==='cash');
+    document.getElementById('tab-upi').classList.toggle('active',  method==='upi');
+    updateTotal(); updatePayBtn(); resetPaymentStatus();
+}
+
+function setPayAmount(type) {
+    payAmountType = type;
+    document.getElementById('amt-full').classList.toggle('active',    type==='full');
+    document.getElementById('amt-advance').classList.toggle('active', type==='advance');
+    document.getElementById('advance-input-wrap').style.display = type==='advance' ? 'block' : 'none';
+    if (type === 'advance') {
+        const minAdv = parseFloat((grandTotal * ADVANCE_MIN_PCT).toFixed(2));
+        document.getElementById('min-advance-hint').textContent = '₹' + minAdv.toFixed(2);
+        const inp = document.getElementById('advance_amount_input');
+        if (!inp.value || parseFloat(inp.value) < minAdv) inp.value = minAdv.toFixed(2);
+    }
+    updatePaymentSummary(); updatePayBtn(); resetPaymentStatus();
+}
+
+function updatePaymentSummary() {
+    const advRow    = document.getElementById('ps-advance-row');
+    const balRow    = document.getElementById('ps-balance-row');
+    const payingNow = document.getElementById('ps-paying-now');
+    if(payAmountType==='full') {
+        advRow.style.display='none'; balRow.style.display='none';
+        payingNow.innerText='₹'+grandTotal.toFixed(2);
+    } else {
+        const adv = parseFloat(document.getElementById('advance_amount_input').value)||0;
+        const bal = Math.max(grandTotal-adv,0);
+        advRow.style.display='flex'; balRow.style.display='flex';
+        document.getElementById('ps-advance-val').innerText='₹'+adv.toFixed(2);
+        document.getElementById('ps-balance-val').innerText='₹'+bal.toFixed(2);
+        payingNow.innerText='₹'+adv.toFixed(2);
+    }
+}
+
+function updatePayBtn() {
+    const txt=document.getElementById('pay-btn-text');
+    const btn=document.getElementById('pay-btn');
+    if(payMethod==='cash') {
+        btn.className='btn btn-success w-100 fw-bold py-2 mt-3';
+        btn.style.cssText='border-radius:8px;font-size:15px;';
+        txt.innerText = payAmountType==='full' ? 'Record Cash Payment (Full)' : 'Record Cash Advance';
+    } else {
+        btn.className='btn w-100 fw-bold py-2 mt-3';
+        btn.style.cssText='border-radius:8px;font-size:15px;background:#7c3aed;color:white;border:none;';
+        txt.innerText = payAmountType==='full' ? 'Pay via Razorpay (Full)' : 'Pay Advance via Razorpay';
+    }
+}
+
+function resetPaymentStatus() {
+    const ind=document.getElementById('payment-status-indicator');
+    ind.className=''; ind.style.display='none'; ind.innerHTML='';
+}
+
+function showPayStatus(type, msg) {
+    const ind=document.getElementById('payment-status-indicator');
+    const icons={success:'fa-check-circle',error:'fa-exclamation-circle',loading:'fa-spinner fa-spin'};
+    ind.className=type; ind.style.display='flex';
+    ind.innerHTML=`<i class="fa ${icons[type]} me-2"></i> ${msg}`;
+}
+
+/* ── validate form fields before submit ── */
+function validateForm() {
+    let valid = true;
+    const phone = document.getElementById('field-phone');
+    if (phone.value.replace(/\D/g,'').length !== 10) { phone.classList.add('is-invalid'); valid = false; }
+    const email = document.getElementById('field-email');
+    if (email.value.trim() && !validateEmail(email)) valid = false;
+    if (!document.querySelector('input[name="service_id"]:checked')) {
+        document.getElementById('service-error').classList.add('visible');
+        document.getElementById('service-error').scrollIntoView({behavior:'smooth', block:'center'});
+        valid = false;
+    }
+    if (document.getElementById('input_delivery_type').value === 'home') {
+        const addr = document.getElementById('delivery_address').value.trim();
+        if (!addr) { document.getElementById('delivery_address').classList.add('is-invalid'); valid = false; }
+    }
+    const pincode = document.getElementById('delivery_pincode');
+    if (pincode.value.trim() && pincode.value.trim().length !== 6) {
+        pincode.classList.add('is-invalid'); valid = false;
+    }
+    return valid;
+}
+
+async function initiatePayment() {
+    /* validate first — same checks as the old submit listener */
+    if (!validateForm()) return;
+
+    let amountToPay = grandTotal;
+    if (payAmountType === 'advance') {
+        amountToPay = parseFloat(document.getElementById('advance_amount_input').value) || 0;
+        const MIN_ADVANCE = parseFloat((grandTotal * ADVANCE_MIN_PCT).toFixed(2));
+        if (amountToPay < MIN_ADVANCE) {
+            alert(`Minimum advance amount is ₹${MIN_ADVANCE.toFixed(2)} (50% of total).`);
+            document.getElementById('advance_amount_input').value = MIN_ADVANCE.toFixed(2);
+            updatePaymentSummary(); return;
+        }
+        if (amountToPay > grandTotal) { alert('Advance cannot exceed order total.'); return; }
+    }
+    if (grandTotal <= 0) { alert('Please select at least one service first.'); return; }
+
+    if (payMethod === 'cash') {
+        document.getElementById('hid_payment_method').value = 'cash';
+        document.getElementById('hid_payment_type').value   = payAmountType;
+        document.getElementById('hid_advance_amount').value = amountToPay;
+        document.getElementById('hid_payment_done').value   = '1';
+        paymentDone = true;
+        document.getElementById('payment-done-badge').style.display = 'block';
+        document.getElementById('pay-btn').disabled = true;
+        showPayStatus('success', payAmountType === 'full'
+            ? `Cash payment of ₹${grandTotal.toFixed(2)} recorded. Placing order...`
+            : `Cash advance of ₹${amountToPay.toFixed(2)} recorded. Placing order...`);
+        setTimeout(() => {
+            showPayStatus('loading', 'Placing your order...');
+            document.getElementById('orderForm').submit();
+        }, 900);
+
+    } else {
+        showPayStatus('loading', 'Creating payment order...');
+        try {
+            const resp = await fetch('/store/payment/create-order/', {
+                method: 'POST',
+                headers: {'Content-Type':'application/json', 'X-CSRFToken': getCsrfToken()},
+                body: JSON.stringify({ amount: Math.round(amountToPay * 100), receipt: 'PENDING' })
+            });
+            const rzOrder = await resp.json();
+            if (rzOrder.error) { showPayStatus('error', rzOrder.error); return; }
+            resetPaymentStatus();
+            const options = {
+                key:         rzOrder.key,
+                amount:      rzOrder.amount,
+                currency:    rzOrder.currency,
+                name:        'Shoe Laundry',
+                description: payAmountType === 'full' ? 'Full Payment' : 'Advance Payment',
+                order_id:    rzOrder.id,
+                prefill: {
+                    name:    document.getElementById('field-name').value,
+                    contact: document.getElementById('field-phone').value,
+                    email:   document.getElementById('field-email').value || '',
+                },
+                theme: { color: '#7c3aed' },
+                handler: function(response) {
+                    document.getElementById('hid_payment_method').value = 'upi';
+                    document.getElementById('hid_payment_type').value   = payAmountType;
+                    document.getElementById('hid_advance_amount').value = amountToPay;
+                    document.getElementById('hid_payment_done').value   = '1';
+                    document.getElementById('hid_rz_payment_id').value  = response.razorpay_payment_id;
+                    sessionStorage.setItem('rz_order_id',    response.razorpay_order_id);
+                    sessionStorage.setItem('rz_payment_id',  response.razorpay_payment_id);
+                    sessionStorage.setItem('rz_signature',   response.razorpay_signature);
+                    sessionStorage.setItem('rz_amount_paid', amountToPay);
+                    sessionStorage.setItem('rz_pay_type',    payAmountType);
+                    paymentDone = true;
+                    document.getElementById('payment-done-badge').style.display = 'block';
+                    showPayStatus('success', `Payment of ₹${amountToPay.toFixed(2)} successful! ID: ${response.razorpay_payment_id}`);
+                    document.getElementById('pay-btn').disabled = true;
+                    setTimeout(() => {
+                        showPayStatus('loading', 'Placing your order...');
+                        document.getElementById('orderForm').submit();
+                    }, 900);
+                },
+                modal: { ondismiss: function() { showPayStatus('error', 'Payment cancelled. You can try again.'); } }
+            };
+            new Razorpay(options).open();
+        } catch(err) {
+            showPayStatus('error', 'Payment failed: ' + err.message);
+        }
+    }
+}
+
+function getCsrfToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]').value;
+}
+
+// Init
+updatePayBtn();
+setPayMethod('cash');
+</script>
+
+{% endblock %}

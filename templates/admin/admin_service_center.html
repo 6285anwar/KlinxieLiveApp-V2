@@ -1,0 +1,345 @@
+{% extends 'admin/admin_navbar.html' %} 
+{% block content %} 
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item active">Service Centres</li>
+  </ol>
+</nav>
+
+<div class="mb-5">
+  <h2 class="text-bold text-body-emphasis">Service Centres</h2>
+  <p class="text-body-tertiary">Manage your service centres and their operators.</p>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<!-- FIX: added "centre","status","location" to valueNames so all columns are searchable -->
+<div id="members" data-list='{"valueNames":["customer","centre","email","mobile_number","location","status"],"page":10,"pagination":true}'>
+  <div class="row align-items-center justify-content-between g-3 mb-4">
+    <div class="col col-auto">
+      <div class="search-box">
+        <form class="position-relative">
+          <input class="form-control search-input search" type="search" placeholder="Search service centres" aria-label="Search" />
+          <span class="fas fa-search search-box-icon"></span>
+        </form>
+      </div>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addServiceCentreModal">
+        <span class="fas fa-plus me-2"></span>Add Service Centre
+      </button>
+    </div>
+  </div>
+
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+    <div class="table-responsive scrollbar ms-n1 ps-1">
+      <table class="table table-sm fs-9 mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="sort align-middle ps-3" data-sort="customer" style="min-width: 200px">OPERATOR NAME</th>
+            <th class="sort align-middle" data-sort="centre" style="min-width: 200px">CENTRE NAME</th>
+            <th class="sort align-middle" data-sort="email" style="min-width: 200px">EMAIL</th>
+            <th class="sort align-middle" data-sort="mobile_number" style="min-width: 150px">PHONE</th>
+            <th class="sort align-middle" data-sort="location" style="min-width: 150px">LOCATION</th>
+            <th class="sort align-middle" data-sort="status" style="min-width: 100px">STATUS</th>
+            <th class="sort align-middle" data-sort="credentials" style="min-width: 150px">CREDENTIALS</th>
+            <th class="sort align-middle text-center pe-0" style="min-width: 150px">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody id="members-table-body" class="list">
+          {% for centre in service_centres %}
+          <tr class="hover-actions-trigger position-static">
+            <td class="customer align-middle white-space-nowrap ps-3 py-3">
+              <div class="d-flex align-items-center">
+                <div class="avatar avatar-m">
+                  <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                    <span>{{ centre.operator_full_name|slice:":1" }}</span>
+                  </div>
+                </div>
+                <p class="mb-0 ms-3 fw-bold text-body-emphasis">{{ centre.operator_full_name }}</p>
+              </div>
+            </td>
+            <!-- "centre" class matches the valueNames entry — now searchable -->
+            <td class="centre align-middle white-space-nowrap py-3">
+              <span class="fw-semibold text-body-highlight">{{ centre.service_centre_name }}</span>
+            </td>
+            <td class="email align-middle white-space-nowrap py-3">
+              <a class="fw-semibold text-body-highlight" href="mailto:{{ centre.operator_email }}">{{ centre.operator_email }}</a>
+            </td>
+            <td class="mobile_number align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ centre.operator_phone }}</span>
+            </td>
+            <td class="location align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ centre.location }}</span>
+            </td>
+            <td class="status align-middle white-space-nowrap py-3">
+              {% if centre.status == 'active' %}
+                <span class="badge badge-phoenix badge-phoenix-success">Active</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-danger">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="credentials align-middle white-space-nowrap py-3">
+              <button type="button"
+                class="btn btn-sm btn-outline-primary ms-2 copy-credentials-btn"
+                data-username="{{ centre.username }}"
+                data-password="{{ centre.password }}">
+                copy <i class="fas fa-copy"></i>
+              </button>
+            </td>
+            <td class="align-middle text-center white-space-nowrap pe-0 py-3">
+              <div class="d-flex justify-content-center gap-2">
+                <a href="{% url 'admin_view_service_centre' centre.id %}"
+                  class="btn btn-sm btn-phoenix-primary px-2">
+                  <span class="fas fa-eye"></span>
+                </a>
+                <button class="btn btn-sm btn-phoenix-warning px-2" type="button"
+                  data-bs-toggle="modal" data-bs-target="#editServiceCentreModal{{ centre.id }}">
+                  <span class="fas fa-edit"></span>
+                </button>
+                <button class="btn btn-sm btn-phoenix-danger px-2"
+                  onclick="confirmDelete('{% url 'delete_service_centre' centre.id %}')">
+                  <span class="fas fa-trash"></span>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Edit Service Centre Modal -->
+          <div class="modal fade" id="editServiceCentreModal{{ centre.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+              <div class="modal-content">
+                <form method="POST" action="{% url 'update_service_centre' centre.id %}">
+                  {% csrf_token %}
+                  <div class="modal-header border-0 px-4 pt-4">
+                    <h4 class="mb-0">Edit Service Centre: {{ centre.service_centre_name }}</h4>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body px-4">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Operator Full Name</label>
+                        <input type="text" name="operator_full_name" class="form-control" value="{{ centre.operator_full_name }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Operator Email</label>
+                        <input type="email" name="operator_email" class="form-control" value="{{ centre.operator_email }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Operator Phone</label>
+                        <input type="text" name="operator_phone" class="form-control" value="{{ centre.operator_phone }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Service Centre Name</label>
+                        <input type="text" name="service_centre_name" class="form-control" value="{{ centre.service_centre_name }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Location</label>
+                        <input type="text" name="location" class="form-control" value="{{ centre.location }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Pincode</label>
+                        <input type="text" name="pincode" class="form-control" value="{{ centre.pincode }}" maxlength="10">
+                      </div>
+
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Status</label>
+                        <select name="status" class="form-select">
+                          <option value="active" {% if centre.status == 'active' %}selected{% endif %}>Active</option>
+                          <option value="inactive" {% if centre.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                      </div>
+                      <div class="col-12">
+                        <label class="fw-bold mb-2">Address</label>
+                        <textarea name="address" class="form-control" rows="2" required>{{ centre.address }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-0 px-4 pb-4">
+                    <button class="btn btn-link text-danger" type="button" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-warning text-white" type="submit">Update Service Centre</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="text-center py-5">No service centres found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Service Centre Modal -->
+<div class="modal fade" id="addServiceCentreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border">
+      <div class="modal-header px-4 pt-4 border-0">
+        <h4 class="mb-0">Add New Service Centre</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'add_service_centre' %}">
+        {% csrf_token %}
+        <div class="modal-body px-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Operator Full Name</label>
+              <input class="form-control" type="text" name="operator_full_name" placeholder="Enter operator name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Operator Email</label>
+              <input class="form-control" type="email" name="operator_email" placeholder="operator@example.com" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Operator Phone</label>
+              <input class="form-control" type="tel" name="operator_phone" placeholder="Phone number" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Service Centre Name</label>
+              <input class="form-control" type="text" name="service_centre_name" placeholder="Centre name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Location</label>
+              <input class="form-control" type="text" name="location" placeholder="City / Area" required>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Pincode</label>
+              <input class="form-control" type="text" name="pincode" placeholder="e.g. 673001" maxlength="10">
+            </div>
+            
+            <div class="col-12">
+              <label class="form-label fw-bold">Address</label>
+              <textarea class="form-control" name="address" rows="2" placeholder="Full address" required></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button type="button" class="btn btn-link text-danger" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-5">Create Service Centre</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+
+    // ── Copy credentials ────────────────────────────────────────────────────
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.copy-credentials-btn');
+      if (!btn) return;
+      var username = btn.getAttribute('data-username') || '';
+      var password = btn.getAttribute('data-password') || '';
+      var text = 'Username: ' + username + '\nPassword: ' + password;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(function () { showCopiedToast(); })
+          .catch(function () { legacyCopy(text); });
+      } else {
+        legacyCopy(text);
+      }
+    });
+
+    function legacyCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+
+      // ── FIX: must be visible in viewport for execCommand to work ──
+      ta.style.cssText = [
+        'position:fixed',
+        'top:0',
+        'left:0',          // NOT -9999px
+        'width:2em',
+        'height:2em',
+        'padding:0',
+        'border:none',
+        'outline:none',
+        'box-shadow:none',
+        'background:transparent',
+        'opacity:0',
+        'z-index:-1',
+      ].join(';');
+
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, 99999); // iOS support
+
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) {}
+      document.body.removeChild(ta);
+
+      if (ok) {
+        showCopiedToast();
+      } else {
+        // Last resort: show prompt so user can copy manually
+        window.prompt('Copy the login details below (Ctrl+A, Ctrl+C):', text);
+      }
+    }
+
+    function showCopiedToast() {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          toast: true, position: 'top-end', icon: 'success',
+          title: 'Credentials copied!', showConfirmButton: false,
+          timer: 2000, timerProgressBar: true
+        });
+      } else {
+        alert('Credentials copied!');
+      }
+    }
+
+  }); // end DOMContentLoaded
+
+  // ── confirmDelete must be global (called from inline onclick) ──
+  function confirmDelete(url) {
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        title: 'Are you sure?',
+        text: 'This will be permanently removed!',
+        icon: 'warning', showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Yes, Delete',
+        cancelButtonText: 'Cancel',
+      }).then(function (result) {
+        if (result.isConfirmed) window.location.href = url;
+      });
+    } else {
+      if (confirm('Delete this item?')) window.location.href = url;
+    }
+  }
+</script>
+
+<script>
+  var navLink = document.getElementById('nav3');
+  if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

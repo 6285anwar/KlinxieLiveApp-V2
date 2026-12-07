@@ -1,0 +1,331 @@
+
+{% extends 'base_public.html' %}
+{% load static %}
+{% block content %}
+
+ <main>
+            <!-- Banner Page Section -->
+            <section class="section banner-page-section">
+                <div class="banner-page__page-layout">
+                    <div class="banner-page">
+                        <div class="banner-description">
+                            <h1 class="banner-title animation-box anim-normal anim-delay-sm" data-animation="fade-up">
+                                Shoe Care Services
+                            </h1>
+                            <p
+                                class="banner-page-description animation-box anim-fast anim-delay-sm"
+                                data-animation="fade-up"
+                            >
+                                Discover professional shoe cleaning, washing and restoration services at KLINXIE. We give your favourite footwear the care it deserves, keeping every pair fresh, clean and ready to wear.
+                            </p>
+                            <div class="banner-title-and-menu"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+ 
+            <!-- Service Section -->
+            <section class="section service-section">
+                <div class="page-container service__page-layout">
+                    <div class="service-home">
+                        <div class="service-top">
+                            <div class="section-marker">
+                                <i class="section-icon fa-solid fa-shoe-prints"></i>
+                                <span class="section-name font-xs">Service</span>
+                            </div>
+ 
+                            <h2 class="service-heading">Professional Shoe Cleaning Services</h2>
+                        </div>
+ 
+                        <div class="service-tabs-container">
+                            <div class="service-option-tabs" id="serviceTabs">
+                                <button
+                                    class="option-button active-button"
+                                    data-tab-target="#residential-pickup"
+                                    type="button"
+                                >
+                                    Sneaker Cleaning
+                                </button>
+                                <button class="option-button" data-tab-target="#commercial-collection" type="button">
+                                    Deep Shoe Cleaning
+                                </button>
+                                <button class="option-button" data-tab-target="#sustainability-support" type="button">
+                                    Premium Shoe Care
+                                </button>
+                            </div>
+ 
+                            <div class="service-option-content" id="serviceTabsContent">
+                                <!-- Sneaker Cleaning -->
+                                <div class="service-option-description tab-pane active show" id="residential-pickup">
+                                    <div class="option-description-img-image">
+                                        <img
+                                            src="{% static 'landing/images/sneaker.jpeg' %}"
+                                            alt="KLINXIE shoe cleaning service"
+                                            class="option-description-img animation-box anim-normal anim-delay-none"
+                                            data-animation="fade-up"
+                                        >
+                                    </div>
+ 
+                                    <div class="option-description">
+                                        <h3
+                                            class="option-title animation-box anim-fast anim-delay-none"
+                                            data-animation="fade-up"
+                                        >
+                                            Professional Sneaker Cleaning
+                                        </h3>
+                                        <p
+                                            class="option-text animation-box anim-fast anim-delay-sm"
+                                            data-animation="fade-up"
+                                        >
+                                            Restore your favourite sneakers with expert cleaning that removes dirt, stains and odours while keeping them fresh and looking their best.
+                                        </p>
+ 
+                                        <div class="animation-box anim-fast anim-delay-md" data-animation="fade-up">
+                                            <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                                Get Service
+                                                <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+ 
+                                <!-- Deep Shoe Cleaning -->
+                                <div class="service-option-description tab-pane" id="commercial-collection">
+                                    <div class="option-description-img-image">
+                                        <img
+                                            src="{% static 'landing/images/deep.jpeg' %}"
+                                            alt="KLINXIE shoe cleaning service"
+                                            class="option-description-img animation-box anim-normal anim-delay-none"
+                                            data-animation="fade-up"
+                                        >
+                                    </div>
+ 
+                                    <div class="option-description">
+                                        <h3
+                                            class="option-title animation-box anim-fast anim-delay-none"
+                                            data-animation="fade-up"
+                                        >
+                                            Reliable Deep Shoe Cleaning
+                                        </h3>
+                                        <p
+                                            class="option-text animation-box anim-fast anim-delay-sm"
+                                            data-animation="fade-up"
+                                        >
+                                            Keep your premium footwear looking its best with specialised shoe care. Gentle cleaning and careful finishing help maintain the appearance, finish and quality of your favourite shoes.
+                                        </p>
+ 
+                                        <div class="animation-box anim-fast anim-delay-md" data-animation="fade-up">
+                                            <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                                Get Service
+                                                <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+ 
+                                <!-- Premium Shoe Care -->
+                                <div class="service-option-description tab-pane" id="sustainability-support">
+                                    <div class="option-description-img-image">
+                                        <img
+                                            src="{% static 'landing/images/Premium.jpeg' %}"
+                                            alt="KLINXIE shoe cleaning service"
+                                            class="option-description-img animation-box anim-normal anim-delay-none"
+                                            data-animation="fade-up"
+                                        >
+                                    </div>
+ 
+                                    <div class="option-description">
+                                        <h3
+                                            class="option-title animation-box anim-fast anim-delay-none"
+                                            data-animation="fade-up"
+                                        >
+                                            Premium Care for Leather & Delicate Shoes
+                                        </h3>
+                                        <p
+                                            class="option-text animation-box anim-fast anim-delay-sm"
+                                            data-animation="fade-up"
+                                        >
+                                            Give your everyday shoes a fresh new look with our deep cleaning service. We remove stubborn dirt, stains and unwanted odours while carefully cleaning every part of your footwear.
+                                        </p>
+ 
+                                        <div class="animation-box anim-fast anim-delay-md" data-animation="fade-up">
+                                            <a href="{% url 'contact_us' %}" class="option-service service-button">
+                                                Get Service
+                                                <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Why Choose Us Section -->
+            <section class="section why-choose-us-section">
+                <div class="why__page-layout">
+                    <div class="why-home">
+                        <div class="why-banner">
+                            <div class="why-heading-container">
+                                <h2
+                                    class="why-heading animation-box anim-normal anim-delay-sm"
+                                    data-animation="fade-up"
+                                >
+                                    "Give Your Favourite Shoes the Care They Truly Deserve."
+                                </h2>
+                            </div>
+                            <h2
+                                class="founder-name font-xxs animation-box anim-normal anim-delay-md"
+                                data-animation="fade-up"
+                            >
+                                - KLINXIE Shoe Laundry
+                            </h2>
+                            <div class="spacer-2"></div>
+                            <div class="more-info">
+                                <a
+                                    href="{% url 'about_us' %}"
+                                    class="more-button animation-box anim-normal anim-delay-md"
+                                    data-animation="fade-up"
+                                    >More About Us</a
+                                >
+                                <div class="animation-box anim-normal anim-delay-md" data-animation="fade-up">
+                                    <a href="{% url 'contact_us' %}" class="service-button service-button-inverse">
+                                        Get Service
+                                        <i class="icon-button fa-solid fa-circle-arrow-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="why-bottom">
+                            <div
+                                class="section-marker animation-box anim-fast anim-delay-none"
+                                data-animation="fade-right"
+                            >
+                                <i class="section-icon fa-solid fa-shoe-prints"></i>
+                                <span class="section-name font-xs">Why Choose Us</span>
+                            </div>
+
+                            <div class="divider"></div>
+
+                            <div class="about-benefits">
+                                <div
+                                    class="benefit-item animation-box anim-normal anim-delay-none"
+                                    data-animation="fade-right"
+                                >
+                                    <i class="benefit-icon fa-solid fa-circle-check"></i>
+                                    <span class="benefit-name font-sm">Quality Cleaning</span>
+                                </div>
+                                <div
+                                    class="benefit-item animation-box anim-normal anim-delay-sm"
+                                    data-animation="fade-right"
+                                >
+                                    <i class="benefit-icon fa-solid fa-circle-check"></i>
+                                    <span class="benefit-name font-sm">Expert Shoe Care</span>
+                                </div>
+                                <div
+                                    class="benefit-item animation-box anim-normal anim-delay-md"
+                                    data-animation="fade-right"
+                                >
+                                    <i class="benefit-icon fa-solid fa-circle-check"></i>
+                                    <span class="benefit-name font-sm">Affordable Pricing</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Testimonial Section -->
+            <section class="section testimonial-section">
+                <div class="page-container testimonial__page-layout">
+                    <div class="testimonial-home">
+                        <div class="testimonial-comment">
+                            <div class="testimonial-left">
+                                <div class="testimonial-left-img-image">
+                                    <img
+                                        src="{% static 'landing/images/04.png' %}"
+                                        alt="KLINXIE shoe care"
+                                        class="testimonial-left-img"
+                                    >
+                                </div>
+                                <div
+                                    class="section-marker animation-box anim-normal anim-delay-sm"
+                                    data-animation="fade-left"
+                                >
+                                    <i class="section-icon fa-solid fa-shoe-prints"></i>
+                                    <span class="section-name font-xs">Testimonial</span>
+                                </div>
+
+                                <h2
+                                    class="testimonial-heading animation-box anim-normal anim-delay-md"
+                                    data-animation="fade-left"
+                                >
+                                    Real Experiences with KLINXIE Shoe Laundry
+                                </h2>
+                            </div>
+
+                            <div class="testimonial-right">
+                                <div class="comment-user-card animation-box anim-normal anim-delay-md" data-animation="fade-right">
+                                    <div class="comment-profil">
+                                        <img src="https://cdn-icons-png.flaticon.com/512/3177/3177440.png" alt="user-profil" class="user-profil">
+                                        <i class="double-quote-icon fa-solid fa-quote-left"></i>
+                                    </div>
+                                    <div class="comment-rating">★★★★★</div>
+
+                                    <p class="comment-review font-xs">
+                                       “Congratulations to the Klinxie team on the launch of this amazing new platform! Wishing you great success as you take shoe care services to the next level.”
+                                    </p>
+
+                                    <div class="comment-identity">
+                                        <strong class="username">Mushahir</strong>
+                                        <p class="user-description">Entrepreneur</p>
+                                    </div>
+                                </div>
+
+                                <div class="comment-user-card animation-box anim-normal anim-delay-md" data-animation="fade-right">
+                                    <div class="comment-profil">
+                                        <img src="https://cdn-icons-png.flaticon.com/512/3177/3177440.png" alt="user-profil" class="user-profil">
+                                        <i class="double-quote-icon fa-solid fa-quote-left"></i>
+                                    </div>
+                                    <div class="comment-rating">★★★★★</div>
+
+                                    <p class="comment-review font-xs">
+                                        “Congratulations on the successful launch of Klinxie! A fresh approach to shoe care and customer convenience. Wishing the team continued growth and success.”
+                                    </p>
+
+                                    <div class="comment-identity">
+                                        <strong class="username">Business Associate</strong>
+                                        <p class="user-description">Business Partner</p>
+                                    </div>
+                                </div>
+
+                                <div class="comment-user-card animation-box anim-normal anim-delay-md" data-animation="fade-right">
+                                    <div class="comment-profil">
+                                        <img src="https://cdn-icons-png.flaticon.com/512/3177/3177440.png" alt="user-profil" class="user-profil">
+                                        <i class="double-quote-icon fa-solid fa-quote-left"></i>
+                                    </div>
+                                    <div class="comment-rating">★★★★★</div>
+
+                                    <p class="comment-review font-xs">
+                                        “Best wishes to Klinxie on its new journey! Excited to see this innovative platform grow and make professional shoe care more accessible.”
+                                    </p>
+
+                                    <div class="comment-identity">
+                                        <strong class="username">Well Wisher</strong>
+                                        <p class="user-description">Supporter</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+
+                    </div>
+                </div>
+            </section>
+
+       
+        </main>
+
+{% endblock %}

@@ -1,0 +1,420 @@
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">
+            <a href="{% url 'admin_home' %}">Dashboard</a>
+        </li>
+        <li class="breadcrumb-item active">Activity Log</li>
+    </ol>
+</nav>
+
+<div class="mb-9">
+
+    <!-- PAGE HEADER -->
+    <div class="row g-3 mb-4 justify-content-between align-items-end">
+        <div class="col-auto">
+            <h2 class="mb-1">Activity Log</h2>
+            <h5 class="text-body-tertiary fw-semibold mb-0">
+                Monitor and review recorded system activities
+            </h5>
+        </div>
+
+        <div class="col-auto">
+            <span class="badge badge-phoenix badge-phoenix-primary fs-9 p-2">
+                {{ page_obj.paginator.count }} Activities
+            </span>
+        </div>
+    </div>
+
+    <!-- SEARCH AND FILTERS -->
+    <div id="activityLogTable">
+
+        <div class="py-3 border-bottom border-translucent">
+            <form method="get" id="activityFilterForm">
+                <div class="row g-3 align-items-center">
+
+                    <!-- SEARCH -->
+                    <div class="col-12 col-xl-4">
+                        <div class="search-box">
+                            <input
+                                class="form-control search-input"
+                                type="search"
+                                name="search"
+                                id="activitySearch"
+                                value="{{ search }}"
+                                placeholder="Search activities..."
+                                aria-label="Search activities"
+                                autocomplete="off"
+                            >
+                            <span class="fas fa-search search-box-icon"></span>
+                        </div>
+                    </div>
+
+                    <!-- ACTION FILTER -->
+                    <div class="col-6 col-xl-2">
+                        <select
+                            class="form-select"
+                            name="action"
+                            id="actionFilter"
+                            aria-label="Filter by action"
+                        >
+                            <option value="">All Actions</option>
+                            {% for value, label in action_choices %}
+                                <option
+                                    value="{{ value }}"
+                                    {% if selected_action == value %}selected{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- SOURCE FILTER -->
+                    <div class="col-6 col-xl-2">
+                        <select
+                            class="form-select"
+                            name="source"
+                            id="sourceFilter"
+                            aria-label="Filter by source"
+                        >
+                            <option value="">All Sections</option>
+                            {% for item in sources %}
+                                <option
+                                    value="{{ item }}"
+                                    {% if selected_source == item %}selected{% endif %}
+                                >
+                                    {% if item == 'SC' %}
+                                        Service Centre
+                                    {% elif item == 'CP' %}
+                                        Collection Point
+                                    {% else %}
+                                        {{ item }}
+                                    {% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- START DATE -->
+                    <div class="col-6 col-xl-1">
+                        <input
+                            type="date"
+                            class="form-control"
+                            name="start_date"
+                            id="startDateFilter"
+                            value="{{ start_date }}"
+                            aria-label="Start date"
+                            title="Start date"
+                        >
+                    </div>
+
+                    <!-- END DATE -->
+                    <div class="col-6 col-xl-1">
+                        <input
+                            type="date"
+                            class="form-control"
+                            name="end_date"
+                            id="endDateFilter"
+                            value="{{ end_date }}"
+                            aria-label="End date"
+                            title="End date"
+                        >
+                    </div>
+
+                    <!-- RESET -->
+                    <div class="col-12 col-xl-2">
+                        <a
+                            href="{% url 'admin_activity_log' %}"
+                            class="btn btn-phoenix-secondary w-100"
+                        >
+                            <span class="fas fa-rotate-left me-1"></span>
+                            Reset
+                        </a>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+
+        <!-- ACTIVITY TABLE -->
+        <div class="mx-n4 px-4 mx-lg-n6 px-lg-6
+                    bg-body-emphasis border-top border-bottom border-translucent">
+
+            <div class="table-responsive scrollbar">
+                <table class="table fs-9 mb-0">
+
+                    <thead>
+                        <tr>
+                            <th class="align-middle ps-0"
+                                style="min-width:160px;">
+                                DATE &amp; TIME
+                            </th>
+
+                            <th class="align-middle ps-4"
+                                style="min-width:150px;">
+                                USER
+                            </th>
+
+                            <th class="align-middle ps-4"
+                                style="min-width:110px;">
+                                ACTION
+                            </th>
+
+                            <th class="align-middle ps-4"
+                                style="min-width:140px;">
+                                MODULE
+                            </th>
+
+                            <th class="align-middle ps-4"
+                                style="min-width:140px;">
+                                SOURCE
+                            </th>
+
+                            <th class="align-middle ps-4"
+                                style="min-width:250px;">
+                                DESCRIPTION
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for log in page_obj %}
+                        <tr>
+
+                            <!-- DATE AND TIME -->
+                            <td class="align-middle ps-0">
+                                <div class="fw-semibold text-body">
+                                    {{ log.created_at|date:"d M Y" }}
+                                </div>
+                                <div class="text-body-tertiary">
+                                    {{ log.created_at|date:"h:i A" }}
+                                </div>
+                            </td>
+
+                            <!-- USER -->
+                            <td class="align-middle ps-4">
+                                <h6 class="mb-0 fw-semibold text-body">
+                                    {{ log.actor_name|default:"System" }}
+                                </h6>
+                            </td>
+
+                            <!-- ACTION -->
+                            <td class="align-middle ps-4">
+                                {% if log.action == 'CREATE' %}
+                                    <span class="badge badge-phoenix badge-phoenix-success">
+                                        {{ log.get_action_display }}
+                                    </span>
+                                {% elif log.action == 'UPDATE' %}
+                                    <span class="badge badge-phoenix badge-phoenix-primary">
+                                        {{ log.get_action_display }}
+                                    </span>
+                                {% elif log.action == 'DELETE' %}
+                                    <span class="badge badge-phoenix badge-phoenix-danger">
+                                        {{ log.get_action_display }}
+                                    </span>
+                                {% elif log.action == 'LOGIN' %}
+                                    <span class="badge badge-phoenix badge-phoenix-info">
+                                        {{ log.get_action_display }}
+                                    </span>
+                                {% elif log.action == 'LOGOUT' %}
+                                    <span class="badge badge-phoenix badge-phoenix-warning">
+                                        {{ log.get_action_display }}
+                                    </span>
+                                {% elif log.action == 'PAYMENT' %}
+                                    <span class="badge badge-phoenix badge-phoenix-warning">
+                                        {{ log.get_action_display }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-phoenix badge-phoenix-secondary">
+                                        {{ log.get_action_display|default:log.action }}
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- MODULE -->
+                            <td class="align-middle ps-4">
+                                <span class="badge badge-phoenix badge-phoenix-secondary">
+                                    {{ log.module|default:"Unknown" }}
+                                </span>
+                            </td>
+
+                            <!-- SOURCE -->
+                            <td class="align-middle ps-4">
+                                {% if log.source == 'Admin' %}
+                                    <span class="badge badge-phoenix badge-phoenix-primary">
+                                        Admin
+                                    </span>
+                                {% elif log.source == 'Store' %}
+                                    <span class="badge badge-phoenix badge-phoenix-success">
+                                        Store
+                                    </span>
+                                {% elif log.source == 'SC' %}
+                                    <span class="badge badge-phoenix badge-phoenix-warning">
+                                        Service Centre
+                                    </span>
+                                {% elif log.source == 'CP' %}
+                                    <span class="badge badge-phoenix badge-phoenix-info">
+                                        Collection Point
+                                    </span>
+                                {% else %}
+                                    <span class="text-body-tertiary">
+                                        Unknown
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- DESCRIPTION -->
+                            <td class="align-middle ps-4 text-body-tertiary">
+                                {{ log.comment }}
+                            </td>
+
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5">
+                                <span class="fas fa-clock fs-4
+                                             text-body-tertiary mb-3"></span>
+                                <h6 class="text-body-secondary mb-1">
+                                    No activities found
+                                </h6>
+                                <p class="text-body-tertiary mb-0">
+                                    Try changing the search or filters.
+                                </p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+            <!-- PAGINATION -->
+            <div class="row align-items-center justify-content-between py-3 fs-9">
+
+                <div class="col-auto">
+                    <span class="text-body-tertiary">
+                        {% if page_obj.paginator.count %}
+                            Showing {{ page_obj.start_index }}
+                            to {{ page_obj.end_index }}
+                            of {{ page_obj.paginator.count }} activities
+                        {% else %}
+                            No activities to display
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="col-auto">
+                    <div class="d-flex align-items-center gap-2">
+
+                        {% if page_obj.has_previous %}
+                            <a
+                                class="btn btn-sm btn-phoenix-secondary"
+                                href="?search={{ search|urlencode }}&amp;action={{ selected_action|urlencode }}&amp;source={{ selected_source|urlencode }}&amp;start_date={{ start_date|urlencode }}&amp;end_date={{ end_date|urlencode }}&amp;page={{ page_obj.previous_page_number }}"
+                            >
+                                <span class="fas fa-chevron-left me-1"></span>
+                                Previous
+                            </a>
+                        {% else %}
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-phoenix-secondary"
+                                disabled
+                            >
+                                <span class="fas fa-chevron-left me-1"></span>
+                                Previous
+                            </button>
+                        {% endif %}
+
+                        {% if page_obj.has_next %}
+                            <a
+                                class="btn btn-sm btn-phoenix-secondary"
+                                href="?search={{ search|urlencode }}&amp;action={{ selected_action|urlencode }}&amp;source={{ selected_source|urlencode }}&amp;start_date={{ start_date|urlencode }}&amp;end_date={{ end_date|urlencode }}&amp;page={{ page_obj.next_page_number }}"
+                            >
+                                Next
+                                <span class="fas fa-chevron-right ms-1"></span>
+                            </a>
+                        {% else %}
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-phoenix-secondary"
+                                disabled
+                            >
+                                Next
+                                <span class="fas fa-chevron-right ms-1"></span>
+                            </button>
+                        {% endif %}
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AUTOMATIC SEARCH AND FILTERING -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("activityFilterForm");
+    const searchInput = document.getElementById("activitySearch");
+
+    if (!form || !searchInput) {
+        return;
+    }
+
+    const filterElements = [
+        document.getElementById("actionFilter"),
+        document.getElementById("sourceFilter"),
+        document.getElementById("startDateFilter"),
+        document.getElementById("endDateFilter")
+    ];
+
+    let searchTimer = null;
+    let previousSearch = searchInput.value;
+
+    searchInput.addEventListener("input", function () {
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(function () {
+            const currentSearch = searchInput.value;
+
+            if (currentSearch !== previousSearch) {
+                previousSearch = currentSearch;
+                form.requestSubmit();
+            }
+        }, 400);
+    });
+
+    filterElements.forEach(function (element) {
+        if (!element) {
+            return;
+        }
+
+        element.addEventListener("change", function () {
+            clearTimeout(searchTimer);
+            form.requestSubmit();
+        });
+    });
+
+    form.addEventListener("submit", function () {
+        clearTimeout(searchTimer);
+    });
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const navLink = document.getElementById("navActivityLog");
+
+    if (navLink) {
+        navLink.classList.add("active");
+    }
+});
+</script>
+
+{% endblock %}
