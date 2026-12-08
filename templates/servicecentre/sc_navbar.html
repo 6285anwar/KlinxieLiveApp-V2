@@ -13,16 +13,19 @@
     <link href="{% static 'sc/css/vendor.min.css' %}" rel="stylesheet">
     <link href="{% static 'sc/css/app.min.css' %}" rel="stylesheet">
 
+
 <style>
     .menu-item.active {
         border-left: 4px solid #007bff;
     }
+
     .menu-item.active .menu-link,
     .menu-item.active .menu-icon i,
     .menu-item.active .menu-text {
         color: #007bff !important;
         font-weight: bold;
     }
+
     .app-sidebar {
         position: fixed;
         top: 60px !important;
@@ -30,25 +33,87 @@
         height: calc(100vh - 60px) !important;
         z-index: 1020;
     }
+
     .app-sidebar-content {
         height: 100%;
         overflow-y: auto !important;
     }
 
-    /* Spacer pushes bell+profile to the right */
+    /* Header menu alignment */
+    .app-header .menu {
+        display: flex;
+        align-items: center;
+    }
+
     .menu-spacer {
         flex: 1 1 auto;
     }
 
-    /* Profile dropdown tweaks */
-    .dropdown-menu .dropdown-user-info {
-        padding: 0.5rem 1rem 0.4rem;
-        line-height: 1.3;
+    /* Profile dropdown */
+    .app-header .menu-item.dropdown {
+        position: relative;
     }
-    .dropdown-menu .dropdown-item.text-danger:hover {
+
+    .app-header .menu-item.dropdown .dropdown-menu {
+        position: absolute !important;
+        top: 100% !important;
+        right: 0 !important;
+        left: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        margin: 8px 0 0 0 !important;
+
+        width: 220px;
+        min-width: 220px;
+        max-width: calc(100vw - 20px);
+
+        z-index: 9999;
+        overflow: hidden;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .app-header .dropdown-menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        padding: 12px 16px;
+        white-space: nowrap;
+    }
+
+    .app-header .dropdown-menu .dropdown-user-info {
+        padding: 12px 16px;
+        line-height: 1.3;
+        overflow-wrap: break-word;
+    }
+
+    .app-header .dropdown-menu .dropdown-item.text-danger:hover {
         background-color: #fff1f1;
     }
+
+    /* Mobile alignment */
+    @media (max-width: 500px) {
+        .app-header .menu-item.dropdown .dropdown-menu {
+            right: 5px !important;
+            width: 210px;
+            min-width: 210px;
+        }
+    }
+
+    /* Shift profile dropdown towards left */
+.app-header .menu-item.dropdown .dropdown-menu {
+    right: 10px !important;
+    left: auto !important;
+    transform: none !important;
+}
+
+/* Mobile */
+@media (max-width: 500px) {
+    .app-header .menu-item.dropdown .dropdown-menu {
+        right: 15px !important;
+    }
+}
 </style>
+
 </head>
 
 <body>
@@ -109,7 +174,7 @@
                         <div class="menu-text">{{ request.session.sc_name|default:"Service Centre" }}</div>
                     </a>
 
-                    <div class="dropdown-menu dropdown-menu-end me-lg-3">
+                    <div class="dropdown-menu dropdown-menu-end">
 
                         <!-- User info -->
                         <div class="dropdown-user-info">
@@ -125,8 +190,8 @@
 
                         <!-- Change Password → goes to profile page -->
                         <a class="dropdown-item d-flex align-items-center" href="{% url 'sc_profile' %}">
-                            <i class="fa fa-key fa-fw me-2 text-body text-opacity-50"></i>
-                            Change Password
+                            <i class="fa fa-user-circle fa-fw me-2 text-body text-opacity-50"></i>
+                            Profile
                         </a>
 
                         <div class="dropdown-divider"></div>
