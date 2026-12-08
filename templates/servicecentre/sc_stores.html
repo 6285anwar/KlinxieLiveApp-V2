@@ -6,7 +6,7 @@
 
 <div class="mb-3">
     <ul class="breadcrumb mb-1">
-        <li class="breadcrumb-item"><a href="#">MANAGEMENT</a></li>
+        <li class="breadcrumb-item">MANAGEMENT</li>
         <li class="breadcrumb-item active">STORES</li>
     </ul>
     <h1 class="page-header mb-0">Stores</h1>
@@ -51,8 +51,8 @@
                                 <div>
                                     {% comment %} <div class="text-primary fw-semibold">{{ store.store_name }}</div> {% endcomment %}
                                     <a href="{% url 'sc_store_detail' store.pk %}" class="text-primary fw-semibold text-decoration-none">
-    {{ store.store_name }}
-</a>
+                                        {{ store.store_name }}
+                                    </a>
                                     <div class="small text-muted">{{ store.store_code }}</div>
                                 </div>
                             </div>

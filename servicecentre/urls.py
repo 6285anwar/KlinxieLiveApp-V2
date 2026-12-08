@@ -18,6 +18,7 @@ urlpatterns = [
     # Sales
     path('orders/',            views.sc_all_orders,       name='sc_all_orders'),
     path('orders/<int:pk>/', views.sc_order_detail, name='sc_order_detail'),
+    path('delete-status-video/<int:pk>/',views.sc_delete_status_video,name='sc_delete_status_video'),
     path('scanner/<int:scanner_id>/download/',   views.sc_download_scanner_qr,   name='sc_download_scanner_qr'),
     path('orders/store/',      views.sc_store_orders,     name='sc_store_orders'),
     path('orders/cp/',         views.sc_cp_orders,        name='sc_cp_orders'),

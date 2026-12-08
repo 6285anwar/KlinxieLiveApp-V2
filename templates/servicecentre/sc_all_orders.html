@@ -1,4 +1,4 @@
-```html
+
 {% extends 'servicecentre/sc_navbar.html' %}
 {% load static %}
 
@@ -7,27 +7,6 @@
 {% block content %}
 
 <style>
- 
-
-    .page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 22px;
-    }
-
-    .page-title {
-        font-size: 28px;
-        font-weight: 700;
-        color: #172033;
-        margin: 0;
-    }
-
-    .page-subtitle {
-        color: #718096;
-        font-size: 14px;
-        margin-top: 5px;
-    }
 
     .stats-grid {
         display: grid;
@@ -417,424 +396,359 @@
             grid-template-columns: 1fr;
         }
 
-        .page-title {
-            font-size: 23px;
-        }
+
     }
 </style>
+<div class="mb-3">
+    <ul class="breadcrumb mb-3">
+        <li class="breadcrumb-item">SALES</li>
+        <li class="breadcrumb-item active">All Orders</li>
+    </ul>
+    <h1 class="page-header mb-0">All Orders</h1>
+    <p class="text-muted fw-semibold mb-0">All orders assigned to this service centre</p>
+</div>
 
- 
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">All Orders</h1>
-            <div class="page-subtitle">All orders assigned to this service centre</div>
+<div class="row g-3 mb-4">
+
+    <!-- Total Orders -->
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold">Total Orders</div>
+                <h1 class="mb-0 text-primary">{{ total_orders|default:0 }}</h1>
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-primary bg-opacity-10 text-primary me-1">Orders</span>
+                    received
+                </div>
+                <i class="bi bi-bag-check display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+                <div class="mt-3 fs-11px text-muted">All orders</div>
+            </div>
         </div>
     </div>
 
-    <div class="stats-grid">
-
-        <div class="stat-card">
-            <div class="stat-label">Total Orders</div>
-            <div class="stat-value">{{ total_orders }}</div>
+    <!-- Pending Orders -->
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold">Pending Orders</div>
+                <h1 class="mb-0 text-warning">{{ pending_orders|default:0 }}</h1>
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-warning bg-opacity-10 text-warning me-1">Pending</span>
+                    orders
+                </div>
+                <i class="bi bi-clock-history display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+                <div class="mt-3 fs-11px text-muted">Awaiting processing</div>
+            </div>
         </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Pending Orders</div>
-            <div class="stat-value">{{ pending_orders }}</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Completed Orders</div>
-            <div class="stat-value">{{ completed_orders }}</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Cancelled Orders</div>
-            <div class="stat-value">{{ cancelled_orders }}</div>
-        </div>
-
     </div>
 
-    <div class="orders-card">
-
-        <div class="status-tabs">
-
-            <a href="?status=all"
-               class="status-tab {% if active_status == 'all' %}active{% endif %}">
-                All
-                <span class="tab-count">{{ total_orders }}</span>
-            </a>
-
-            <a href="?status=Pending"
-               class="status-tab {% if active_status == 'Pending' %}active{% endif %}">
-                Pending
-                <span class="tab-count">{{ pending_orders }}</span>
-            </a>
-
-            <a href="?status=Processing"
-               class="status-tab {% if active_status == 'Processing' %}active{% endif %}">
-                Processing
-            </a>
-
-            <a href="?status=Shipped"
-               class="status-tab {% if active_status == 'Shipped' %}active{% endif %}">
-                Shipped
-            </a>
-
-            <a href="?status=Delivered"
-               class="status-tab {% if active_status == 'Delivered' %}active{% endif %}">
-                Delivered
-                <span class="tab-count">{{ completed_orders }}</span>
-            </a>
-
-            <a href="?status=Cancelled"
-               class="status-tab {% if active_status == 'Cancelled' %}active{% endif %}">
-                Cancelled
-                <span class="tab-count">{{ cancelled_orders }}</span>
-            </a>
-
+    <!-- Completed Orders -->
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold">Completed Orders</div>
+                <h1 class="mb-0 text-success">{{ completed_orders|default:0 }}</h1>
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-success bg-opacity-10 text-success me-1">Completed</span>
+                    orders
+                </div>
+                <i class="bi bi-check2-circle display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+                <div class="mt-3 fs-11px text-muted">Successfully completed</div>
+            </div>
         </div>
+    </div>
 
-        <form method="GET" class="filters">
+    <!-- Cancelled Orders -->
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold">Cancelled Orders</div>
+                <h1 class="mb-0 text-danger">{{ cancelled_orders|default:0 }}</h1>
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-danger bg-opacity-10 text-danger me-1">Cancelled</span>
+                    orders
+                </div>
+                <i class="bi bi-x-circle display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+                <div class="mt-3 fs-11px text-muted">Cancelled orders</div>
+            </div>
+        </div>
+    </div>
 
-            <input type="hidden" name="status" value="{{ active_status }}">
+</div>
 
-            <div class="filter-group">
-                <label>Search</label>
-                <div class="input-wrap">
-                    <i class="fa fa-search"></i>
-                    <input
-                        type="text"
-                        name="q"
-                        class="form-control search-input"
-                        placeholder="Order ID, customer, phone, store..."
-                        value="{{ query|default:'' }}"
-                    >
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <!-- Search + Filters -->
+        <div class="d-flex flex-wrap gap-2 mb-4">
+
+            <!-- Search -->
+            <div class="flex-fill position-relative" style="min-width:220px;">
+                <div class="input-group">
+                    <input type="text" id="tableSearch"
+                        class="form-control ps-35px"
+                        placeholder="Search by order ID, customer or collection point...">
+
+                    <div class="input-group-text position-absolute top-0 bottom-0 bg-none border-0"
+                        style="z-index:1020;">
+                        <i class="fa fa-search opacity-5"></i>
+                    </div>
                 </div>
             </div>
 
-            <div class="filter-group">
-                <label>From Date</label>
-                <input
-                    type="date"
+            <form method="get" class="d-flex gap-2 flex-wrap">
+
+                <!-- Collection Point Filter -->
+                <select name="collection_point" class="form-select" style="width:190px;">
+                    <option value="">All Collection Points</option>
+
+                    {% for cp in collection_points %}
+                    <option value="{{ cp.id }}"
+                        {% if request.GET.collection_point == cp.id|stringformat:"s" %}selected{% endif %}>
+                        {{ cp.collection_point_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <!-- Status Filter -->
+                <select name="status" class="form-select" style="width:150px;">
+                    <option value="">All Status</option>
+                    <option value="Pending" {% if request.GET.status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="Processing" {% if request.GET.status == 'Processing' %}selected{% endif %}>Processing</option>
+                    <option value="Shipped" {% if request.GET.status == 'Shipped' %}selected{% endif %}>Shipped</option>
+                    <option value="Delivered" {% if request.GET.status == 'Delivered' %}selected{% endif %}>Delivered</option>
+                    <option value="Cancelled" {% if request.GET.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+
+                <!-- Date From -->
+                <input type="date"
                     name="date_from"
                     class="form-control"
-                    value="{{ date_from|default:'' }}"
-                >
-            </div>
+                    value="{{ request.GET.date_from }}"
+                    style="width:150px;">
 
-            <div class="filter-group">
-                <label>To Date</label>
-                <input
-                    type="date"
+                <!-- Date To -->
+                <input type="date"
                     name="date_to"
                     class="form-control"
-                    value="{{ date_to|default:'' }}"
-                >
-            </div>
+                    value="{{ request.GET.date_to }}"
+                    style="width:150px;">
 
-            <div class="filter-group">
-                <button type="submit" class="filter-btn">
+                <button type="submit" class="btn btn-primary px-3">
                     Filter
                 </button>
-            </div>
 
-        </form>
+                {% if request.GET.collection_point or request.GET.status or request.GET.date_from or request.GET.date_to %}
+                <a href="{% url 'sc_all_orders' %}"
+                class="btn btn-outline-secondary px-3">
+                    Clear
+                </a>
+                {% endif %}
 
-        <div class="table-wrapper">
+            </form>
+        </div>
 
-            {% if orders %}
-
-            <table class="orders-table">
+        <!-- Orders Table -->
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" id="mainTable">
 
                 <thead>
                     <tr>
-                        <th>ORDER</th>
-                        <th>CUSTOMER</th>
-                        <th>SOURCE</th>
-                        <th>PRODUCT</th>
-                        <th>SERVICE</th>
-                        <th>AMOUNT</th>
-                        <th>PAYMENT</th>
-                        <th>STATUS</th>
-                        <th>ACTION</th>
+                        <th class="border-top-0 pt-0 pb-2">Order</th>
+                        <th class="border-top-0 pt-0 pb-2">Customer</th>
+                        <th class="border-top-0 pt-0 pb-2">Source</th>
+                        <th class="border-top-0 pt-0 pb-2">Product</th>
+                        <th class="border-top-0 pt-0 pb-2">Service</th>
+                        <th class="border-top-0 pt-0 pb-2">Amount</th>
+                        <th class="border-top-0 pt-0 pb-2">Payment</th>
+                        <th class="border-top-0 pt-0 pb-2">Status</th>
+                        <th class="border-top-0 pt-0 pb-2 text-end">Action</th>
                     </tr>
                 </thead>
 
                 <tbody>
-
-                {% for order in orders %}
-
+                    {% for order in orders %}
                     <tr>
 
+                        <!-- Order -->
                         <td>
-                            <a
-                                href="{% url 'sc_order_detail' order.pk %}"
-                                class="order-id"
-                            >
-                                #{{ order.order_id }}
-                            </a>
-
-                            <div class="order-date">
-                                {{ order.created_at|date:"d M Y" }}
+                            <div class="d-flex align-items-center">
+                                <div class="w-35px h-35px d-flex align-items-center justify-content-center bg-light rounded me-2">
+                                    <i class="fa fa-box text-muted small"></i>
+                                </div>
+                                <div>
+                                    <a href="{% url 'sc_order_detail' order.pk %}"
+                                       class="fw-semibold text-primary text-decoration-none">
+                                        #{{ order.order_id }}
+                                    </a>
+                                    <div class="small text-muted">
+                                        {{ order.created_at|date:"d M Y" }}
+                                    </div>
+                                </div>
                             </div>
                         </td>
 
+                        <!-- Customer -->
                         <td>
-                            <div class="customer-name">
+                            <div class="small text-dark fw-semibold">
                                 {{ order.customer.customer_name|default:"—" }}
                             </div>
-
                             {% if order.customer.phone %}
-                            <div class="customer-phone">
-                                <i class="fa fa-phone"></i>
+                            <div class="small text-muted">
+                                <i class="fa fa-phone me-1"></i>
                                 {{ order.customer.phone }}
                             </div>
                             {% endif %}
                         </td>
 
+                        <!-- Source -->
                         <td>
-
                             {% if order.collection_point %}
-
-                                <div class="source-badge">
-                                    <i class="fa fa-briefcase"></i>
-                                    CP
-                                </div>
-
-                                <div class="source-name">
+                                <span class="badge bg-info bg-opacity-10 text-info mb-1">
+                                    <i class="fa fa-briefcase me-1"></i> CP
+                                </span>
+                                <div class="small text-muted">
                                     {{ order.collection_point.collection_point_name|default:"Collection Point" }}
                                 </div>
-
                                 {% if order.collection_point.place %}
-                                <div class="source-place">
+                                <div class="small text-muted">
                                     {{ order.collection_point.place }}
                                 </div>
                                 {% endif %}
-
                             {% elif order.store %}
-
-                                <div class="source-badge">
-                                    <i class="fa fa-store"></i>
-                                    Store
-                                </div>
-
-                                <div class="source-name">
+                                <span class="badge bg-primary bg-opacity-10 text-primary mb-1">
+                                    <i class="fa fa-store me-1"></i> Store
+                                </span>
+                                <div class="small text-muted">
                                     {{ order.store.store_name|default:"Store" }}
                                 </div>
-
                             {% else %}
-
-                                <div class="source-name">
-                                    —
-                                </div>
-
+                                —
                             {% endif %}
-
                         </td>
 
+                        <!-- Product -->
                         <td>
-
-                            {% if order.items.all %}
-
-                                {% with first_item=order.items.all|first %}
-
-                                    {% if first_item %}
-
-                                        <div class="product-name">
-                                            {{ first_item.product|default:"—" }}
-                                        </div>
-
-                                        {% if first_item.product_variant %}
-                                        <div class="product-detail">
-                                            {{ first_item.product_variant }}
-                                        </div>
-                                        {% elif first_item.item_name %}
-                                        <div class="product-detail">
-                                            {{ first_item.item_name }}
-                                        </div>
-                                        {% endif %}
-
-                                    {% else %}
-
-                                        <div class="product-name">—</div>
-
+                            {% with first_item=order.items.all|first %}
+                                {% if first_item %}
+                                    <div class="small fw-semibold text-dark">
+                                        {{ first_item.product|default:"—" }}
+                                    </div>
+                                    {% if first_item.product_variant %}
+                                    <div class="small text-muted">
+                                        {{ first_item.product_variant }}
+                                    </div>
+                                    {% elif first_item.item_name %}
+                                    <div class="small text-muted">
+                                        {{ first_item.item_name }}
+                                    </div>
                                     {% endif %}
-
-                                {% endwith %}
-
-                            {% else %}
-
-                                <div class="product-name">
+                                {% else %}
                                     —
-                                </div>
-
-                            {% endif %}
-
+                                {% endif %}
+                            {% endwith %}
                         </td>
 
+                        <!-- Service -->
                         <td>
-
                             {% if order.service %}
-                                <span class="service-badge">
+                                <span class="small text-muted">
                                     {{ order.service.service_name|default:"Service" }}
                                 </span>
                             {% elif order.items.all %}
-
                                 {% with first_item=order.items.all|first %}
-
                                     {% if first_item.service %}
-                                        <span class="service-badge">
+                                        <span class="small text-muted">
                                             {{ first_item.service.service_name }}
                                         </span>
                                     {% else %}
-                                        <span class="service-badge">
-                                            —
-                                        </span>
+                                        —
                                     {% endif %}
-
                                 {% endwith %}
-
                             {% else %}
-
-                                <span class="service-badge">
-                                    —
-                                </span>
-
+                                —
                             {% endif %}
-
                         </td>
 
-                        <td>
-                            <span class="amount">
-                                ₹{{ order.total_amount|floatformat:2 }}
-                            </span>
+                        <!-- Amount -->
+                        <td class="fw-semibold text-dark">
+                            ₹{{ order.total_amount|floatformat:2 }}
                         </td>
 
+                        <!-- Payment -->
                         <td>
-
                             {% with payment=order.payment_status|default:"Pending" %}
-
                                 {% if payment == "Paid" %}
-
-                                    <span class="payment-badge payment-paid">
-                                        Paid
-                                    </span>
-
+                                    <span class="badge bg-success bg-opacity-10 text-success px-2 py-1">Paid</span>
                                 {% elif payment == "Advance" %}
-
-                                    <span class="payment-badge payment-advance">
-                                        Advance
-                                    </span>
-
+                                    <span class="badge bg-info bg-opacity-10 text-info px-2 py-1">Advance</span>
                                 {% elif payment == "Refunded" %}
-
-                                    <span class="payment-badge payment-refunded">
-                                        Refunded
-                                    </span>
-
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">Refunded</span>
                                 {% else %}
-
-                                    <span class="payment-badge payment-pending">
-                                        {{ payment }}
-                                    </span>
-
+                                    <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">{{ payment }}</span>
                                 {% endif %}
-
                             {% endwith %}
-
                         </td>
 
+                        <!-- Status -->
                         <td>
-
                             {% with current_status=order.order_status|default:"Pending" %}
-
                                 {% if current_status == "Pending" %}
-
-                                    <span class="status-badge status-pending">
-                                        Pending
-                                    </span>
-
+                                    <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">Pending</span>
                                 {% elif current_status == "Verified" or current_status == "verified" %}
-
-                                    <span class="status-badge status-verified">
-                                        Verified
-                                    </span>
-
+                                    <span class="badge bg-info bg-opacity-10 text-info px-2 py-1">Verified</span>
                                 {% elif current_status == "Processing" or current_status == "processing" %}
-
-                                    <span class="status-badge status-processing">
-                                        Processing
-                                    </span>
-
+                                    <span class="badge bg-info bg-opacity-10 text-info px-2 py-1">Processing</span>
                                 {% elif current_status == "Shipped" or current_status == "shipped" %}
-
-                                    <span class="status-badge status-shipped">
-                                        Shipped
-                                    </span>
-
+                                    <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-1">Shipped</span>
                                 {% elif current_status == "Delivered" or current_status == "delivered" %}
-
-                                    <span class="status-badge status-delivered">
-                                        Delivered
-                                    </span>
-
+                                    <span class="badge bg-success bg-opacity-10 text-success px-2 py-1">Delivered</span>
                                 {% elif current_status == "Cancelled" or current_status == "cancelled" %}
-
-                                    <span class="status-badge status-cancelled">
-                                        Cancelled
-                                    </span>
-
+                                    <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1">Cancelled</span>
                                 {% else %}
-
-                                    <span class="status-badge status-pending">
-                                        {{ current_status }}
-                                    </span>
-
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">{{ current_status }}</span>
                                 {% endif %}
-
                             {% endwith %}
-
                         </td>
 
-                        <td>
-
-                            <a
-                                href="{% url 'sc_order_detail' order.pk %}"
-                                class="view-btn"
-                                title="View Order"
-                            >
-                                <i class="fa fa-eye"></i>
+                        <!-- Action -->
+                        <td class="text-end">
+                            <a href="{% url 'sc_order_detail' order.pk %}"
+                               class="btn btn-sm btn-outline-primary px-3">
+                                <i class="fa fa-eye me-1"></i> View
                             </a>
-
                         </td>
 
                     </tr>
-
-                {% endfor %}
-
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <div class="text-muted mb-2">
+                                <i class="fa fa-box-open fa-2x opacity-25"></i>
+                            </div>
+                            <p class="text-muted mb-0">No orders found.</p>
+                            <small class="text-muted">There are no orders matching the selected filters.</small>
+                        </td>
+                    </tr>
+                    {% endfor %}
                 </tbody>
 
             </table>
-
-            {% else %}
-
-                <div class="empty-state">
-                    <i class="fa fa-shopping-bag"></i>
-
-                    <h4>No orders found</h4>
-
-                    <p>
-                        There are no orders matching the selected filters.
-                    </p>
-                </div>
-
-            {% endif %}
-
         </div>
 
     </div>
+</div>
 
- 
+
+<script>
+    document.getElementById('tableSearch').addEventListener('keyup', function () {
+    const filter = this.value.toLowerCase();
+
+    document.querySelectorAll('#mainTable tbody tr').forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(filter) ? '' : 'none';
+    });
+});
+</script>
 
 {% endblock %}

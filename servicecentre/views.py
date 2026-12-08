@@ -16,6 +16,7 @@ from django.db import transaction
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 from urllib.parse import quote
+from django.core.files.storage import default_storage
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -972,6 +973,128 @@ def sc_status_video_upload(request, token):
             'Video upload failed. Please try again.',
             500
         )
+
+
+
+@sc_login_required
+@require_POST
+def sc_delete_status_video(request, pk):
+
+    sc = get_sc(request)
+
+    video_record = get_object_or_404(
+        SCStatusVideo_db,
+        pk=pk
+    )
+
+    order = video_record.order
+
+    from django.db import transaction
+
+    video_name = (
+        video_record.video.name
+        if video_record.video else None
+    )
+
+    with transaction.atomic():
+
+        # Find matching status history
+        status_update = SCStatusUpdate_db.objects.filter(
+            order=order,
+            status=video_record.status,
+            note=video_record.note,
+            updated_by='Service Centre',
+            created_at__gte=video_record.uploaded_at
+        ).order_by('-created_at').first()
+
+        previous_status = None
+
+        if status_update:
+
+            # Get previous service stage
+            # previous_update = SCStatusUpdate_db.objects.filter(
+            #     order=order,
+            #     created_at__lt=status_update.created_at
+            # ).order_by('-created_at').first()
+            previous_update = SCStatusUpdate_db.objects.filter(
+                order=order,
+                created_at__lt=status_update.created_at
+            ).order_by('-created_at').first()
+            if previous_update:
+                previous_status = previous_update.status
+
+            # Delete only this video's status history
+            status_update.delete()
+
+        # If ready_for_delivery video is deleted,
+        # remove its final payment request log.
+        if video_record.status == 'ready_for_delivery':
+
+            order.status_logs.filter(
+                note__startswith='SC_FINAL_PAYMENT_REQUEST',
+                updated_by='Service Centre'
+            ).delete()
+
+        # Delete video database record
+        video_record.delete()
+
+        # Restore previous main order status
+        # ==========================================================
+        # RESTORE PREVIOUS MAIN ORDER STATUS
+        # ==========================================================
+
+        status_map = {
+            'pending': 'Pending',
+            'received': 'Pending',
+            'order_received': 'Pending',
+            'pickup_scheduled': 'Pending',
+            'item_collected': 'Processing',
+            'inspection': 'Processing',
+            'processing': 'Processing',
+            'work_in_progress': 'Processing',
+            'finishing_polishing': 'Processing',
+            'quality_check': 'Processing',
+            'ready_for_delivery': 'Processing',
+            'shipped': 'Shipped',
+            'cancelled': 'Cancelled',
+        }
+
+        restored_status = None
+
+        if previous_status:
+            restored_status = status_map.get(
+                previous_status.lower().strip()
+            )
+
+        if video_record.status == 'ready_for_delivery' and not restored_status:
+            restored_status = 'Processing'
+
+        if restored_status:
+            order.order_status = restored_status
+            order.save(update_fields=['order_status'])
+
+    # Delete physical video file
+    if video_name:
+        try:
+            default_storage.delete(video_name)
+        except PermissionError:
+            messages.warning(
+                request,
+                'Video record deleted, but physical file is in use.'
+            )
+
+    messages.success(
+        request,
+        'Video deleted. Previous order status restored successfully.'
+    )
+
+    return redirect(
+        'sc_order_detail',
+        pk=order.pk
+    )
+
+
+
 # ─── All Orders ───────────────────────────────────────────────────────────────
 @sc_login_required
 def sc_all_orders(request):
@@ -995,17 +1118,22 @@ def sc_all_orders(request):
         'date_to',
         ''
     ).strip()
-
+    collection_point_id = request.GET.get(
+        'collection_point',
+        ''
+    ).strip()
     query = request.GET.get(
         'q',
         ''
     ).strip()
+    
 
     # ----------------------------------------------------------
     # ALL ORDERS AVAILABLE FOR THIS SERVICE CENTRE
     # ----------------------------------------------------------
 
     base_orders = _sc_orders(sc)
+    collection_points = CollectionPoint_db.objects.filter(service_centre=sc)
 
     orders = (
         base_orders
@@ -1027,7 +1155,15 @@ def sc_all_orders(request):
             order_status=active_status
         )
 
-    # ----------------------------------------------------------
+    # COLLECTION POINT FILTER
+
+    if collection_point_id:
+        orders = orders.filter(
+            collection_point_id=collection_point_id
+        )
+    # -----------
+
+    # -----------------------------------------------
     # DATE FILTER
     # ----------------------------------------------------------
 
@@ -1134,6 +1270,9 @@ def sc_all_orders(request):
 
             'status_choices':
                 ServiceOrder_db.STATUS_CHOICES,
+
+            'collection_points': collection_points,
+            'selected_collection_point': collection_point_id,
         }
     )
 # ─── Store Orders ─────────────────────────────────────────────────────────────
@@ -1456,7 +1595,6 @@ def sc_order_detail(request, pk):
             )
         )
     )
-
     # ==============================================================
     # FINAL PAYMENT REQUEST
     # ==============================================================
@@ -1468,6 +1606,17 @@ def sc_order_detail(request, pk):
     ).exists()
 
     final_payment_requested = final_payment_request_exists
+    # ==============================================================
+    # FINAL PAYMENT REQUEST
+    # ==============================================================
+
+    # final_payment_request_note = 'SC_FINAL_PAYMENT_REQUEST'
+
+    # final_payment_request_exists = order.status_logs.filter(
+    #     note__startswith=final_payment_request_note
+    # ).exists()
+
+    # final_payment_requested = final_payment_request_exists
 
     # ==============================================================
     # POST ACTIONS
@@ -2038,11 +2187,11 @@ def sc_order_detail(request, pk):
     # FINAL PAYMENT REQUEST
     # ==============================================================
 
-    final_payment_request_exists = order.status_logs.filter(
-        note__startswith=final_payment_request_note
-    ).exists()
+    # final_payment_request_exists = order.status_logs.filter(
+    #     note__startswith=final_payment_request_note
+    # ).exists()
 
-    final_payment_requested = final_payment_request_exists
+    # final_payment_requested = final_payment_request_exists
 
     # ==============================================================
     # EXTRA CHARGE HISTORY

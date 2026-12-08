@@ -39,3 +39,36 @@ CSS / JS	collectstatic
 Models / Database	makemigrations + migrate + restart
 requirements.txt	venv-ൽ pip install -r requirements.txt + restart
 settings.py	Restart
+
+
+# 08-12-2026
+
+# templates
+templates/servicecentre/sc_all_orders.html
+templates/servicecentre/sc_collection_points.html
+templates/servicecentre/sc_cp_orders.html
+templates/servicecentre/sc_customer_report.html
+templates/servicecentre/sc_customers.html
+templates/servicecentre/sc_home.html
+templates/servicecentre/sc_order_detail.html
+templates/servicecentre/sc_order_report.html
+templates/servicecentre/sc_product_report.html
+templates/servicecentre/sc_profile.html
+templates/servicecentre/sc_review_detail.html
+templates/servicecentre/sc_reviews.html
+templates/servicecentre/sc_service_report.html
+templates/servicecentre/sc_store_orders.html
+templates/servicecentre/sc_stores.html
+templates/servicecentre/status_video_upload.html
+
+# views
+
+servicecentre/views.py
+    sc_delete_status_video()
+    sc_all_orders()
+    sc_status_video_upload()
+    sc_store_detail()
+
+servicecentre/urls.py
+    path('delete-status-video/<int:pk>/',views.sc_delete_status_video,name='sc_delete_status_video'),
+shoelaundry/settings.py
