@@ -6,8 +6,10 @@ collectionpoint/views.py
   . def cp_qr_new_order(request, cp_code):
 shoe_admin/views.py
   . def admin_order_detail(request, pk):
+    def admin_approve_order(request, pk):
 store/views.py
-  . def admin_approve_order(request, pk):
+  . def store_order_form(request):
+
 
 
 # admin
