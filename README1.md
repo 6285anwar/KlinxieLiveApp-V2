@@ -6,8 +6,9 @@ collectionpoint/views.py
   . def cp_qr_new_order(request, cp_code):
 shoe_admin/views.py
   . def admin_order_detail(request, pk):
-store/views.py
   . def admin_approve_order(request, pk):
+store/views.py
+  . def store_order_form(request):
 
 
 # admin
@@ -35,7 +36,9 @@ templates/admin/admin_support_messages.html
 
 # cp
 templates/cp/cp_qr_new_order.html
+templates/cp/cp_qr_landing.html
 
 # store
 templates/store/store_navbar.html
 templates/store/store_reviews.html
+templates/store/store_order_detail.html

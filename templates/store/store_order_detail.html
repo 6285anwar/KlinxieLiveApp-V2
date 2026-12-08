@@ -221,8 +221,65 @@
     .tl-note { font-size: 12px; color: #64748b; margin-top: 3px; border-left: 2px solid #e2e8f0; padding-left: 8px; }
     .tl-time { font-size: 11.5px; color: #94a3b8; margin-top: 3px; }
     .tl-empty { text-align: center; padding: 30px 20px; color: #94a3b8; font-size: 13px; border: 2px dashed #e2e8f0; border-radius: 10px; }
-</style>
 
+.status-video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 155px));
+    gap: 12px;
+}
+
+.status-video-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 7px;
+    background: #fff;
+    min-width: 0;
+}
+
+.status-video-wrapper {
+    width: 100%;
+    height: 100px;
+    background: #000;
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.status-video-wrapper video {
+    width: 100%;
+    height: 100px;
+    object-fit: contain;
+    display: block;
+}
+
+.status-video-info {
+    padding: 8px 2px 2px;
+}
+
+.status-video-info strong {
+    font-size: 12px;
+    color: #1f2937;
+}
+
+.status-video-info .badge {
+    font-size: 9px;
+}
+
+.status-video-info p {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.status-video-info .video-date {
+    font-size: 10px;
+}
+
+@media (max-width: 576px) {
+    .status-video-grid {
+        grid-template-columns: repeat(2, minmax(0, 155px));
+        gap: 10px;
+    }
+}
+</style>
 <!-- Header -->
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div>
@@ -535,6 +592,7 @@
 
 
 <!-- ── SERVICE CENTRE VIDEOS ── -->
+
 {% if status_videos %}
 <div class="detail-card mb-4">
 
@@ -550,65 +608,39 @@
 
     <div class="detail-card-body">
 
-        <div style="
-            display:grid;
-            grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));
-            gap:16px;
-        ">
+        <div class="status-video-grid">
 
             {% for item in status_videos %}
-            <div style="
-                border:1px solid #e5e7eb;
-                border-radius:10px;
-                padding:8px;
-                background:#fff;
-                min-width:0;
-            ">
+            <div class="status-video-card">
 
-                <!-- VIDEO -->
-                <div style="
-                    width:100%;
-                    height:145px;
-                    background:#000;
-                    border-radius:7px;
-                    overflow:hidden;
-                ">
-                    <video controls
-                           preload="metadata"
-                           style="
-                               width:100%;
-                               height:145px;
-                               object-fit:contain;
-                               display:block;
-                           ">
+                <div class="status-video-wrapper">
+                    <video controls preload="metadata">
                         <source src="{{ item.video.url }}">
                         Your browser does not support video playback.
                     </video>
                 </div>
 
-                <!-- VIDEO INFORMATION -->
-                <div style="padding:10px 3px 3px;">
+                <div class="status-video-info">
 
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
 
-                        <strong style="font-size:13px; color:#1f2937;">
+                        <strong>
                             {{ item.get_status_display|default:item.status }}
                         </strong>
 
-                        <span class="badge bg-success bg-opacity-10 text-success"
-                              style="font-size:10px;">
+                        <span class="badge bg-success bg-opacity-10 text-success">
                             Uploaded
                         </span>
 
                     </div>
 
                     {% if item.note %}
-                    <p class="text-muted mb-1 mt-2" style="font-size:12px;">
+                    <p class="text-muted mb-1 mt-2">
                         {{ item.note }}
                     </p>
                     {% endif %}
 
-                    <div class="text-muted mt-2" style="font-size:11px;">
+                    <div class="text-muted mt-2 video-date">
                         <i class="fa fa-clock me-1"></i>
                         {{ item.uploaded_at|date:"d M Y, h:i A" }}
                     </div>
@@ -621,6 +653,9 @@
     </div>
 </div>
 {% endif %}
+
+
+
 
 
 {% if extra_charges %}

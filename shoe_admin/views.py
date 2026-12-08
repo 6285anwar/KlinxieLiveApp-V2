@@ -3090,6 +3090,10 @@ def admin_order_detail(request, pk):
         order=order
     ).order_by('-uploaded_at')
 
+    extra_charges = ExtraCharge_db.objects.filter(
+        order=order
+    ).order_by('-created_at')
+
     return render(
         request,
         'admin/admin_order_detail.html',
@@ -3113,6 +3117,7 @@ def admin_order_detail(request, pk):
             'can_approve_order': can_approve_order,
             'show_payment_approval_section': show_payment_approval_section,
             'status_videos': status_videos,
+            'extra_charges': extra_charges,
         }
     )
 
