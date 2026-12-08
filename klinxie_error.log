@@ -772,3 +772,57 @@ Traceback (most recent call last):
     return response
            ^^^^^^^^
 NameError: name 'response' is not defined
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 1894, in store_order_form
+    f"from order #{order.order_id}."
+UnboundLocalError: local variable 'order' referenced before assignment
+"POST /store/order-form/ HTTP/1.1" 500 86501
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 1988, in store_order_form
+    f"Scanner {sc.tag_id} assigned to "
+AttributeError: 'Scanner_db' object has no attribute 'tag_id'
+"POST /store/order-form/ HTTP/1.1" 500 89309
+Internal Server Error: /web/orders/77/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\shoe_admin\views.py", line 3038, in admin_order_detail
+    print("Can Approve:", can_approve_order)
+UnboundLocalError: local variable 'can_approve_order' referenced before assignment
+"GET /web/orders/77/ HTTP/1.1" 500 72273
+Internal Server Error: /web/orders/77/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\shoe_admin\views.py", line 3038, in admin_order_detail
+    print("Can Approve:", can_approve_order)
+UnboundLocalError: local variable 'can_approve_order' referenced before assignment
+"GET /web/orders/77/ HTTP/1.1" 500 72273
+Internal Server Error: /web/orders/77/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\shoe_admin\views.py", line 3038, in admin_order_detail
+    print("Can Approve:", can_approve_order)
+UnboundLocalError: local variable 'can_approve_order' referenced before assignment
+"GET /web/orders/77/ HTTP/1.1" 500 72273

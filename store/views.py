@@ -1891,7 +1891,7 @@ def store_order_form(request):
             comment=(
                 f"Customer {customer.customer_name} "
                 f"({'created' if created else 'details updated'}) "
-                f"from order #{order.order_id}."
+                f"while creating a new order."
             )
         )
         if not created:
@@ -1985,7 +1985,7 @@ def store_order_form(request):
                     module="Scanner",
                     source="Store",
                     comment=(
-                        f"Scanner {sc.tag_id} assigned to "
+                        f"Scanner {sc.scanner_label} assigned to "
                         f"order #{order.order_id}."
                     )
                 )

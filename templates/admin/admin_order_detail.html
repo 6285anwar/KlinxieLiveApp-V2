@@ -4,7 +4,7 @@
 
 <nav class="mb-3" aria-label="breadcrumb">
   <ol class="breadcrumb mb-0">
-    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item">Main</li>
     <li class="breadcrumb-item"><a href="{% url 'admin_all_orders' %}">All Orders</a></li>
     <li class="breadcrumb-item active">{{ order.order_id }}</li>
   </ol>
@@ -820,7 +820,7 @@
               </div>
               {% endif %}
 
-              {% if is_offline_order and not service_access_granted and order.order_status != 'Cancelled' %}
+              {% if show_payment_approval_section and not service_access_granted and order.order_status != 'Cancelled' %}
               <div class="mt-4 pt-3 border-top border-translucent">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                   <h6 class="mb-0 fw-bold" style="font-size:13px;">

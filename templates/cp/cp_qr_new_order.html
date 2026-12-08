@@ -743,15 +743,15 @@
 
 <div class="page-wrap">
 
-{% if messages %}
-<div class="alerts">
-    {% for message in messages %}
-    <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">
-        {{ message }}
-    </div>
-    {% endfor %}
+<div class="alerts" id="order-alerts">
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
 </div>
-{% endif %}
 
 {% if tag_code %}
 <div class="tag-badge">
@@ -985,7 +985,8 @@
 
         {% for service in services %}
 
-        <div class="svc-wrap" >
+        <div class="svc-wrap"
+             data-cat="{{ service.category_id }}">
 
             <input
                 type="checkbox"
@@ -1795,7 +1796,7 @@ function showStatus(type, message) {
    MAIN ORDER PROCESS - ONLINE FULL PAYMENT ONLY
 ========================================================= */
 
-function processOrder() {
+async function processOrder() {
 
     // -----------------------------------------------------
     // 1. VALIDATE CUSTOMER DETAILS
@@ -1809,20 +1810,20 @@ function processOrder() {
     const phone = phoneField.value.trim();
 
     if (!phone || phone.length !== 10) {
-        alert('Please enter a valid 10-digit phone number.');
+        showOrderErrors(['Please enter a valid 10-digit phone number.']);
         phoneField.focus();
         return;
     }
 
     if (!customerName) {
-        alert('Please enter customer name.');
+        showOrderErrors(['Please enter customer name.']);
         nameField.focus();
         return;
     }
 
     // Validate optional email only when a value is entered.
     if (emailField.value.trim() && !emailField.checkValidity()) {
-        emailField.reportValidity();
+        showOrderErrors(['Please enter a valid email address.']);
         emailField.focus();
         return;
     }
@@ -1836,7 +1837,7 @@ function processOrder() {
     );
 
     if (!categoryField.value) {
-        alert('Please select item category.');
+        showOrderErrors(['Please select item category.']);
         categoryField.focus();
         return;
     }
@@ -1850,7 +1851,7 @@ function processOrder() {
     );
 
     if (!selectedServices.length) {
-        alert('Please select at least one service.');
+        showOrderErrors(['Please select at least one service.']);
         return;
     }
 
@@ -1858,7 +1859,7 @@ function processOrder() {
     calcTotal();
 
     if (grandTotal <= 0) {
-        alert('Order total must be greater than zero.');
+        showOrderErrors(['Order total must be greater than zero.']);
         return;
     }
 
@@ -1875,13 +1876,13 @@ function processOrder() {
         const addressField = document.getElementById('delivery-address');
 
         if (!cityField.value.trim()) {
-            alert('Please enter delivery city.');
+            showOrderErrors(['Please enter delivery city.']);
             cityField.focus();
             return;
         }
 
         if (!addressField.value.trim()) {
-            alert('Please enter delivery address.');
+            showOrderErrors(['Please enter delivery address.']);
             addressField.focus();
             return;
         }
@@ -1900,7 +1901,38 @@ function processOrder() {
         grandTotal.toFixed(2);
 
     // Razorpay Checkout opens only after all checks above pass.
+    // Validate using the existing order URL
+const form = document.getElementById('orderForm');
+const formData = new FormData(form);
+
+formData.set('validate_only', '1');
+formData.set('hid_payment_done', '0');
+
+try {
+    const response = await fetch(form.action || window.location.href, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.valid) {
+        showOrderErrors(
+            data.errors || ['Please check the order details.']
+        );
+        return;
+    }
+
+    // Validation success - now open Razorpay
     initiateOnlinePayment();
+
+    } catch (error) {
+        console.error(error);
+        showOrderErrors(['Unable to validate order. Please try again.']);
+    }
 }
 
 
@@ -2097,7 +2129,23 @@ document.addEventListener(
 
     }
 );
+function showOrderErrors(errors) {
+    const alertBox = document.getElementById('order-alerts');
 
+    alertBox.innerHTML = '';
+
+    errors.forEach(error => {
+        const div = document.createElement('div');
+        div.className = 'alert alert-danger';
+        div.textContent = error;
+        alertBox.appendChild(div);
+    });
+
+    alertBox.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+    });
+}
 </script>
 
 </body>

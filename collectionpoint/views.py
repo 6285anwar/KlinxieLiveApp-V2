@@ -224,6 +224,8 @@ def cp_qr_new_order(request, cp_code):
 
     if request.method == 'POST':
 
+        validate_only = request.POST.get('validate_only') == '1'
+
         customer_name = request.POST.get(
             'customer_name', ''
         ).strip()
@@ -411,7 +413,11 @@ def cp_qr_new_order(request, cp_code):
                 'Delivery address is required for home delivery.'
             )
 
-        if payment_method == 'online' and not payment_done:
+        if (
+            payment_method == 'online'
+            and not payment_done
+            and not validate_only
+        ):
             errors.append(
                 'Online payment is required before placing the order.'
             )
@@ -441,6 +447,67 @@ def cp_qr_new_order(request, cp_code):
                 'cp/cp_qr_new_order.html',
                 form_context
             )
+
+        # =========================================
+        # VALIDATION ONLY - BEFORE RAZORPAY
+        # =========================================
+        if validate_only:
+
+            validation_errors = []
+
+            # Validate linked store
+            validation_store = store
+
+            if not validation_store:
+                validation_store = (
+                    Store_db.objects.filter(
+                        service_centre=cp.service_centre,
+                        status='active'
+                    ).first()
+                    if cp.service_centre else None
+                )
+
+            if not validation_store:
+                validation_errors.append(
+                    'This collection point has no linked store '
+                    'or service centre. Please contact admin.'
+                )
+
+            # Validate selected services
+            try:
+                submitted_ids = {
+                    int(service_id)
+                    for service_id in service_ids
+                }
+            except (ValueError, TypeError):
+                submitted_ids = set()
+                validation_errors.append(
+                    'Invalid service selection.'
+                )
+
+            if submitted_ids:
+                valid_ids = set(
+                    Service_db.objects.filter(
+                        id__in=submitted_ids,
+                        status=True
+                    ).values_list('id', flat=True)
+                )
+
+                if valid_ids != submitted_ids:
+                    validation_errors.append(
+                        'Please select valid services.'
+                    )
+
+            if validation_errors:
+                return JsonResponse({
+                    'valid': False,
+                    'errors': validation_errors
+                }, status=400)
+
+            return JsonResponse({
+                'valid': True,
+                'message': 'Validation successful.'
+            })
 
         if payment_method == 'online':
 

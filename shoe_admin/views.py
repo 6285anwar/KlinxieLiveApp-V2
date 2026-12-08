@@ -2998,12 +2998,12 @@ def admin_order_detail(request, pk):
     is_fully_paid = (
         grand_total > 0
         and total_paid >= grand_total
-        and order.payment_status == 'Paid'
     )
 
     service_access_granted = (
         (
             order.payment_method == 'online'
+            and order.order_type != 'store'
             and is_fully_paid
         )
         or
@@ -3024,13 +3024,30 @@ def admin_order_detail(request, pk):
     # pending. Once Service Centre has started processing (Processing/Shipped),
     # the initial approval must never appear again. Final completion is handled
     # separately through the Service Centre final-payment request.
+
+
     can_approve_order = (
         order.order_status == 'Pending'
-        and is_offline_order
         and not final_payment_requested
         and total_paid > 0
-        and order.payment_status in ['Paid', 'Advance']
+        and (
+            (
+                is_offline_order
+                and order.payment_status in ['Paid', 'Advance']
+            )
+            or (
+                order.order_type == 'store'
+                and is_fully_paid
+            )
+        )
     )
+
+    show_payment_approval_section = (
+        is_offline_order
+        or order.order_type == 'store'
+    )
+
+
 
     can_finalize_order = (
         order.order_status not in ['Cancelled', 'Delivered']
@@ -3069,6 +3086,10 @@ def admin_order_detail(request, pk):
         order=order
     ).order_by('-called_at')
 
+    status_videos = SCStatusVideo_db.objects.filter(
+        order=order
+    ).order_by('-uploaded_at')
+
     return render(
         request,
         'admin/admin_order_detail.html',
@@ -3089,6 +3110,9 @@ def admin_order_detail(request, pk):
             'can_collect_payment': can_collect_payment,
             'can_approve_order': can_approve_order,
             'can_finalize_order': can_finalize_order,
+            'can_approve_order': can_approve_order,
+            'show_payment_approval_section': show_payment_approval_section,
+            'status_videos': status_videos,
         }
     )
 
@@ -3348,6 +3372,7 @@ def admin_record_payment(request, pk):
     return redirect('admin_order_detail', pk=pk)
 
 
+
 def admin_approve_order(request, pk):
     if request.method != 'POST':
         return redirect('admin_order_detail', pk=pk)
@@ -3364,16 +3389,26 @@ def admin_approve_order(request, pk):
         )
         return redirect('admin_order_detail', pk=pk)
 
-    if order.payment_method not in ['cash_on_hand', 'cash_on_delivery']:
+    is_offline_order = order.payment_method in [
+        'cash_on_hand',
+        'cash_on_delivery',
+    ]
+
+    is_online_order = order.payment_method in [
+        'upi',
+        'online',
+    ]
+
+    if not is_offline_order and not is_online_order:
         messages.error(
             request,
-            'Online-paid orders do not require Admin approval. They can proceed directly to the Service Centre.'
+            'This payment method is not eligible for Admin approval.'
         )
         return redirect('admin_order_detail', pk=pk)
 
-    # Initial approval is only for a newly received/pending offline order.
-    # Never allow this action again after the Service Centre has started or
-    # completed the work.
+    # Initial approval is only for a newly received/pending order.
+    # Never allow this action again after the Service Centre has started
+    # or completed the work.
     final_request_exists = order.status_logs.filter(
         note__startswith='SC_FINAL_PAYMENT_REQUEST'
     ).exists()
@@ -3403,6 +3438,8 @@ def admin_approve_order(request, pk):
         order.paid_amount or Decimal('0')
     )
 
+    grand_total = order.total_amount or Decimal('0')
+
     if total_paid <= 0:
         messages.error(
             request,
@@ -3410,7 +3447,26 @@ def admin_approve_order(request, pk):
         )
         return redirect('admin_order_detail', pk=pk)
 
-    if order.payment_status not in ['Paid', 'Advance']:
+    # Online orders require full payment before approval.
+    if is_online_order and total_paid < grand_total:
+        messages.error(
+            request,
+            'Full payment is required before approving this online order.'
+        )
+        return redirect('admin_order_detail', pk=pk)
+
+    # Verify payment status.
+    if is_online_order:
+        if total_paid >= grand_total and grand_total > 0:
+            order.payment_status = 'Paid'
+        else:
+            messages.error(
+                request,
+                'Full payment is required before approving this online order.'
+            )
+            return redirect('admin_order_detail', pk=pk)
+
+    elif order.payment_status not in ['Paid', 'Advance']:
         messages.error(
             request,
             'Payment must be recorded before approving the order.'
@@ -3435,6 +3491,7 @@ def admin_approve_order(request, pk):
         ),
         updated_by=admin_name,
     )
+
     log_activity(
         actor_name=admin_name,
         action="UPDATE",
@@ -3442,6 +3499,7 @@ def admin_approve_order(request, pk):
         source="Admin",
         comment=f"Order #{order.order_id} approved by Admin. Status changed to verified."
     )
+
     messages.success(
         request,
         f'Order #{order.order_id} approved successfully. '
@@ -3449,6 +3507,7 @@ def admin_approve_order(request, pk):
     )
 
     return redirect('admin_order_detail', pk=pk)
+
 
 def process_refund(request, pk):
     if request.method != 'POST':
