@@ -3,12 +3,12 @@
 
 # views 
 collectionpoint/views.py
-  . def cp_qr_new_order(request, cp_code):
+  . cp_qr_new_order()
 shoe_admin/views.py
-  . def admin_order_detail(request, pk):
-  . def admin_approve_order(request, pk):
+  . admin_order_detail()
+  . admin_approve_order()
 store/views.py
-  . def store_order_form(request):
+  .store_order_form()
 
 
 # admin
