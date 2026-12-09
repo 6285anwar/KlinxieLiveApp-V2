@@ -18,7 +18,12 @@ from django.contrib import messages as django_messages
 import time
 from datetime import timedelta
 from app.utils import log_activity
-
+from django.db import transaction, IntegrityError
+from django.utils.timezone import now
+import calendar
+import os
+from datetime import date
+from decimal import Decimal
 
 def home(request):
     import json
@@ -711,6 +716,12 @@ def add_store(request):
         location          = request.POST.get('location', '').strip()
         address           = request.POST.get('address', '').strip()
         pincode           = request.POST.get('pincode', '').strip() or None
+        commission_percentage = request.POST.get('commission_percentage', '0').strip() or '0'
+        account_name   = request.POST.get('account_name', '').strip()
+        bank_branch    = request.POST.get('bank_branch', '').strip()
+        account_number = request.POST.get('account_number', '').strip()
+        ifsc_code      = request.POST.get('ifsc_code', '').strip()
+        upi_id         = request.POST.get('upi_id', '').strip()
         service_centre_id = request.POST.get('service_centre', '').strip()
 
         if not all([owner_full_name, owner_email, owner_phone, store_name, location, service_centre_id]):
@@ -732,6 +743,12 @@ def add_store(request):
             owner_email=owner_email, store_name=store_name,
             location=location, address=address,
             pincode=pincode,
+            commission_percentage=commission_percentage,
+            account_name=account_name,
+            bank_branch=bank_branch,
+            account_number=account_number,
+            ifsc_code=ifsc_code,
+            upi_id=upi_id,
             status='active', is_active=True,
         )
         log_activity(
@@ -758,6 +775,12 @@ def update_store(request, store_id):
         location        = request.POST.get('location', '').strip()
         address         = request.POST.get('address', '').strip()
         pincode         = request.POST.get('pincode', '').strip() or None
+        commission_percentage = request.POST.get('commission_percentage', '0').strip() or '0'
+        account_name   = request.POST.get('account_name', '').strip()
+        bank_branch    = request.POST.get('bank_branch', '').strip()
+        account_number = request.POST.get('account_number', '').strip()
+        ifsc_code      = request.POST.get('ifsc_code', '').strip()
+        upi_id         = request.POST.get('upi_id', '').strip()
         status          = request.POST.get('status', 'active')
 
         if not all([owner_full_name, owner_email, owner_phone, store_name, location]):
@@ -775,6 +798,12 @@ def update_store(request, store_id):
         store.location        = location
         store.address         = address
         store.pincode         = pincode
+        store.commission_percentage = commission_percentage
+        store.account_name = account_name
+        store.bank_branch = bank_branch
+        store.account_number = account_number
+        store.ifsc_code = ifsc_code
+        store.upi_id = upi_id
         store.status          = status
         store.save()
         log_activity(
@@ -831,6 +860,12 @@ def admin_store_detail(request, store_id):
         store.location        = request.POST.get('location', store.location).strip()
         store.address         = request.POST.get('address', store.address or '').strip()
         store.pincode         = request.POST.get('pincode', '').strip() or None
+        store.commission_percentage = request.POST.get('commission_percentage', store.commission_percentage).strip() or '0'
+        store.account_name = request.POST.get('account_name', '').strip()
+        store.bank_branch = request.POST.get('bank_branch', '').strip()
+        store.account_number = request.POST.get('account_number', '').strip()
+        store.ifsc_code = request.POST.get('ifsc_code', '').strip()
+        store.upi_id = request.POST.get('upi_id', '').strip()
         store.status          = request.POST.get('status', store.status)
         store.save()
         log_activity(
@@ -1149,26 +1184,87 @@ def delete_collection_point(request, cp_id):
 # ─────────────────────────────────────────────
 # SCANNERS
 # ─────────────────────────────────────────────
+
 def _make_qr_image(barcode_value):
     import qrcode
     from io import BytesIO
+    from PIL import ImageDraw, ImageFont
     from django.core.files.base import ContentFile
 
     site_url = settings.SITE_URL.rstrip('/')
-    qr_url   = f"{site_url}/qr?barcode={barcode_value}"
+    qr_url = f"{site_url}/qr?barcode={barcode_value}"
 
     qr = qrcode.QRCode(
-        version=1,
-        error_correction=qrcode.constants.ERROR_CORRECT_L,
-        box_size=10,
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_H,
+        box_size=12,
         border=4,
     )
+
     qr.add_data(qr_url)
     qr.make(fit=True)
 
-    img = qr.make_image(fill_color="black", back_color="white")
+    img = qr.make_image(
+        fill_color="black",
+        back_color="white"
+    ).convert("RGB")
+
+    draw = ImageDraw.Draw(img)
+
+    width, height = img.size
+    center_x = width // 2
+    center_y = height // 2
+
+    text = str(barcode_value)
+
+    # Large bold font
+    font_size = max(22, int(width * 0.075))
+
+    try:
+        font = ImageFont.truetype("arialbd.ttf", font_size)
+    except OSError:
+        try:
+            font = ImageFont.truetype("DejaVuSans-Bold.ttf", font_size)
+        except OSError:
+            font = ImageFont.load_default()
+
+    bbox = draw.textbbox((0, 0), text, font=font)
+    text_width = bbox[2] - bbox[0]
+    text_height = bbox[3] - bbox[1]
+
+    # Large white centre background
+    padding_x = int(width * 0.045)
+    padding_y = int(height * 0.035)
+
+    box_width = text_width + (padding_x * 2)
+    box_height = text_height + (padding_y * 2)
+
+    left = center_x - box_width // 2
+    top = center_y - box_height // 2
+    right = center_x + box_width // 2
+    bottom = center_y + box_height // 2
+
+    draw.rectangle(
+        (left, top, right, bottom),
+        fill="white"
+    )
+
+    # Bold black tag name
+    text_x = center_x - text_width // 2 - bbox[0]
+    text_y = center_y - text_height // 2 - bbox[1]
+
+    draw.text(
+        (text_x, text_y),
+        text,
+        fill="black",
+        font=font,
+        stroke_width=1,
+        stroke_fill="black"
+    )
+
     buffer = BytesIO()
     img.save(buffer, format='PNG')
+
     return ContentFile(buffer.getvalue())
 
 def scanners_list(request):
@@ -4105,3 +4201,262 @@ def admin_search(request):
     })
 
     
+
+def admin_monthly_payouts(request, store_id):
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    store = get_object_or_404(Store_db, id=store_id)
+
+    today = timezone.localdate()
+    current_year = today.year
+    current_month = today.month
+
+    first_order = (
+        ServiceOrder_db.objects
+        .filter(store=store)
+        .order_by('created_at')
+        .first()
+    )
+
+    if first_order:
+        start_year = first_order.created_at.year
+        start_month = first_order.created_at.month
+    else:
+        start_year = current_year
+        start_month = current_month
+
+    monthly_payouts = []
+
+    year = current_year
+    month = current_month
+
+    while (year, month) >= (start_year, start_month):
+
+        month_orders = ServiceOrder_db.objects.filter(
+            store=store,
+            created_at__year=year,
+            created_at__month=month
+        )
+
+        totals = month_orders.aggregate(
+            total_orders=Count('id'),
+            total_order_amount=Sum('total_amount'),
+            total_commission=Sum('commission_amount')
+        )
+
+        last_day = calendar.monthrange(year, month)[1]
+
+        payout = MonthlyPayout_db.objects.filter(
+            store=store,
+            year=year,
+            month=month
+        ).first()
+
+        monthly_payouts.append({
+            'year': year,
+            'month': month,
+            'month_label': f'{year}-{month:02d}',
+            'start_date': date(year, month, 1),
+            'end_date': date(year, month, last_day),
+            'total_orders': totals['total_orders'] or 0,
+            'total_order_amount': totals['total_order_amount'] or Decimal('0.00'),
+            'total_commission': totals['total_commission'] or Decimal('0.00'),
+            'status': 'RELEASED' if payout else 'NOT RELEASED',
+        })
+
+        if month == 1:
+            month = 12
+            year -= 1
+        else:
+            month -= 1
+
+    return render(
+        request,
+        'admin/admin_monthly_payouts.html',
+        {
+            'store': store,
+            'monthly_payouts': monthly_payouts,
+        }
+    )
+
+
+def admin_payout_details(request, store_id, year, month):
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    store = get_object_or_404(Store_db, id=store_id)
+
+    if month < 1 or month > 12:
+        return redirect('store_monthly_payouts', store_id=store.id)
+
+    last_day = calendar.monthrange(year, month)[1]
+
+    orders = (
+        ServiceOrder_db.objects
+        .filter(
+            store=store,
+            created_at__year=year,
+            created_at__month=month,
+            commission_amount__gt=0
+        )
+        .select_related(
+            'store',
+            'customer',
+            'collection_point'
+        )
+        .order_by('-created_at')
+    )
+
+    totals = orders.aggregate(
+        total_orders=Count('id'),
+        total_order_amount=Sum('total_amount'),
+        total_commission=Sum('commission_amount')
+    )
+
+    payout = MonthlyPayout_db.objects.filter(
+        store=store,
+        year=year,
+        month=month
+    ).first()
+
+    context = {
+        'store': store,
+        'orders': orders,
+        'year': year,
+        'month': month,
+        'month_label': f'{year}-{month:02d}',
+        'start_date': date(year, month, 1),
+        'end_date': date(year, month, last_day),
+
+        'total_orders': totals['total_orders'] or 0,
+        'total_order_amount': totals['total_order_amount'] or Decimal('0.00'),
+        'total_commission': totals['total_commission'] or Decimal('0.00'),
+
+        'payout': payout,
+        'is_released': bool(payout),
+    }
+
+    return render(
+        request,
+        'admin/admin_payout_details.html',
+        context
+    )
+
+
+
+def release_monthly_payout(request, store_id, year, month):
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    store = get_object_or_404(Store_db, id=store_id)
+
+    if request.method != 'POST':
+        return redirect(
+            'store_payout_details',
+            store_id=store.id,
+            year=year,
+            month=month
+        )
+
+    if month < 1 or month > 12:
+        return redirect('store_monthly_payouts', store_id=store.id)
+
+    if MonthlyPayout_db.objects.filter(
+        store=store,
+        year=year,
+        month=month
+    ).exists():
+
+        messages.error(request, 'This store monthly payout has already been released.')
+
+        return redirect(
+            'store_payout_details',
+            store_id=store.id,
+            year=year,
+            month=month
+        )
+
+    payment_method = request.POST.get('payment_method', '').strip()
+    transaction_id = request.POST.get('transaction_id', '').strip()
+    description = request.POST.get('description', '').strip()
+
+    # Get uploaded attachment
+    attachment = request.FILES.get('attachment')
+
+    valid_methods = dict(MonthlyPayout_db.PAYMENT_METHOD_CHOICES)
+
+    if payment_method not in valid_methods:
+        messages.error(request, 'Please select a valid payment method.')
+
+        return redirect(
+            'store_payout_details',
+            store_id=store.id,
+            year=year,
+            month=month
+        )
+
+    # Validate attachment type
+    if attachment:
+        allowed_extensions = ['.pdf', '.jpg', '.jpeg', '.png']
+        file_extension = os.path.splitext(attachment.name)[1].lower()
+
+        if file_extension not in allowed_extensions:
+            messages.error(request, 'Only PDF, JPG, JPEG and PNG files are allowed.')
+
+            return redirect(
+                'store_payout_details',
+                store_id=store.id,
+                year=year,
+                month=month
+            )
+
+    total_commission = ServiceOrder_db.objects.filter(
+        store=store,
+        created_at__year=year,
+        created_at__month=month,
+        commission_amount__gt=0
+    ).aggregate(
+        total=Sum('commission_amount')
+    )['total'] or Decimal('0.00')
+
+    if total_commission <= 0:
+        messages.error(request, 'No commission amount available to release.')
+
+        return redirect(
+            'store_payout_details',
+            store_id=store.id,
+            year=year,
+            month=month
+        )
+
+    try:
+        with transaction.atomic():
+
+            MonthlyPayout_db.objects.create(
+                store=store,
+                year=year,
+                month=month,
+                amount=total_commission,
+                payment_method=payment_method,
+                transaction_id=transaction_id,
+                description=description,
+                attachment=attachment,
+                status='Released',
+                released_at=timezone.now()
+            )
+
+        messages.success(request, 'Store monthly payout released successfully.')
+
+    except IntegrityError:
+        messages.error(request, 'This store monthly payout has already been released.')
+
+    return redirect(
+        'store_payout_details',
+        store_id=store.id,
+        year=year,
+        month=month
+    )

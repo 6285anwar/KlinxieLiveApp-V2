@@ -34,16 +34,22 @@
           <h2 class="mb-0">Store Details</h2>
         </div>
         <div class="col-12 col-md-auto">
-          <div class="d-flex gap-2">
+        <div class="d-flex gap-2">
+            <a href="{% url 'store_monthly_payouts' store.id %}"
+              class="btn btn-phoenix-success btn-sm">
+                <span class="fas fa-wallet me-1"></span>Payouts
+            </a>
+
             <button type="button" class="btn btn-phoenix-primary btn-sm"
               data-bs-toggle="modal" data-bs-target="#editStoreModal">
               <span class="fa-solid fa-edit me-1"></span>Edit
             </button>
+
             <button type="button" class="btn btn-phoenix-danger btn-sm"
               onclick="confirmDeleteStore('{% url 'delete_store' store.id %}')">
               <span class="fa-solid fa-trash me-1"></span>Delete
             </button>
-          </div>
+        </div>
         </div>
       </div>
     </div>
@@ -121,7 +127,7 @@
                   <span class="fas fa-link me-1"></span>Copy Login URL
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-primary w-100"
-                  onclick="copyCredentials('{{ store.username }}', '{{ store.password }}')">
+                  onclick="copyCredentials('{{ store.username|escapejs }}', '{{ store.password|escapejs }}')">
                   <span class="uil uil-copy me-1"></span>Copy Login Credentials
                 </button>
               </div>
@@ -157,7 +163,54 @@
               </div>
             </div>
           </div>
+<!-- Bank Details -->
+<div class="card mb-3">
+  <div class="card-body">
+    <h5 class="mb-4 fw-bold text-body-highlight">
+      <span class="uil uil-university me-2"></span>Bank Details
+    </h5>
 
+    <div class="mb-3">
+      <div class="d-flex align-items-center mb-1">
+        <span class="uil uil-user me-2 text-primary"></span>
+        <span class="fs-9 text-body-tertiary">Account Name</span>
+      </div>
+      <p class="mb-0 fw-semibold">{{ store.account_name|default:"Not provided" }}</p>
+    </div>
+
+    <div class="mb-3">
+      <div class="d-flex align-items-center mb-1">
+        <span class="uil uil-building me-2 text-primary"></span>
+        <span class="fs-9 text-body-tertiary">Branch</span>
+      </div>
+      <p class="mb-0 fw-semibold">{{ store.bank_branch|default:"Not provided" }}</p>
+    </div>
+
+    <div class="mb-3">
+      <div class="d-flex align-items-center mb-1">
+        <span class="uil uil-credit-card me-2 text-primary"></span>
+        <span class="fs-9 text-body-tertiary">Account Number</span>
+      </div>
+      <p class="mb-0 fw-semibold">{{ store.account_number|default:"Not provided" }}</p>
+    </div>
+
+    <div class="mb-3">
+      <div class="d-flex align-items-center mb-1">
+        <span class="uil uil-file-check me-2 text-primary"></span>
+        <span class="fs-9 text-body-tertiary">IFSC Code</span>
+      </div>
+      <p class="mb-0 fw-semibold">{{ store.ifsc_code|default:"Not provided" }}</p>
+    </div>
+
+    <div class="mb-0">
+      <div class="d-flex align-items-center mb-1">
+        <span class="uil uil-mobile-android me-2 text-primary"></span>
+        <span class="fs-9 text-body-tertiary">UPI ID</span>
+      </div>
+      <p class="mb-0 fw-semibold">{{ store.upi_id|default:"Not provided" }}</p>
+    </div>
+  </div>
+</div>
         </div>
       </div>
     </div>
@@ -486,17 +539,67 @@
               <label class="fw-bold mb-2">Pincode</label>
               <input type="text" name="pincode" class="form-control" value="{{ store.pincode|default:'' }}" maxlength="10" placeholder="e.g. 673001">
             </div>
-            <div class="col-md-6">
-              <label class="fw-bold mb-2">Status</label>
-              <select name="status" class="form-select">
-                <option value="active" {% if store.status == 'active' %}selected{% endif %}>Active</option>
-                <option value="inactive" {% if store.status == 'inactive' %}selected{% endif %}>Inactive</option>
-              </select>
-            </div>
+           <div class="col-md-6">
+  <label class="fw-bold mb-2">Admin Commission (%)</label>
+  <input type="number" name="commission_percentage"
+         class="form-control"
+         value="{{ store.commission_percentage }}"
+         step="0.01" min="0"
+         placeholder="Enter commission percentage">
+</div>
+
+<div class="col-md-6">
+  <label class="fw-bold mb-2">Status</label>
+  <select name="status" class="form-select">
+    <option value="active" {% if store.status == 'active' %}selected{% endif %}>Active</option>
+    <option value="inactive" {% if store.status == 'inactive' %}selected{% endif %}>Inactive</option>
+  </select>
+</div>
             <div class="col-12">
               <label class="fw-bold mb-2">Address</label>
               <textarea name="address" class="form-control" rows="2">{{ store.address }}</textarea>
             </div>
+
+            <!-- Bank Details -->
+<div class="col-12 mt-3">
+  <h5 class="fw-bold mb-2">Bank Details</h5>
+  <hr class="mt-0 mb-2">
+</div>
+
+<div class="col-md-6">
+  <label class="fw-bold mb-2">Account Name</label>
+  <input type="text" name="account_name" class="form-control"
+         value="{{ store.account_name|default:'' }}"
+         placeholder="Enter account holder name">
+</div>
+
+<div class="col-md-6">
+  <label class="fw-bold mb-2">Branch</label>
+  <input type="text" name="bank_branch" class="form-control"
+         value="{{ store.bank_branch|default:'' }}"
+         placeholder="Enter bank branch">
+</div>
+
+<div class="col-md-6">
+  <label class="fw-bold mb-2">Account Number</label>
+  <input type="text" name="account_number" class="form-control"
+         value="{{ store.account_number|default:'' }}"
+         placeholder="Enter account number">
+</div>
+
+<div class="col-md-6">
+  <label class="fw-bold mb-2">IFSC Code</label>
+  <input type="text" name="ifsc_code" class="form-control"
+         value="{{ store.ifsc_code|default:'' }}"
+         placeholder="Enter IFSC code">
+</div>
+
+<div class="col-md-6">
+  <label class="fw-bold mb-2">UPI ID</label>
+  <input type="text" name="upi_id" class="form-control"
+         value="{{ store.upi_id|default:'' }}"
+         placeholder="Enter UPI ID">
+</div>
           </div>
         </div>
         <div class="modal-footer border-0 justify-content-end">

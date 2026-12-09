@@ -7,7 +7,6 @@ urlpatterns = [
     path('home', views.home, name='admin_home'),  
     path('activity-log/',views.admin_activity_log,name='admin_activity_log'),
 
-    
     path('managers/',views.managers_list,   name='managers_list'),
     path('managers/add/',views.add_manager,     name='add_manager'),
     path('managers/update/<int:manager_id>/', views.update_manager, name='update_manager'),
@@ -30,8 +29,6 @@ urlpatterns = [
     path('service-centres/<int:centre_id>/', views.admin_view_service_centre, name='admin_view_service_centre'),
     path('services/<int:service_id>/',   views.view_service,    name='view_service'),
    
-
-
     path('stores/', views.stores_list, name='stores_list'),
     path('stores/add/', views.add_store, name='add_store'),
     path('stores/update/<int:store_id>/', views.update_store, name='update_store'),
@@ -50,41 +47,19 @@ urlpatterns = [
     path('scanners/download-zip/',                views.download_scanner_qr_zip, name='download_scanner_qr_zip'),
     path('scanners/delete/<int:scanner_id>/',     views.delete_scanner,          name='delete_scanner'),
     path('scanners/reset/<int:scanner_id>/',      views.reset_scanner,           name='reset_scanner'),
-    path(
-    'scanners/<str:scanner_label>/new-order/',
-    views.admin_scanner_new_order,
-    name='admin_scanner_new_order'
-),
-   path('orders/', views.admin_all_orders, name='admin_all_orders'),
-path('orders/stores/', views.admin_store_orders, name='admin_store_orders'),
-path('orders/<int:pk>/', views.admin_order_detail, name='admin_order_detail'),
+    path('scanners/<str:scanner_label>/new-order/',views.admin_scanner_new_order,name='admin_scanner_new_order'),
+    path('orders/', views.admin_all_orders, name='admin_all_orders'),
+    path('orders/stores/', views.admin_store_orders, name='admin_store_orders'),
+    path('orders/<int:pk>/', views.admin_order_detail, name='admin_order_detail'),
+    path('orders/<int:pk>/call-customer/',views.admin_call_customer,name='admin_call_customer'),
 
-path(
-    'orders/<int:pk>/call-customer/',
-    views.admin_call_customer,
-    name='admin_call_customer'
-),
-
-path(
-    'orders/<int:pk>/record-payment/',
-    views.admin_record_payment,
-    name='admin_record_payment'
-),
-
-path(
-    'orders/<int:pk>/approve/',
-    views.admin_approve_order,
-    name='admin_approve_order'
-),
-
-path('cp-orders/', views.admin_cp_orders, name='admin_cp_orders'),
+    path('orders/<int:pk>/record-payment/',views.admin_record_payment,name='admin_record_payment'),
+    path('orders/<int:pk>/approve/',views.admin_approve_order,name='admin_approve_order'),
+    path('cp-orders/', views.admin_cp_orders, name='admin_cp_orders'),
     path('customers/', views.admin_customers, name='admin_customers'),
     path('customers/<int:customer_id>/', views.admin_customer_detail, name='admin_customer_detail'),
-
     path('invoices/', views.admin_invoices, name='admin_invoices'),
-
     path('settings/',         views.admin_settings, name='admin_settings'),
-    
     path('update-password/', views.update_password, name='update_password'),
     path('orders/<int:pk>/refund/',        views.process_refund,            name='process_refund'),
     path('orders/<int:pk>/update-status/', views.admin_update_order_status, name='admin_update_order_status'),
@@ -113,5 +88,8 @@ path('cp-orders/', views.admin_cp_orders, name='admin_cp_orders'),
     path('notifications/poll/', views.admin_notifications_poll, name='admin_notifications_poll'),
     path('notifications/stream/', views.admin_notifications_stream, name='admin_notifications_stream'),
     path('search/', views.admin_search, name='admin_search'),
-
+    # Store-wise Payouts
+    path('payouts/store/<int:store_id>/',views.admin_monthly_payouts,name='store_monthly_payouts'),
+    path('payouts/store/<int:store_id>/<int:year>/<int:month>/',views.admin_payout_details,name='store_payout_details'),
+    path('payouts/store/<int:store_id>/<int:year>/<int:month>/release/', views.release_monthly_payout,name='release_monthly_payout'),
 ] 

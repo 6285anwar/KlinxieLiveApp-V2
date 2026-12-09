@@ -8,6 +8,8 @@ urlpatterns = [
     path('order/new/', views.store_order_form, name='store_order_new'), 
     path('order-form/', views.store_order_form, name='store_order_form'),
     path('analytics/', views.store_analytics, name='store_analytics'),
+    path('payouts/', views.store_payouts, name='store_payouts'),
+    path('payouts/<int:year>/<int:month>/', views.store_payout_details, name='store_payout_details'),
 
      # ── Sales ──
     path('orders/all/',    views.all_orders,          name='all_orders'),

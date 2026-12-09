@@ -1,0 +1,295 @@
+
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<style>
+    .payout-page {
+        padding: 10px 5px 25px;
+    }
+
+    .payout-heading {
+        margin-bottom: 24px;
+    }
+
+    .payout-heading h3 {
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--phoenix-emphasis-color);
+        margin-bottom: 5px;
+    }
+
+    .payout-heading p {
+        font-size: 13px;
+        color: var(--phoenix-secondary-color);
+        margin: 0;
+    }
+
+    .payout-store-info {
+        background: var(--phoenix-card-bg);
+        border: 1px solid var(--phoenix-border-color);
+        border-radius: 10px;
+        padding: 15px 18px;
+        margin-bottom: 20px;
+    }
+
+    .payout-store-info .store-label {
+        font-size: 11px;
+        color: var(--phoenix-secondary-color);
+        margin-bottom: 4px;
+    }
+
+    .payout-store-info .store-name {
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--phoenix-emphasis-color);
+        margin: 0;
+    }
+
+    .payout-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .payout-card {
+        background: var(--phoenix-card-bg);
+        border: 1px solid var(--phoenix-border-color);
+        border-radius: 10px;
+        padding: 17px;
+        min-width: 0;
+        transition: all .2s ease;
+    }
+
+    .payout-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 18px rgba(0,0,0,.07);
+    }
+
+    .payout-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 7px;
+        margin-bottom: 19px;
+    }
+
+    .payout-month {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--phoenix-secondary-color);
+        letter-spacing: .3px;
+    }
+
+    .payout-status {
+        font-size: 9px;
+        font-weight: 800;
+        padding: 5px 8px;
+        border-radius: 4px;
+        white-space: nowrap;
+    }
+
+    .payout-pending {
+        background: #ffe5e5;
+        color: #d52b2b;
+    }
+
+    .payout-released {
+        background: #d8f5e5;
+        color: #16834a;
+    }
+
+    .payout-label {
+        font-size: 11px;
+        color: var(--phoenix-secondary-color);
+        margin-bottom: 5px;
+    }
+
+    .payout-amount {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--phoenix-emphasis-color);
+        margin-bottom: 17px;
+        line-height: 1.3;
+        word-break: break-word;
+    }
+
+    .payout-date {
+        border-top: 1px solid var(--phoenix-border-color);
+        padding-top: 12px;
+        margin-bottom: 13px;
+        text-align: center;
+        font-size: 11px;
+        color: var(--phoenix-secondary-color);
+    }
+
+    .payout-view-btn {
+        display: block;
+        width: 100%;
+        text-align: center;
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid var(--phoenix-border-color);
+        border-radius: 6px;
+        text-decoration: none;
+        color: var(--phoenix-emphasis-color);
+        transition: .2s;
+    }
+
+    .payout-view-btn:hover {
+        background: #479559;
+        border-color: #479559;
+        color: #fff;
+    }
+
+    .payout-empty {
+        text-align: center;
+        padding: 45px 20px;
+        background: var(--phoenix-card-bg);
+        border: 1px dashed var(--phoenix-border-color);
+        border-radius: 10px;
+        color: var(--phoenix-secondary-color);
+    }
+
+    @media(max-width: 1200px) {
+        .payout-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @media(max-width: 900px) {
+        .payout-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media(max-width: 576px) {
+        .payout-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="payout-page">
+
+    <!-- BREADCRUMB -->
+    <nav class="mb-3" aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item">
+                Main
+            </li>
+            <li class="breadcrumb-item">
+               <a href="{% url 'admin_store_detail' store.id %}">Store Details</a>
+            </li>
+            <li class="breadcrumb-item active">Payouts</li>
+        </ol>
+    </nav>
+
+    <!-- PAGE HEADER -->
+    <div class="payout-heading">
+        <h3>Manage Payouts</h3>
+        <p>Monthly commission and payout details for this store</p>
+    </div>
+
+    <!-- STORE INFORMATION -->
+    <div class="payout-store-info">
+        
+        <h5 class="store-name">{{ store.store_name }}</h5>
+        <small class="text-body-secondary">
+            Store Code: {{ store.store_code }}
+        </small>
+    </div>
+
+    <!-- MONTHLY PAYOUT CARDS -->
+    {% if monthly_payouts %}
+
+    <div class="payout-grid">
+
+        {% for payout in monthly_payouts %}
+
+            {% if payout.total_commission > 0 %}
+
+            <div class="payout-card">
+
+                <div class="payout-card-top">
+
+                    <span class="payout-month">
+                        MONTHLY ({{ payout.month_label }})
+                    </span>
+
+                    {% if payout.status == 'NOT RELEASED' %}
+                        <span class="payout-status payout-pending">
+                            NOT RELEASED
+                        </span>
+                    {% else %}
+                        <span class="payout-status payout-released">
+                            RELEASED
+                        </span>
+                    {% endif %}
+
+                </div>
+
+                <div class="payout-label">
+                    Total Commission
+                </div>
+
+                <div class="payout-amount">
+                    ₹ {{ payout.total_commission|floatformat:2 }}
+                </div>
+
+                <div class="payout-date">
+                    {{ payout.start_date|date:"d M Y" }}
+                    -
+                    {{ payout.end_date|date:"d M Y" }}
+                </div>
+
+                <a href="{% url 'store_payout_details' store.id payout.year payout.month %}"
+                   class="payout-view-btn">
+
+                    <i class="fas fa-eye me-1"></i>
+                    View Details
+
+                </a>
+
+            </div>
+
+            {% endif %}
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="payout-empty">
+
+        <i class="fas fa-wallet fs-3 mb-3 d-block"></i>
+
+        <h6>No Payout Records Found</h6>
+
+        <p class="fs-9 mb-0">
+            Monthly commission records for this store will appear here.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+<!-- PAYOUT SIDEBAR ACTIVE -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const payoutNav = document.getElementById("nav26");
+
+    if (payoutNav) {
+        payoutNav.classList.add("active");
+    }
+
+});
+</script>
+
+{% endblock %}

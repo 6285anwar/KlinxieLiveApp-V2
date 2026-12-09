@@ -1,0 +1,406 @@
+
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block title %}My Payouts{% endblock %}
+
+{% block content %}
+
+<style>
+    .payout-summary-card,
+    .monthly-payout-card {
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .payout-summary-card:hover,
+    .monthly-payout-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 18px rgba(0,0,0,.08) !important;
+    }
+
+    .summary-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+    }
+
+    .summary-value {
+        font-size: 24px;
+        font-weight: 800;
+        color: #1e293b;
+    }
+
+    .month-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .payout-label {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 700;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+        letter-spacing: .4px;
+    }
+
+    .payout-value {
+        font-size: 16px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .commission-value {
+        color: #16a34a;
+        font-weight: 800;
+        font-size: 21px;
+    }
+
+    .status-released {
+        background: #f0fdf4;
+        color: #16a34a;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .status-pending {
+        background: #fffbeb;
+        color: #d97706;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .payout-details-btn {
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .empty-payout {
+        padding: 55px 20px;
+        text-align: center;
+    }
+
+    .monthly-payout-card {
+        background: #fff;
+        border-radius: 8px;
+        height: 100%;
+    }
+
+    .monthly-payout-card .card-body {
+        padding: 20px;
+    }
+</style>
+
+
+<!-- PAGE HEADER -->
+<div class="d-flex align-items-center mb-4">
+
+    <div class="flex-grow-1">
+
+        <ul class="breadcrumb mb-1">
+
+            <li class="breadcrumb-item">
+                <a href="{% url 'store_home' %}">Store</a>
+            </li>
+
+            <li class="breadcrumb-item active fw-bold">
+                MY PAYOUTS
+            </li>
+
+        </ul>
+
+        <h1 class="page-header mb-0">
+            My Payouts
+        </h1>
+
+        <p class="text-muted fw-semibold mb-0">
+            Monthly commission details for your store orders and collection points
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- SUMMARY CARDS -->
+<div class="row g-3 mb-4">
+
+    <!-- MONTHS WITH COMMISSION -->
+    <div class="col-xl-6 col-md-6">
+
+        <div class="card border-0 shadow-sm h-100 payout-summary-card">
+
+            <div class="card-body">
+
+                <div class="d-flex align-items-center mb-2">
+
+                    <div class="flex-grow-1">
+
+                        <div class="summary-label">
+                            Months With Commission
+                        </div>
+
+                        <h3 class="summary-value mb-0">
+                            {{ monthly_payouts|length }}
+                        </h3>
+
+                    </div>
+
+                    <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-pill">
+                        <i class="fa fa-calendar-alt fa-lg"></i>
+                    </div>
+
+                </div>
+
+                <div class="text-muted small">
+                    Total monthly payout periods
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- TOTAL COMMISSION -->
+    <div class="col-xl-6 col-md-6">
+
+        <div class="card border-0 shadow-sm h-100 payout-summary-card">
+
+            <div class="card-body">
+
+                <div class="d-flex align-items-center mb-2">
+
+                    <div class="flex-grow-1">
+
+                        <div class="summary-label">
+                            Total Commission Amount
+                        </div>
+
+                        <h3 class="summary-value text-success mb-0">
+                            ₹{{ total_commission|floatformat:2 }}
+                        </h3>
+
+                    </div>
+
+                    <div class="bg-success bg-opacity-10 text-success p-3 rounded-pill">
+                        <i class="fa fa-wallet fa-lg"></i>
+                    </div>
+
+                </div>
+
+                <div class="text-muted small">
+                    Total commission earned from store orders
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- MONTHLY PAYOUTS -->
+<div class="card border-0 shadow-sm">
+
+    <div class="card-body p-4">
+
+        <!-- SECTION HEADER -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+
+            <div>
+
+                <h5 class="mb-1 fw-bold">
+                    Monthly Payouts
+                </h5>
+
+                <p class="text-muted small mb-0">
+                    View your monthly commission and payout status.
+                </p>
+
+            </div>
+
+            <div class="small text-muted">
+                {{ monthly_payouts|length }} Months
+            </div>
+
+        </div>
+
+
+        <!-- MONTHLY CARDS -->
+        <div class="row g-3">
+
+            {% for payout in monthly_payouts %}
+
+            <div class="col-xl-4 col-md-6">
+
+                <div class="card border-0 shadow-sm monthly-payout-card">
+
+                    <div class="card-body">
+
+                        <!-- CARD HEADER -->
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                            <div class="d-flex align-items-center gap-2">
+
+                                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center"
+                                     style="width:42px;height:42px;">
+
+                                    <i class="fa fa-calendar-alt"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <div class="month-title">
+                                        {{ payout.month_label }}
+                                    </div>
+
+                                    <div class="small text-muted">
+                                        Monthly Commission
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            {% if payout.status == 'RELEASED' %}
+
+                                <span class="status-released">
+                                    <i class="fa fa-check-circle me-1"></i>
+                                    Released
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-pending">
+                                    <i class="fa fa-clock me-1"></i>
+                                    Not Released
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+
+                        <hr class="my-3">
+
+
+                        <!-- COMMISSION -->
+                        <div class="mb-3">
+
+                            <div class="payout-label">
+                                Total Commission
+                            </div>
+
+                            <div class="commission-value">
+                                ₹{{ payout.total_commission|floatformat:2 }}
+                            </div>
+
+                        </div>
+
+
+                        <!-- ORDER DETAILS -->
+                        <div class="row g-3 mb-3">
+
+                            <div class="col-6">
+
+                                <div class="payout-label">
+                                    Total Orders
+                                </div>
+
+                                <div class="payout-value">
+                                    {{ payout.total_orders }}
+                                </div>
+
+                            </div>
+
+
+                            <div class="col-6">
+
+                                <div class="payout-label">
+                                    Order Amount
+                                </div>
+
+                                <div class="payout-value">
+                                    ₹{{ payout.total_order_amount|floatformat:2 }}
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- DATE RANGE -->
+                        <div class="small text-muted mb-3">
+
+                            <i class="fa fa-calendar me-1"></i>
+
+                            {{ payout.start_date|date:"d M Y" }}
+                            -
+                            {{ payout.end_date|date:"d M Y" }}
+
+                        </div>
+
+
+                        <!-- VIEW DETAILS -->
+                        <a href="{% url 'store_payout_details' payout.year payout.month %}"
+                           class="btn btn-outline-primary btn-sm w-100 payout-details-btn">
+
+                            View Details
+                            <i class="fa fa-arrow-right ms-1"></i>
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {% empty %}
+
+            <div class="col-12">
+
+                <div class="empty-payout">
+
+                    <div class="mb-3">
+                        <i class="fa fa-wallet fa-3x text-muted opacity-25"></i>
+                    </div>
+
+                    <h5 class="fw-bold">
+                        No Payout Records Found
+                    </h5>
+
+                    <p class="text-muted mb-0">
+                        Monthly commission details will appear here once your store has commission orders.
+                    </p>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

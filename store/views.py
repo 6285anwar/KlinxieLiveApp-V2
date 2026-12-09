@@ -17,6 +17,8 @@ from django.conf import settings
 from django.db.models import Avg, Count, Q
 from app.utils import log_activity
 from decimal import Decimal, ROUND_HALF_UP
+import calendar
+from datetime import date
 
 
 razorpay_client = razorpay.Client(
@@ -2749,40 +2751,128 @@ def store_service_report(request):
 
 
 
+
 @store_login_required
 def store_payouts(request):
 
     store_id = request.session.get('store_id')
     store = get_object_or_404(Store_db, id=store_id)
 
-    orders = (
-        ServiceOrder_db.objects
-        .filter(
-            store=store,
-            commission_amount__gt=0
-        )
-        .select_related(
-            'customer',
-            'collection_point'
-        )
-        .order_by('-created_at')
-    )
+    today = timezone.localdate()
+
+    first_order = ServiceOrder_db.objects.filter(
+        store=store,
+        commission_amount__gt=0
+    ).order_by('created_at').first()
+
+    monthly_payouts = []
+
+    if first_order:
+        start_year = first_order.created_at.year
+        start_month = first_order.created_at.month
+
+        year = today.year
+        month = today.month
+
+        while (year, month) >= (start_year, start_month):
+
+            month_orders = ServiceOrder_db.objects.filter(
+                store=store,
+                commission_amount__gt=0,
+                created_at__year=year,
+                created_at__month=month
+            )
+
+            totals = month_orders.aggregate(
+                total_orders=Count('id'),
+                total_order_amount=Sum('total_amount'),
+                total_commission=Sum('commission_amount')
+            )
+
+            total_commission = totals['total_commission'] or Decimal('0.00')
+
+            if total_commission > 0:
+
+                payout = MonthlyPayout_db.objects.filter(
+                    store=store,
+                    year=year,
+                    month=month
+                ).first()
+
+                last_day = calendar.monthrange(year, month)[1]
+
+                monthly_payouts.append({
+                    'year': year,
+                    'month': month,
+                    'month_label': date(year, month, 1).strftime('%B %Y'),
+                    'start_date': date(year, month, 1),
+                    'end_date': date(year, month, last_day),
+                    'total_orders': totals['total_orders'] or 0,
+                    'total_order_amount': totals['total_order_amount'] or Decimal('0.00'),
+                    'total_commission': total_commission,
+                    'status': 'RELEASED' if payout else 'NOT RELEASED',
+                })
+
+            if month == 1:
+                month = 12
+                year -= 1
+            else:
+                month -= 1
+
+    context = {
+        'store': store,
+        'monthly_payouts': monthly_payouts,
+    }
+
+    return render(request, 'store/store_payouts.html', context)
+
+
+@store_login_required
+def store_payout_details(request, year, month):
+
+    store_id = request.session.get('store_id')
+    store = get_object_or_404(Store_db, id=store_id)
+
+    if month < 1 or month > 12:
+        return redirect('store_payouts')
+
+    last_day = calendar.monthrange(year, month)[1]
+
+    orders = ServiceOrder_db.objects.filter(
+        store=store,
+        commission_amount__gt=0,
+        created_at__year=year,
+        created_at__month=month
+    ).select_related(
+        'customer',
+        'collection_point'
+    ).order_by('-created_at')
 
     totals = orders.aggregate(
         total_orders=Count('id'),
+        total_order_amount=Sum('total_amount'),
         total_commission=Sum('commission_amount')
     )
+
+    payout = MonthlyPayout_db.objects.filter(
+        store=store,
+        year=year,
+        month=month
+    ).first()
 
     context = {
         'store': store,
         'orders': orders,
+        'year': year,
+        'month': month,
+        'month_label': date(year, month, 1).strftime('%B %Y'),
+        'start_date': date(year, month, 1),
+        'end_date': date(year, month, last_day),
         'total_orders': totals['total_orders'] or 0,
+        'total_order_amount': totals['total_order_amount'] or Decimal('0.00'),
         'total_commission': totals['total_commission'] or Decimal('0.00'),
+        'payout': payout,
+        'is_released': bool(payout),
     }
 
-    return render(
-        request,
-        'store/store_payouts.html',
-        context
-    )
-    
+    return render(request, 'store/store_payout_details.html', context)

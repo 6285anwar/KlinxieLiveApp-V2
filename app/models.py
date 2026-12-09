@@ -110,11 +110,12 @@ class Store_db(models.Model):
     location = models.CharField(max_length=150)
     pincode = models.CharField(max_length=10, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
-    commission_percentage = models.DecimalField(
-        max_digits=5,
-        decimal_places=2,
-        default=0.00
-    )
+    commission_percentage = models.DecimalField(max_digits=5,decimal_places=2,default=0.00)
+    account_name = models.CharField(max_length=150, blank=True, null=True)
+    bank_branch = models.CharField(max_length=150, blank=True, null=True)
+    account_number = models.CharField(max_length=50, blank=True, null=True)
+    ifsc_code = models.CharField(max_length=20, blank=True, null=True)
+    upi_id = models.CharField(max_length=100, blank=True, null=True)
     status = models.CharField(max_length=10, choices=[('active', 'Active'), ('inactive', 'Inactive')], default='active')
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -132,18 +133,8 @@ class CollectionPoint_db(models.Model):
     collection_point_code = models.CharField(max_length=150, unique=True)
     username = models.CharField(max_length=150, unique=True)
     password = models.CharField(max_length=255)
-    store = models.ForeignKey(
-        'Store_db',
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name='collection_points'
-    )
-    service_centre = models.ForeignKey(
-        'ServiceCentre_db',
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name='collection_points'
-    )
+    store = models.ForeignKey('Store_db',on_delete=models.SET_NULL,null=True, blank=True,related_name='collection_points')
+    service_centre = models.ForeignKey('ServiceCentre_db',on_delete=models.SET_NULL,null=True, blank=True,related_name='collection_points')
     point_type = models.CharField(max_length=20, choices=COLLECTION_POINT_TYPE_CHOICES, default='store')
     operator_full_name = models.CharField(max_length=150)
     operator_phone = models.CharField(max_length=15)
@@ -170,7 +161,6 @@ class Customer_db(models.Model):
     address = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     
-
     def __str__(self):
         return f"{self.customer_name} ({self.phone})"
 
@@ -193,13 +183,7 @@ class Scanner_db(models.Model):
 
     # Points to the CURRENT active order.
     # SET_NULL when scanner.reset() is called — the order row is NEVER deleted.
-    current_order = models.ForeignKey(
-        'ServiceOrder_db',
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name='scanner_current'   # renamed to avoid clash with ServiceOrder_db.scanner field
-    )
-
+    current_order = models.ForeignKey('ServiceOrder_db',on_delete=models.SET_NULL,null=True, blank=True,related_name='scanner_current')   # renamed to avoid clash with ServiceOrder_db.scanner field
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -823,3 +807,32 @@ class ActivityLog_db(models.Model):
 
     def __str__(self):
         return f"{self.actor_name} - {self.action} - {self.module}"     
+
+
+class MonthlyPayout_db(models.Model):
+
+    PAYMENT_METHOD_CHOICES = [
+        ('bank_transfer', 'Bank Transfer'),
+        ('upi', 'UPI'),
+        ('cash', 'Cash'),
+        ('cheque', 'Cheque'),
+        ('other', 'Other'),
+    ]
+
+    store = models.ForeignKey(Store_db, on_delete=models.PROTECT, related_name='monthly_payouts', null=True, blank=True)
+    year = models.PositiveIntegerField()
+    month = models.PositiveSmallIntegerField()
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    payment_method = models.CharField(max_length=20, choices=PAYMENT_METHOD_CHOICES)
+    transaction_id = models.CharField(max_length=150, blank=True, null=True)
+    attachment = models.FileField(upload_to='payout_attachments/', blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+    status = models.CharField(max_length=20, default='Released', choices=[('Released', 'Released')])
+    released_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('store', 'year', 'month')
+
+    def __str__(self):
+        return f"{self.store.store_name if self.store else 'Legacy Global Payout'} - {self.year}-{self.month:02d} - {self.status}"

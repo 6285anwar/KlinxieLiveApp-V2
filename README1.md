@@ -1,3 +1,33 @@
+09/12/2026
+------------
+store/urls.py
+shoe_admin/urls.py
+
+store/views.py
+shoe_admin/views.py
+
+
+app/models.py
+store_db
+<!-- new added table -->
+MonthlyPayout_db
+
+templates/admin
+admin_navbar.html
+admin_store.html
+admin_store_details.html
+<!-- new added pages -->
+admin_monthly_payouts.html
+admin_paout_details.html
+
+templates/store
+store_navbar.html
+<!-- new added pages -->
+store_payouts.html
+store_payout_details.html
+
+
+
 08/12/2026
 ------------
 
@@ -42,3 +72,6 @@ templates/cp/cp_qr_landing.html
 templates/store/store_navbar.html
 templates/store/store_reviews.html
 templates/store/store_order_detail.html
+
+
+

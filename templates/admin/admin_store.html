@@ -106,7 +106,7 @@
             </td>
             <td class="align-middle white-space-nowrap py-3">
               <button type="button" class="btn btn-sm btn-outline-primary ms-2"
-                onclick="copyCredentials('{{ store.username }}', '{{ store.password }}')">
+                 onclick="copyCredentials('{{ store.username|escapejs }}', '{{ store.password|escapejs }}')">
                 copy <i class="fas fa-copy"></i>
               </button>
             </td>
@@ -163,17 +163,73 @@
                         <label class="fw-bold mb-2">Pincode</label>
                         <input type="text" name="pincode" class="form-control" value="{{ store.pincode|default:'' }}" maxlength="10" placeholder="e.g. 673001">
                       </div>
-                      <div class="col-md-6">
+
+                     <div class="col-md-6">
+                        <label class="fw-bold mb-2">Admin Commission (%)</label>
+                        <input type="number" name="commission_percentage"
+                              class="form-control"
+                              value="{{ store.commission_percentage }}"
+                              step="0.01" min="0"
+                              placeholder="Enter commission percentage">
+                    </div>
+
+                    <div class="col-md-6">
                         <label class="fw-bold mb-2">Status</label>
                         <select name="status" class="form-select">
-                          <option value="active" {% if store.status == 'active' %}selected{% endif %}>Active</option>
-                          <option value="inactive" {% if store.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                            <option value="active" {% if store.status == 'active' %}selected{% endif %}>Active</option>
+                            <option value="inactive" {% if store.status == 'inactive' %}selected{% endif %}>Inactive</option>
                         </select>
-                      </div>
+                    </div>
                       <div class="col-12">
                         <label class="fw-bold mb-2">Address</label>
                         <textarea name="address" class="form-control" rows="2">{{ store.address }}</textarea>
                       </div>
+                      
+                  <!-- Bank Details -->
+<div class="col-12 mt-4">
+    <h5 class="fw-bold mb-3">Bank Details</h5>
+    <hr class="mt-0 mb-3">
+</div>
+
+<div class="col-md-6">
+    <label class="fw-bold mb-2">Account Name</label>
+    <input type="text" name="account_name"
+           class="form-control"
+           value="{{ store.account_name|default:'' }}"
+           placeholder="Enter account holder name">
+</div>
+
+<div class="col-md-6">
+    <label class="fw-bold mb-2">Branch</label>
+    <input type="text" name="bank_branch"
+           class="form-control"
+           value="{{ store.bank_branch|default:'' }}"
+           placeholder="Enter bank branch">
+</div>
+
+<div class="col-md-6">
+    <label class="fw-bold mb-2">Account Number</label>
+    <input type="text" name="account_number"
+           class="form-control"
+           value="{{ store.account_number|default:'' }}"
+           placeholder="Enter account number">
+</div>
+
+<div class="col-md-6">
+    <label class="fw-bold mb-2">IFSC Code</label>
+    <input type="text" name="ifsc_code"
+           class="form-control"
+           value="{{ store.ifsc_code|default:'' }}"
+           placeholder="Enter IFSC code">
+</div>
+
+<div class="col-md-6">
+    <label class="fw-bold mb-2">UPI ID</label>
+    <input type="text" name="upi_id"
+           class="form-control"
+           value="{{ store.upi_id|default:'' }}"
+           placeholder="Enter UPI ID">
+</div>
                     </div>
                   </div>
                   <div class="modal-footer border-0 px-4 pb-4">
@@ -237,6 +293,11 @@
               <label class="form-label fw-bold">Location</label>
               <input class="form-control" type="text" name="location" placeholder="City / Area" required>
             </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Admin Commission (%)</label>
+                        <input class="form-control" type="number" name="commission_percentage" value="{{ store.commission_percentage }}"er="Enter commission percentage " required>
+                       
+                      </div>
             <div class="col-md-6">
               <label class="form-label fw-bold">Pincode</label>
               <input class="form-control" type="text" name="pincode" placeholder="e.g. 673001" maxlength="10">
@@ -245,6 +306,42 @@
               <label class="form-label fw-bold">Address</label>
               <textarea class="form-control" name="address" rows="2" placeholder="Full address"></textarea>
             </div>
+            <!-- Bank Details -->
+        <div class="col-12 mt-4">
+            <h5 class="fw-bold mb-3">Bank Details</h5>
+            <hr class="mt-0 mb-3">
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label fw-bold">Account Name</label>
+            <input class="form-control" type="text" name="account_name"
+                  placeholder="Enter account holder name">
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label fw-bold">Branch</label>
+            <input class="form-control" type="text" name="bank_branch"
+                  placeholder="Enter bank branch">
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label fw-bold">Account Number</label>
+            <input class="form-control" type="text" name="account_number"
+                  placeholder="Enter account number">
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label fw-bold">IFSC Code</label>
+            <input class="form-control" type="text" name="ifsc_code"
+                  placeholder="Enter IFSC code">
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label fw-bold">UPI ID</label>
+            <input class="form-control" type="text" name="upi_id"
+                  placeholder="Enter UPI ID">
+        </div>
+        
           </div>
         </div>
         <div class="modal-footer border-0 px-4 pb-4">
