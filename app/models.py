@@ -454,6 +454,7 @@ class ServiceOrder_db(models.Model):
         decimal_places=2,
         default=0.00
     )
+    cancellation_reason = models.TextField(blank=True,null=True)
 
     @property
     def grand_total(self):

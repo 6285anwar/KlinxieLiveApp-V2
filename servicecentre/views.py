@@ -1627,10 +1627,85 @@ def sc_order_detail(request, pk):
         action = request.POST.get('action', '').strip()
 
         # ==========================================================
+        # CANCEL ORDER
+        # ==========================================================
+
+        if action == 'cancel_order':
+
+            if order.order_status in (
+                'Delivered',
+                'Cancelled',
+                'Shipped'
+            ):
+                messages.error(
+                    request,
+                    'This order cannot be cancelled.'
+                )
+                return redirect('sc_order_detail', pk=pk)
+
+            cancellation_reason = request.POST.get(
+                'cancellation_reason',
+                ''
+            ).strip()
+
+            if not cancellation_reason:
+                messages.error(
+                    request,
+                    'Please enter a cancellation reason.'
+                )
+                return redirect('sc_order_detail', pk=pk)
+
+            from django.db import transaction
+
+            with transaction.atomic():
+
+                order.order_status = 'Cancelled'
+                order.cancellation_reason = cancellation_reason
+
+                order.save(
+                    update_fields=[
+                        'order_status',
+                        'cancellation_reason'
+                    ]
+                )
+
+                # ORDER STATUS HISTORY
+                OrderStatusLog_db.objects.create(
+                    order=order,
+                    order_status='Cancelled',
+                    payment_status=order.payment_status,
+                    note=f'SC_ORDER_CANCELLED: {cancellation_reason}',
+                    updated_by=request.session.get(
+                        'sc_name',
+                        'Service Centre'
+                    )
+                )
+
+            # ACTIVITY LOG
+            log_activity(
+                actor_name=request.session.get(
+                    'sc_name',
+                    'Service Centre'
+                ),
+                action="UPDATE",
+                module="Orders",
+                source="SC",
+                comment=(
+                    f"Order {order.order_id} cancelled. "
+                    f"Reason: {cancellation_reason}"
+                )
+            )
+
+            messages.success(
+                request,
+                'Order cancelled successfully.'
+            )
+
+        # ==========================================================
         # SERVICE CENTRE STATUS UPDATE
         # ==========================================================
 
-        if action == 'sc_status_update':
+        elif action == 'sc_status_update':
 
             if order.order_status == 'Cancelled':
                 messages.error(

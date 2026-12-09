@@ -72,3 +72,12 @@ servicecentre/views.py
 servicecentre/urls.py
     path('delete-status-video/<int:pk>/',views.sc_delete_status_video,name='sc_delete_status_video'),
 shoelaundry/settings.py
+
+# 09-12-2026
+app/models.py
+
+servicecentre/views.py
+sc_order_detail()
+
+templates/servicecentre/sc_home.html
+templates/servicecentre/sc_order_detail.html

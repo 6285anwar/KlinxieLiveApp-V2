@@ -14,15 +14,15 @@
 
     <!-- Weekly Earning Card -->
     <div class="col-xl-6 mb-3">
-        <div class="card h-100 overflow-hidden">
+        <div class="card overflow-hidden">
             <div class="card-img-overlay d-block d-lg-none bg-blue rounded"></div>
             <div class="card-img-overlay d-none d-md-block bg-blue rounded mb-n1 mx-n1"
-                 style="background-image: url({% static 'sc/images/wave-bg.png' %}); background-position: right bottom; background-repeat: no-repeat; background-size: 100%;"></div>
-            <div class="card-img-overlay d-none d-md-block bottom-0 top-auto">
+                 style="background-image: url({% static 'sc/images/wave-bg.png' %}); background-position: right 0 bottom -30px; background-repeat: no-repeat; background-size: 100%;"></div>
+            <div class="card-img-overlay d-none d-md-block bottom-0 top-auto me-5">
                 <div class="row">
                     <div class="col-md-8 col-xl-6"></div>
-                    <div class="col-md-4 col-xl-6 mb-n2">
-                        <img src="{% static 'sc/images/dashboard.svg' %}" alt="" class="d-block ms-n3 mb-5" style="max-height: 310px">
+                    <div class="col-md-4 col-xl-6 mb-n2 ">
+                        <img src="{% static 'sc/images/dashboard_Illustration.png' %}" alt="" class="d-block ms-n3 mb-5" style="max-height: 250px" >
                     </div>
                 </div>
             </div>
@@ -58,7 +58,7 @@
                             </div>
                         </div>
                         <hr class="bg-white bg-opacity-75 mt-3 mb-3">
-                        <div class="row text-white text-opacity-80 fs-13px">
+                        <div class="row text-white text-opacity-80 fs-13px" >
                             <div class="col-6">
                                 <i class="fa fa-store me-1"></i> {{ total_stores }} Stores
                             </div>
@@ -67,96 +67,195 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-4 d-none d-md-block" style="min-height: 380px;"></div>
+                    <div class="col-md-4 d-none d-md-block" style="min-height: 300px;"></div>
                 </div>
             </div>
         </div>
+        <!-- FOUR STAT CARDS - SINGLE ROW -->
+        <div class="row g-2 mt-0">
+
+            <!-- NEW ORDERS -->
+            <div class="col-6 col-xl-3">
+                <div class="card h-100 overflow-hidden border-0 bg-gradient-custom-orange"
+                    style="min-height:90px;">
+
+                    <div class="card-body p-2 d-flex flex-column justify-content-between">
+
+                        <h6 class="text-white text-opacity-80 mb-1"
+                            style="font-size:11px;">
+                            New Orders
+                        </h6>
+
+                        <h3 class="text-white mb-1 fs-20px">
+                            {{ new_orders_count }}
+                        </h3>
+
+                        <a href="{% url 'sc_all_orders' %}?status=Pending"
+                        class="text-white text-decoration-none"
+                        style="font-size:10px;">
+                            View report <i class="fa fa-chevron-right ms-1"></i>
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- COMPLETED ORDERS -->
+            <div class="col-6 col-xl-3">
+                <div class="card h-100 overflow-hidden border-0 bg-gradient-custom-teal"
+                    style="min-height:90px;">
+
+                    <div class="card-body p-2 d-flex flex-column justify-content-between">
+
+                        <h6 class="text-white text-opacity-80 mb-1"
+                            style="font-size:11px;">
+                            Completed Orders
+                        </h6>
+
+                        <h3 class="text-white mb-1 fs-20px">
+                            {{ completed_orders_count }}
+                        </h3>
+
+                        <a href="{% url 'sc_all_orders' %}?status=Delivered"
+                        class="text-white text-decoration-none"
+                        style="font-size:10px;">
+                            View report <i class="fa fa-chevron-right ms-1"></i>
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- STORE ORDERS -->
+            <div class="col-6 col-xl-3">
+                <div class="card h-100 overflow-hidden border-0 bg-gradient-custom-pink"
+                    style="min-height:90px;">
+
+                    <div class="card-body p-2 d-flex flex-column justify-content-between">
+
+                        <h6 class="text-white text-opacity-80 mb-1"
+                            style="font-size:11px;">
+                            Store Orders
+                        </h6>
+
+                        <h3 class="text-white mb-1 fs-20px">
+                            {{ new_store_orders }}
+                        </h3>
+
+                        <a href="{% url 'sc_store_orders' %}"
+                        class="text-white text-decoration-none"
+                        style="font-size:10px;">
+                            View report <i class="fa fa-chevron-right ms-1"></i>
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- CP ORDERS -->
+            <div class="col-6 col-xl-3">
+                <div class="card h-100 overflow-hidden border-0 bg-gradient-custom-indigo"
+                    style="min-height:90px;">
+
+                    <div class="card-body p-2 d-flex flex-column justify-content-between">
+
+                        <h6 class="text-white text-opacity-80 mb-1"
+                            style="font-size:11px;">
+                            CP Orders
+                        </h6>
+
+                        <h3 class="text-white mb-1 fs-20px">
+                            {{ new_cp_orders }}
+                        </h3>
+
+                        <a href="{% url 'sc_cp_orders' %}"
+                        class="text-white text-decoration-none"
+                        style="font-size:10px;">
+                            View report <i class="fa fa-chevron-right ms-1"></i>
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <!-- END FOUR STAT CARDS -->
     </div>
 
     <!-- Stat Cards -->
-    <div class="col-xl-6">
-        <div class="row">
-            <div class="col-sm-6">
-
-                <div class="card mb-3 overflow-hidden fs-13px border-0 bg-gradient-custom-orange" style="min-height: 199px;">
-                    <div class="card-img-overlay mb-n4 me-n4 d-flex" style="bottom: 0; top: auto;">
-                        <img src="{% static 'sc/images/order.svg' %}" alt="" class="ms-auto d-block mb-n3" style="max-height: 105px">
+    <div class="col-xl-6 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">Latest Orders</h5>
+                        <div class="fs-13px">Recent orders across stores and CPs</div>
                     </div>
-                    <div class="card-body position-relative">
-                        <h5 class="text-white text-opacity-80 mb-3 fs-16px">New Orders</h5>
-                        <h3 class="text-white mt-n1">{{ new_orders_count }}</h3>
-                        <div class="progress bg-black bg-opacity-50 mb-2" style="height: 6px">
-                            <div class="progress-bar progress-bar-striped bg-white" style="width: 60%"></div>
-                        </div>
-                        <div class="text-white text-opacity-80 mb-4">Pending orders</div>
-                        <div>
-                            <a href="{% url 'sc_all_orders' %}?status=Pending" class="text-white d-flex align-items-center text-decoration-none">
-                                View report <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i>
-                            </a>
-                        </div>
-                    </div>
+                    <a href="{% url 'sc_all_orders' %}" class="text-decoration-none fs-13px">See All</a>
                 </div>
-
-                <div class="card mb-3 overflow-hidden fs-13px border-0 bg-gradient-custom-teal" style="min-height: 199px;">
-                    <div class="card-img-overlay mb-n4 me-n4 d-flex" style="bottom: 0; top: auto;">
-                        <img src="{% static 'sc/images/check.svg' %}" alt="" class="ms-auto d-block mb-n3" style="max-height: 105px">
-                    </div>
-                    <div class="card-body position-relative">
-                        <h5 class="text-white text-opacity-80 mb-3 fs-16px">Completed Orders</h5>
-                        <h3 class="text-white mt-n1">{{ completed_orders_count }}</h3>
-                        <div class="progress bg-black bg-opacity-50 mb-2" style="height: 6px">
-                            <div class="progress-bar progress-bar-striped bg-white" style="width: 80%"></div>
-                        </div>
-                        <div class="text-white text-opacity-80 mb-4">Delivered orders</div>
-                        <div>
-                            <a href="{% url 'sc_all_orders' %}?status=Delivered" class="text-white d-flex align-items-center text-decoration-none">
-                                View report <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i>
-                            </a>
-                        </div>
-                    </div>
+                <div class="table-responsive mb-n2">
+                    <table class="table table-borderless mb-0">
+                        <thead>
+                            <tr class="text-body">
+                                <th class="ps-0">No</th>
+                                <th>Order Details</th>
+                                <th>Source</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-end pe-0">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in latest_orders %}
+                            <tr style="cursor:pointer;" onclick="window.location='{% url 'sc_order_detail' order.id %}';">
+                                <td class="ps-0">{{ forloop.counter }}.</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="w-40px h-40px rounded bg-light d-flex align-items-center justify-content-center">
+                                            <i class="fa fa-shopping-basket text-secondary"></i>
+                                        </div>
+                                        <div class="ms-3 flex-grow-1">
+                                            <div class="fw-600 text-body">#{{ order.order_id }}</div>
+                                            <div class="fs-13px text-muted">{{ order.created_at|timesince }} ago</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if order.collection_point %}
+                                        <span class="badge" style="background:rgba(111,66,193,0.1); color:#6f42c1; font-size:11px;">
+                                            <i class="fa fa-box-open me-1"></i>CP
+                                        </span>
+                                    {% else %}
+                                        <span class="badge" style="background:rgba(13,110,253,0.1); color:#0d6efd; font-size:11px;">
+                                            <i class="fa fa-store me-1"></i>Store
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if order.order_status == 'Delivered' %}
+                                        <span class="badge bg-success bg-opacity-20 text-success" style="min-width:60px;">Delivered</span>
+                                    {% elif order.order_status == 'Pending' %}
+                                        <span class="badge bg-warning bg-opacity-20 text-warning" style="min-width:60px;">Pending</span>
+                                    {% elif order.order_status == 'Processing' %}
+                                        <span class="badge bg-info bg-opacity-20 text-info" style="min-width:60px;">Processing</span>
+                                    {% elif order.order_status == 'Shipped' %}
+                                        <span class="badge bg-primary bg-opacity-20 text-primary" style="min-width:60px;">Shipped</span>
+                                    {% elif order.order_status == 'Cancelled' %}
+                                        <span class="badge bg-dark bg-opacity-10 text-body text-opacity-50" style="min-width:60px;">Cancelled</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-0">₹{{ order.total }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No orders available</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-
-            </div>
-            <div class="col-sm-6">
-
-                <div class="card mb-3 overflow-hidden fs-13px border-0 bg-gradient-custom-pink" style="min-height: 199px;">
-                    <div class="card-img-overlay mb-n4 me-n4 d-flex" style="bottom: 0; top: auto;">
-                        <img src="{% static 'sc/images/store.svg' %}" alt="" class="ms-auto d-block mb-n3" style="max-height: 105px">
-                    </div>
-                    <div class="card-body position-relative">
-                        <h5 class="text-white text-opacity-80 mb-3 fs-16px">New Store Orders</h5>
-                        <h3 class="text-white mt-n1">{{ new_store_orders }}</h3>
-                        <div class="progress bg-black bg-opacity-50 mb-2" style="height: 6px">
-                            <div class="progress-bar progress-bar-striped bg-white" style="width: 50%"></div>
-                        </div>
-                        <div class="text-white text-opacity-80 mb-4">This week's store orders</div>
-                        <div>
-                            <a href="{% url 'sc_store_orders' %}" class="text-white d-flex align-items-center text-decoration-none">
-                                View report <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card mb-3 overflow-hidden fs-13px border-0 bg-gradient-custom-indigo" style="min-height: 199px;">
-                    <div class="card-img-overlay mb-n4 me-n4 d-flex" style="bottom: 0; top: auto;">
-                        <img src="{% static 'sc/images/kiosk.svg' %}" alt="" class="ms-auto d-block mb-n3" style="max-height: 105px">
-                    </div>
-                    <div class="card-body position-relative">
-                        <h5 class="text-white text-opacity-80 mb-3 fs-16px">New CP Orders</h5>
-                        <h3 class="text-white mt-n1">{{ new_cp_orders }}</h3>
-                        <div class="progress bg-black bg-opacity-50 mb-2" style="height: 6px">
-                            <div class="progress-bar progress-bar-striped bg-white" style="width: 40%"></div>
-                        </div>
-                        <div class="text-white text-opacity-80 mb-4">This week's CP orders</div>
-                        <div>
-                            <a href="{% url 'sc_cp_orders' %}" class="text-white d-flex align-items-center text-decoration-none">
-                                View report <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
             </div>
         </div>
     </div>
@@ -279,7 +378,7 @@
     </div>
 
 </div>
-
+{% comment %}
 <!-- Row 3: Top Stores + Latest Orders -->
 <div class="row">
 
@@ -390,7 +489,7 @@
     </div>
 
 </div>
-
+{% endcomment %}
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {

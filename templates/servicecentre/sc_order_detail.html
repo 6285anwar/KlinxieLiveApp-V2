@@ -63,6 +63,18 @@
                 <i class="fa fa-circle-check me-1"></i>{{ latest_sc_status.display_label }}
             </span>
             {% endif %}
+            {% if order.order_status != 'Delivered' and order.order_status != 'Cancelled' and order.order_status != 'Shipped' %}
+                <button type="button"
+                        class="btn btn-sm btn-danger"
+                        data-bs-toggle="modal"
+                        data-bs-target="#cancelOrderModal">
+                    <i class="fa fa-times me-1"></i> Cancel Order
+                </button>
+            {% endif %}
+            <!-- Print Bill Button -->
+            <button type="button" class="btn btn-sm btn-primary" onclick="printBill()">
+                <i class="fa fa-print me-1"></i> Print Bill
+            </button>
         </div>
     </div>
 
@@ -178,6 +190,12 @@
                             <div class="fw-bold mb-1" style="color:#dc2626;font-size:14px;">
                                 Order Cancelled
                             </div>
+                            {% if order.cancellation_reason %}
+                                <div class="mt-2" style="font-size:13px;color:#dc2626;line-height:1.5;">
+                                    <strong>Reason:</strong>
+                                    {{ order.cancellation_reason }}
+                                </div>
+                            {% endif %}
                             <div style="font-size:13px;color:#ef4444;line-height:1.5;">
                                 No further Service Centre status updates are allowed.
                             </div>
@@ -803,7 +821,28 @@
 
         <!-- RIGHT COLUMN -->
         <div class="col-lg-4">
-
+            <!-- Customer info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-user me-1"></i>Customer
+                    </h6>
+                    <p class="mb-1 fw-bold">{{ order.customer.customer_name }}</p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.customer.phone }}</p>
+                    {% if order.customer.email %}
+                    <p class="mb-1 small text-muted"><i class="fa fa-envelope me-2"></i> {{ order.customer.email }}</p>
+                    {% endif %}
+                    {% if order.customer.address %}
+                    <p class="mb-0 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.customer.address }}</p>
+                    {% endif %}
+                    {% if order.delivery_type == 'home' %}
+                    <hr>
+                    <p class="mb-1 small fw-bold text-dark">Delivery Address</p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-map-marker-alt me-2"></i> {{ order.delivery_address }}</p>
+                    <p class="mb-0 small text-muted"> <i class="fa fa-map-pin me-2"></i>{{ order.delivery_city }} - {{ order.delivery_pincode }}</p>
+                    {% endif %}
+                </div>
+            </div>
             <!-- STORE INFO -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
@@ -1395,6 +1434,216 @@
     </div><!-- /row -->
 </div><!-- /container -->
 
+
+
+
+
+<div id="printBill">
+
+    <!-- APP LOGO & SERVICE CENTRE DETAILS -->
+    <center>
+
+        <img src="{% static 'admin/images/logo.png' %}"
+             alt="App Logo"
+             style="width:120px; height:auto; margin-bottom:10px;">
+
+        {% with centre=order.store.service_centre %}
+
+            {% if centre %}
+
+                <h3>{{ centre.service_centre_name|default:centre.operator_full_name }}</h3>
+
+                <p>{{ centre.address|default:centre.location }}</p>
+
+                <p>
+                    {{ centre.location }}
+                    {% if centre.pincode %}
+                        - {{ centre.pincode }}
+                    {% endif %}
+                </p>
+
+                <p>Phone: {{ centre.operator_phone }}</p>
+
+            {% endif %}
+
+        {% endwith %}
+
+    </center>
+
+    <hr>
+
+    <!-- BILL TITLE -->
+    <center>
+        <h3>SERVICE BILL</h3>
+    </center>
+
+    <!-- ORDER ID & DATE -->
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+
+        <div>
+            <h4 style="margin-bottom:5px;">
+                {{ order.order_id }}
+            </h4>
+            <small>Order ID</small>
+        </div>
+
+        <div style="text-align:right;">
+            <h4 style="margin-bottom:5px;">
+                {{ order.created_at|date:"d-m-Y" }}
+            </h4>
+            <small>{{ order.created_at|date:"h:i A" }}</small>
+        </div>
+
+    </div>
+
+    <hr>
+
+    <!-- CUSTOMER INFORMATION -->
+    <p>
+        <b>{{ order.customer.customer_name }}</b>
+    </p>
+
+    <p>
+        Phone: {{ order.customer.phone }}
+    </p>
+
+    <hr>
+
+    <!-- SERVICE DETAILS -->
+    <h4>SERVICE DETAILS</h4>
+
+    <table width="100%" cellspacing="0" cellpadding="6">
+
+        <thead>
+            <tr>
+                <th align="left">Service</th>
+                <th align="center">Qty</th>
+                <th align="right">Amount</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for item in order_items %}
+            <tr>
+                <td>{{ item.service|default:"N/A" }}</td>
+                <td align="center">{{ item.quantity }}</td>
+                <td align="right">₹{{ item.total_price|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+    <hr>
+
+    <!-- AMOUNT DETAILS -->
+    <p>
+        <b>Service Subtotal:</b>
+        <span style="float:right;">₹{{ subtotal|floatformat:2 }}</span>
+    </p>
+
+    {% for charge in extra_charges %}
+    <p>
+        <b>{{ charge.reason }}:</b>
+        <span style="float:right;">₹{{ charge.amount|floatformat:2 }}</span>
+    </p>
+    {% endfor %}
+
+    <hr>
+
+    <!-- GRAND TOTAL -->
+    <h3>
+        GRAND TOTAL:
+        <span style="float:right;">₹{{ grand_total|floatformat:2 }}</span>
+    </h3>
+
+    {% if order.special_instructions %}
+        <hr>
+        <p><b>Note:</b> {{ order.special_instructions }}</p>
+    {% endif %}
+
+    <!-- FOOTER -->
+    <center>
+        <hr>
+        <h3>THANK YOU!</h3>
+        <p>Visit Again.</p>
+    </center>
+
+</div>
+
+
+<!-- CANCEL ORDER MODAL -->
+<div class="modal fade" id="cancelOrderModal" tabindex="-1">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="action" value="cancel_order">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        <i class="fa fa-times-circle text-danger me-2"></i>
+                        Cancel Order
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <p class="text-muted">
+                        Are you sure you want to cancel this order?
+                        Please provide a reason.
+                    </p>
+
+                    <label class="form-label">
+                        Cancellation Reason
+                        <span class="text-danger">*</span>
+                    </label>
+
+                    <textarea name="cancellation_reason"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Enter cancellation reason..."
+                              required></textarea>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Close
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-danger">
+                        <i class="fa fa-times me-1"></i>
+                        Confirm Cancellation
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
 <!-- LIGHTBOX -->
 <div id="scLightbox" onclick="scCloseLightboxBackdrop(event)">
     <button class="sc-lb-close" onclick="scCloseLightbox()">&times;</button>
@@ -1567,6 +1816,156 @@
 </style>
 
 <script>
+
+function printBill() {
+
+    const billElement = document.getElementById('printBill');
+
+    if (!billElement) {
+        console.error('Print bill section not found');
+        return;
+    }
+
+    const printWindow = window.open('', '_blank', 'width=400,height=700');
+
+    if (!printWindow) {
+        alert('Please allow pop-ups to print the bill.');
+        return;
+    }
+
+    printWindow.document.open();
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Service Bill</title>
+
+            <style>
+
+                @page {
+                    size: 80mm auto;
+                    margin: 3mm;
+                }
+
+                * {
+                    box-sizing: border-box;
+                }
+
+                body {
+                    width: 74mm;
+                    margin: 0 auto;
+                    padding: 0;
+                    font-family: Arial, sans-serif;
+                    font-size: 12px;
+                    color: #000;
+                    line-height: 1.4;
+                }
+
+                #printBill {
+                    width: 100%;
+                    margin: 0;
+                    padding: 0;
+                }
+
+                img {
+                    max-width: 100%;
+                    height: auto;
+                }
+
+                center {
+                    text-align: center;
+                }
+
+                h3 {
+                    font-size: 16px;
+                    margin: 5px 0;
+                }
+
+                h4 {
+                    font-size: 13px;
+                    margin: 5px 0;
+                }
+
+                p {
+                    margin: 3px 0;
+                    font-size: 12px;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    table-layout: fixed;
+                }
+
+                th, td {
+                    padding: 5px 2px;
+                    font-size: 11px;
+                    overflow-wrap: break-word;
+                }
+
+                th:first-child,
+                td:first-child {
+                    width: 50%;
+                    text-align: left;
+                }
+
+                th:nth-child(2),
+                td:nth-child(2) {
+                    width: 15%;
+                    text-align: center;
+                }
+
+                th:last-child,
+                td:last-child {
+                    width: 35%;
+                    text-align: right;
+                }
+
+                hr {
+                    border: 0;
+                    border-top: 1px dashed #000;
+                    margin: 7px 0;
+                }
+
+                #printBill > h3 {
+                    font-size: 15px;
+                }
+
+                @media print {
+                    body {
+                        width: 74mm;
+                        margin: 0 auto;
+                    }
+
+                    #printBill {
+                        page-break-inside: auto;
+                    }
+
+                    tr, img {
+                        page-break-inside: avoid;
+                        break-inside: avoid;
+                    }
+                }
+
+            </style>
+
+        </head>
+
+        <body>
+            ${billElement.innerHTML}
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+
+    printWindow.onload = function () {
+        printWindow.focus();
+        printWindow.print();
+    };
+}
+
 
 document.querySelectorAll('.delete-video-form').forEach(form => {
 
