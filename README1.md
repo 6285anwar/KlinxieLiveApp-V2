@@ -1,4 +1,4 @@
-09/12/2026
+09/12/2026 and 10/12/2026
 ------------
 store/urls.py
 shoe_admin/urls.py
@@ -16,15 +16,35 @@ templates/admin
 admin_navbar.html
 admin_store.html
 admin_store_details.html
+admin_order_detail.html
 <!-- new added pages -->
 admin_monthly_payouts.html
 admin_paout_details.html
 
+
 templates/store
 store_navbar.html
+store_all_orders.html
+store_cp_orders.html
+store_customer_detail.html
+store_customer_report.html
+store_customers.html
+store_edit_order.html
+store_order_detail.html
+store_order_form.html
+store_order_report.html
+store_orders.html
+store_reviews.html
+store_service_report.html
 <!-- new added pages -->
 store_payouts.html
 store_payout_details.html
+
+templates/cp/
+cp_qr_new_order.html
+
+templates/qr_customer_order.html
+
 
 
 

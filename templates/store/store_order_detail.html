@@ -279,12 +279,15 @@
         gap: 10px;
     }
 }
+#printBill {
+        display: none !important;
+    }
 </style>
 <!-- Header -->
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div>
         <ul class="breadcrumb mb-1">
-            <li class="breadcrumb-item"><a href="{% url 'store_home' %}">Store</a></li>
+            <li class="breadcrumb-item">Store</li>
             <li class="breadcrumb-item"><a href="{% url 'store_orders' %}">Orders</a></li>
             <li class="breadcrumb-item active fw-bold">{{ order.order_id }}</li>
         </ul>
@@ -319,25 +322,80 @@
         </div>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        <a href="{% url 'store_orders' %}" class="btn btn-light fw-600 fs-13px">
+        <a href="{% url 'all_orders' %}" class="btn btn-light fw-600 fs-13px">
             <i class="fa fa-arrow-left me-2"></i> Back
         </a>
         {% if store_can_edit %}
         <a href="{% url 'store_edit_order' order.order_id %}" class="btn btn-warning fw-600 fs-13px">
             <i class="fa fa-pen me-2"></i> Edit Order
         </a>
-        <form method="POST" style="display:inline;"
-              onsubmit="return confirm('Cancel order {{ order.order_id }}? This cannot be undone.')">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="cancel_order">
-            <button type="submit" class="btn btn-danger fw-600 fs-13px">
-                <i class="fa fa-times-circle me-2"></i> Cancel Order
-            </button>
-        </form>
+    <button type="button" class="btn btn-danger fw-600 fs-13px"
+        data-bs-toggle="modal" data-bs-target="#cancelOrderModal">
+    <i class="fa fa-times-circle me-2"></i> Cancel Order
+</button>
         {% endif %}
+         <!-- Print Bill Button -->
+        <button type="button" class="btn btn-sm btn-primary" onclick="printBill()">
+            <i class="fa fa-print me-1"></i> Print Bill
+        </button>
     </div>
 </div>
+<div class="modal fade" id="cancelOrderModal" tabindex="-1"
+     aria-labelledby="cancelOrderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
 
+            <form method="POST" id="cancelOrderForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="cancel_order">
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="cancelOrderModalLabel">
+                        <i class="fa fa-times-circle text-danger me-2"></i>
+                        Cancel Order #{{ order.order_id }}
+                    </h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="text-muted small">
+                        Please provide a reason for cancelling this order.
+                    </p>
+
+                    <label for="cancel_reason" class="form-label fw-semibold">
+                        Cancellation Reason <span class="text-danger">*</span>
+                    </label>
+
+                    <textarea
+                        class="form-control"
+                        id="cancel_reason"
+                        name="cancel_reason"
+                        rows="4"
+                        placeholder="Enter the reason for cancellation..."
+                        required></textarea>
+
+                    <div class="invalid-feedback">
+                        Please enter a cancellation reason.
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Close
+                    </button>
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fa fa-times-circle me-1"></i>
+                        Confirm Cancellation
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
 {% if messages %}
     {% for message in messages %}
     <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} border-0 mb-3">
@@ -943,20 +1001,12 @@
                 <i class="fa fa-truck"></i> Delivery Information
             </div>
             <div class="detail-card-body">
-                <div class="info-row">
-                    <span class="info-label">Delivery Type</span>
-                    <span class="info-value">
-                        {% if order.delivery_type == 'home' %}
-                            <span class="delivery-type-badge home">
-                                <i class="fa fa-home"></i> Home Delivery
-                            </span>
-                        {% else %}
-                            <span class="delivery-type-badge store">
-                                <i class="fa fa-store"></i> Store Pickup
-                            </span>
-                        {% endif %}
-                    </span>
-                </div>
+             <div class="info-row">
+    <span class="info-label">Address</span>
+    <span class="info-value" style="max-width:200px;">
+        {{ order.delivery_address|default:"—" }}
+    </span>
+</div>
                 <div class="info-row">
                     <span class="info-label">City</span>
                     <span class="info-value">{{ order.delivery_city|default:"—" }}</span>
@@ -1173,7 +1223,144 @@
     <div id="lightboxMedia"></div>
     <div class="lightbox-counter" id="lightboxCounter"></div>
 </div>
+<div id="printBill">
 
+    <!-- APP LOGO & SERVICE CENTRE DETAILS -->
+    <center>
+
+        <img src="{% static 'admin/images/logo.png' %}"
+             alt="App Logo"
+             style="width:120px; height:auto; margin-bottom:10px;">
+
+        {% with centre=order.store.service_centre %}
+
+            {% if centre %}
+
+                <h3>{{ centre.service_centre_name|default:centre.operator_full_name }}</h3>
+
+                <p>{{ centre.address|default:centre.location }}</p>
+
+                <p>
+                    {{ centre.location }}
+                    {% if centre.pincode %}
+                        - {{ centre.pincode }}
+                    {% endif %}
+                </p>
+
+                <p>Phone: {{ centre.operator_phone }}</p>
+
+            {% endif %}
+
+        {% endwith %}
+
+    </center>
+
+    <hr>
+
+    <!-- BILL TITLE -->
+    <center>
+        <h3>SERVICE BILL</h3>
+    </center>
+
+    <!-- ORDER ID & DATE -->
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+
+        <div>
+            <h4 style="margin-bottom:5px;">
+                {{ order.order_id }}
+            </h4>
+            <small>Order ID</small>
+        </div>
+
+        <div style="text-align:right;">
+            <h4 style="margin-bottom:5px;">
+                {{ order.created_at|date:"d-m-Y" }}
+            </h4>
+            <small>{{ order.created_at|date:"h:i A" }}</small>
+        </div>
+
+    </div>
+
+    <hr>
+
+    <!-- CUSTOMER INFORMATION -->
+    <p>
+        <b>{{ order.customer.customer_name }}</b>
+    </p>
+
+    <p>
+        Phone: {{ order.customer.phone }}
+    </p>
+
+    <hr>
+
+    <!-- SERVICE DETAILS -->
+    <h4>SERVICE DETAILS</h4>
+
+    <table width="100%" cellspacing="0" cellpadding="6">
+
+        <thead>
+            <tr>
+                <th align="left">Service</th>
+                <th align="center">Qty</th>
+                <th align="right">Amount</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for item in order_items %}
+            <tr>
+                <td>{{ item.service|default:"N/A" }}</td>
+                <td align="center">{{ item.quantity }}</td>
+                <td align="right">₹{{ item.total_price|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+    <hr>
+
+    <!-- AMOUNT DETAILS -->
+    <p>
+        <b>Service Subtotal:</b>
+        <span style="float:right;">₹{{ services_subtotal|floatformat:2 }}</span>
+    </p>
+
+    {% for charge in extra_charges %}
+        <p>
+            <b>Extra Charge:</b>
+            <span style="float:right;">
+                ₹{{ charge.amount|floatformat:2 }}
+            </span>
+        </p>
+
+        <p>
+            <b>Reason:</b> {{ charge.reason }}
+        </p>
+    {% endfor %}
+
+    <hr>
+
+    <!-- GRAND TOTAL -->
+    <h3>
+        GRAND TOTAL:
+        <span style="float:right;">₹{{ grand_total|floatformat:2 }}</span>
+    </h3>
+
+    {% if order.special_instructions %}
+        <hr>
+        <p><b>Note:</b> {{ order.special_instructions }}</p>
+    {% endif %}
+
+    <!-- FOOTER -->
+    <center>
+        <hr>
+        <h3>THANK YOU!</h3>
+        <p>Visit Again.</p>
+    </center>
+
+</div>
 <script>
 const mediaItems = Array.from(document.querySelectorAll('.media-thumb')).map(el => ({
     src: el.dataset.src, type: el.dataset.type
@@ -1218,6 +1405,167 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft')  shiftLightbox(-1);
     if (e.key === 'ArrowRight') shiftLightbox(1);
     if (e.key === 'Escape')     closeLightbox();
+});
+
+function printBill() {
+
+    const billElement = document.getElementById('printBill');
+
+    if (!billElement) {
+        console.error('Print bill section not found');
+        return;
+    }
+
+    const printWindow = window.open('', '_blank', 'width=400,height=700');
+
+    if (!printWindow) {
+        alert('Please allow pop-ups to print the bill.');
+        return;
+    }
+
+    printWindow.document.open();
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Service Bill</title>
+
+            <style>
+
+                @page {
+                    size: 80mm auto;
+                    margin: 3mm;
+                }
+
+                * {
+                    box-sizing: border-box;
+                }
+
+                body {
+                    width: 74mm;
+                    margin: 0 auto;
+                    padding: 0;
+                    font-family: Arial, sans-serif;
+                    font-size: 12px;
+                    color: #000;
+                    line-height: 1.4;
+                }
+
+                }
+
+                img {
+                    max-width: 100%;
+                    height: auto;
+                }
+
+                center {
+                    text-align: center;
+                }
+
+                h3 {
+                    font-size: 16px;
+                    margin: 5px 0;
+                }
+
+                h4 {
+                    font-size: 13px;
+                    margin: 5px 0;
+                }
+
+                p {
+                    margin: 3px 0;
+                    font-size: 12px;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    table-layout: fixed;
+                }
+
+                th, td {
+                    padding: 5px 2px;
+                    font-size: 11px;
+                    overflow-wrap: break-word;
+                }
+
+                th:first-child,
+                td:first-child {
+                    width: 50%;
+                    text-align: left;
+                }
+
+                th:nth-child(2),
+                td:nth-child(2) {
+                    width: 15%;
+                    text-align: center;
+                }
+
+                th:last-child,
+                td:last-child {
+                    width: 35%;
+                    text-align: right;
+                }
+
+                hr {
+                    border: 0;
+                    border-top: 1px dashed #000;
+                    margin: 7px 0;
+                }
+
+                #printBill > h3 {
+                    font-size: 15px;
+                }
+
+                @media print {
+                    body {
+                        width: 74mm;
+                        margin: 0 auto;
+                    }
+
+                    #printBill {
+                        page-break-inside: auto;
+                        display: block;
+                    }
+
+                    tr, img {
+                        page-break-inside: avoid;
+                        break-inside: avoid;
+                    }
+                }
+
+            </style>
+
+        </head>
+
+        <body>
+            <div id="printBill">
+                ${billElement.innerHTML}
+            </div>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+
+    printWindow.onload = function () {
+        printWindow.focus();
+        printWindow.print();
+    };
+}
+
+document.getElementById('cancelOrderForm').addEventListener('submit', function(e) {
+    const reason = document.getElementById('cancel_reason');
+
+    if (!reason.value.trim()) {
+        e.preventDefault();
+        reason.classList.add('is-invalid');
+        reason.focus();
+        return;
+    }
+
+    reason.classList.remove('is-invalid');
 });
 </script>
 

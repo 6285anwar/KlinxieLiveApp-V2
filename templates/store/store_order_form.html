@@ -88,44 +88,115 @@
     .delivery-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
     .delivery-btn i { display: block; font-size: 20px; margin-bottom: 6px; }
 
-    .upload-zone {
-        border: 2px dashed #cbd5e1; border-radius: 12px;
-        padding: 32px 20px; text-align: center; cursor: pointer;
-        transition: all 0.2s; background: #f8fafc;
+    /* Compact Shoe Photos & Video */
+
+.media-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.media-card {
+    min-width: 0;
+    padding: 7px;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.media-card:hover {
+    border-color: #3b82f6;
+    background: #eff6ff;
+}
+
+.media-card.completed {
+    border: 1.5px solid #16a34a;
+    background: #f0fdf4;
+}
+
+.media-preview {
+    width: 100%;
+    height: 95px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #eff6ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: #64748b;
+}
+
+.media-preview i {
+    font-size: 21px;
+    color: #2563eb;
+}
+
+.media-preview small {
+    font-size: 10px;
+}
+
+.media-preview img,
+.media-preview video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.media-card-info {
+    text-align: center;
+    padding-top: 6px;
+}
+
+.media-card-info strong {
+    display: block;
+    font-size: 12px;
+    color: #1e293b;
+}
+
+.media-card-info small {
+    display: block;
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.media-progress {
+    font-size: 11px;
+    margin: 8px 0;
+    text-align: center;
+    color: #64748b;
+}
+
+.media-success {
+    display: none;
+    padding: 8px;
+    border-radius: 7px;
+    font-size: 11px;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+#media-count-badge {
+    font-size: 11px;
+    margin-top: 6px;
+    color: #64748b;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .media-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
     }
-    .upload-zone:hover, .upload-zone.drag-over { border-color: #3b82f6; background: #eff6ff; }
-    .upload-zone-icon { font-size: 32px; color: #94a3b8; margin-bottom: 10px; }
-    .upload-zone-text { font-size: 14px; font-weight: 600; color: #374151; }
-    .upload-zone-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
-    .upload-zone-hint span {
-        display: inline-block; margin: 3px 4px; background: #e2e8f0;
-        border-radius: 4px; padding: 2px 8px; font-size: 11px; color: #64748b;
+
+    .media-preview {
+        height: 85px;
     }
-    #media-preview-grid {
-        display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-        gap: 10px; margin-top: 14px;
-    }
-    .preview-item {
-        position: relative; border-radius: 10px; overflow: hidden;
-        background: #f1f5f9; aspect-ratio: 1; border: 1.5px solid #e2e8f0;
-    }
-    .preview-item img, .preview-item video { width:100%;height:100%;object-fit:cover;display:block; }
-    .preview-item .preview-remove {
-        position: absolute; top: 5px; right: 5px; width: 22px; height: 22px;
-        border-radius: 50%; background: rgba(239,68,68,0.9); color: white;
-        border: none; font-size: 11px; cursor: pointer;
-        display: flex; align-items: center; justify-content: center; z-index: 2;
-    }
-    .preview-item .preview-type-badge {
-        position: absolute; bottom: 5px; left: 5px;
-        background: rgba(0,0,0,0.55); color: white;
-        font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
-    }
-    .preview-item .video-play-icon {
-        position: absolute; inset: 0; display: flex; align-items: center;
-        justify-content: center; font-size: 26px; color: rgba(255,255,255,0.85); pointer-events: none;
-    }
-    #media-count-badge { font-size: 12px; margin-top: 8px; color: #64748b; }
+}
 
     /* Summary */
     .summary-row {
@@ -269,34 +340,64 @@
                         <div id="lookup-status"></div>
                     </div>
                     <div class="row g-3" id="customer-fields">
-                        <div class="col-md-6">
-                            <label class="form-label">Full Name <span class="text-danger">*</span></label>
-                            <input type="text" name="customer_name" id="field-name" class="form-control"
-                                   placeholder="e.g. John Doe" required
-                                   value="{{ form_data.customer_name|default:'' }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Phone Number <span class="text-danger">*</span></label>
-                            <input type="tel" name="phone" id="field-phone" class="form-control"
-                                   placeholder="10-digit number" required maxlength="10"
-                                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); validatePhone(this)"
-                                   value="{{ form_data.phone|default:'' }}">
-                            <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" id="field-email" class="form-control"
-                                   placeholder="e.g. john@email.com" oninput="validateEmail(this)"
-                                   value="{{ form_data.email|default:'' }}">
-                            <div class="invalid-feedback">Please enter a valid email address.</div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Address</label>
-                            <input type="text" name="address" id="field-address" class="form-control"
-                                   placeholder="Customer address"
-                                   value="{{ form_data.address|default:'' }}">
-                        </div>
-                    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Full Name <span class="text-danger">*</span></label>
+        <input type="text" name="customer_name" id="field-name" class="form-control"
+               placeholder="e.g. John Doe" required
+               value="{{ form_data.customer_name|default:'' }}">
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+        <input type="tel" name="phone" id="field-phone" class="form-control"
+               placeholder="10-digit number" required maxlength="10"
+               oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); validatePhone(this)"
+               value="{{ form_data.phone|default:'' }}">
+        <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" id="field-email" class="form-control"
+               placeholder="e.g. john@email.com" oninput="validateEmail(this)"
+               value="{{ form_data.email|default:'' }}">
+        <div class="invalid-feedback">Please enter a valid email address.</div>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Address</label>
+        <input type="text" name="address" id="field-address" class="form-control"
+               placeholder="Customer address"
+               value="{{ form_data.address|default:'' }}">
+    </div>
+
+    <!-- DELIVERY DETAILS -->
+    <div class="col-md-6">
+        <label class="form-label">City <span class="text-danger">*</span></label>
+        <input type="text" name="delivery_city" id="delivery_city"
+               class="form-control" placeholder="e.g. Malappuram"
+               value="{{ form_data.delivery_city|default:'' }}">
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Pincode</label>
+        <input type="text" name="delivery_pincode" id="delivery_pincode"
+               class="form-control" placeholder="6-digit pincode"
+               maxlength="6"
+               oninput="this.value=this.value.replace(/\D/g,'').slice(0,6); validatePincode(this)"
+               value="{{ form_data.delivery_pincode|default:'' }}">
+        <div class="invalid-feedback">Enter a valid 6-digit pincode.</div>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Delivery Address</label>
+        <textarea name="delivery_address" id="delivery_address"
+                  class="form-control" rows="2"
+                  placeholder="Full delivery address...">{{ form_data.delivery_address|default:'' }}</textarea>
+    </div>
+
+</div>
                 </div>
 
                 <!-- PRODUCT DETAILS -->
@@ -343,35 +444,111 @@
                     </div>
                 </div>
 
-                <!-- PRODUCT MEDIA UPLOAD -->
-                <div class="form-section">
-                    <div class="form-section-title">
-                        <i class="fa fa-images"></i> Product Photos & Videos
-                        <span class="ms-auto text-muted fw-400" style="font-size:12px; text-transform:none; letter-spacing:0;">Optional</span>
-                    </div>
-                    <p class="text-muted mb-3" style="font-size:12px;">
-                        <i class="fa fa-info-circle me-1 text-primary"></i>
-                        Upload photos or videos to document the product's condition before service.
-                    </p>
-                    <div class="upload-zone" id="uploadZone"
-                         onclick="document.getElementById('mediaPickerInput').click()">
-                        <input type="file" id="mediaPickerInput" style="display:none;"
-                               accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo"
-                               multiple>
-                        <div class="upload-zone-icon"><i class="fa fa-cloud-upload-alt"></i></div>
-                        <div class="upload-zone-text">Click to upload or drag &amp; drop</div>
-                        <div class="upload-zone-hint">
-                            <span>JPG</span><span>PNG</span><span>WEBP</span>
-                            <span>MP4</span><span>MOV</span><span>AVI</span>
-                        </div>
-                        <div class="upload-zone-hint mt-2" style="color:#94a3b8;">
-                           Max: 10 MB per photo &bull; 25 MB per video
-                        </div>
-                    </div>
-                    <div id="hidden-file-inputs"></div>
-                    <div id="media-preview-grid"></div>
-                    <div id="media-count-badge" style="display:none;"></div>
-                </div>
+               <!-- PRODUCT MEDIA UPLOAD -->
+<div class="form-section">
+
+    <div class="form-section-title">
+        <i class="fa fa-images"></i> Shoe Photos & Video
+        <span class="ms-auto text-muted fw-400"
+              style="font-size:12px; text-transform:none; letter-spacing:0;">
+            5 Photos Required
+        </span>
+    </div>
+
+    <p class="text-muted mb-3" style="font-size:12px;">
+        Capture all five shoe views. Photos are automatically compressed
+        and converted to WebP before uploading. Video is optional.
+    </p>
+
+    <div class="media-progress" id="media-progress">
+        0 of 5 required photos captured
+    </div>
+
+    <div class="media-success" id="media-success">
+        <i class="fa fa-check-circle me-1"></i>
+        All 5 shoe photos captured successfully!
+    </div>
+
+    <div class="media-grid">
+
+        <div class="media-card" id="card-top"
+             onclick="openCamera('top')">
+            <div class="media-preview" id="preview-top">
+                <i class="fa fa-camera"></i>
+                <small>Tap to Capture</small>
+            </div>
+            <div class="media-card-info">
+                <strong>Top View *</strong>
+                <small>Capture top side</small>
+            </div>
+        </div>
+
+        <div class="media-card" id="card-bottom"
+             onclick="openCamera('bottom')">
+            <div class="media-preview" id="preview-bottom">
+                <i class="fa fa-camera"></i>
+                <small>Tap to Capture</small>
+            </div>
+            <div class="media-card-info">
+                <strong>Bottom View *</strong>
+                <small>Capture bottom side</small>
+            </div>
+        </div>
+
+        <div class="media-card" id="card-front"
+             onclick="openCamera('front')">
+            <div class="media-preview" id="preview-front">
+                <i class="fa fa-camera"></i>
+                <small>Tap to Capture</small>
+            </div>
+            <div class="media-card-info">
+                <strong>Front View *</strong>
+                <small>Capture front side</small>
+            </div>
+        </div>
+
+        <div class="media-card" id="card-back"
+             onclick="openCamera('back')">
+            <div class="media-preview" id="preview-back">
+                <i class="fa fa-camera"></i>
+                <small>Tap to Capture</small>
+            </div>
+            <div class="media-card-info">
+                <strong>Back View *</strong>
+                <small>Capture back side</small>
+            </div>
+        </div>
+
+        <div class="media-card" id="card-side"
+             onclick="openCamera('side')">
+            <div class="media-preview" id="preview-side">
+                <i class="fa fa-camera"></i>
+                <small>Tap to Capture</small>
+            </div>
+            <div class="media-card-info">
+                <strong>Side View *</strong>
+                <small>Capture side view</small>
+            </div>
+        </div>
+
+        <div class="media-card" id="card-video"
+             onclick="openCamera('video')">
+            <div class="media-preview" id="preview-video">
+                <i class="fa fa-video"></i>
+                <small>Tap to Record</small>
+            </div>
+            <div class="media-card-info">
+                <strong>Video</strong>
+                <small id="status-video">Optional · Tap to record</small>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="hidden-file-inputs"></div>
+    <div id="media-count-badge" style="display:none;"></div>
+
+</div>
 
                 <!-- SERVICE SELECTION -->
                 <div class="form-section">
@@ -419,7 +596,7 @@
                     </div>
                 </div>
 
-                <!-- DELIVERY SECTION -->
+                <!-- DELIVERY SECTION
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-truck"></i> Delivery Details</div>
                     <div class="delivery-type-wrap">
@@ -451,7 +628,7 @@
                         <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2"
                                   placeholder="Full delivery address...">{{ form_data.delivery_address|default:'' }}</textarea>
                     </div>
-                </div>
+                </div> -->
 
             </div>
 
@@ -636,70 +813,361 @@ function setFeeVisibility(show) {
     document.getElementById('ps-gst-row').style.display  = show ? 'flex' : 'none';
 }
 
-// MEDIA UPLOAD
-let mediaFiles = [];
-const pickerInput    = document.getElementById('mediaPickerInput');
-const previewGrid    = document.getElementById('media-preview-grid');
-const countBadge     = document.getElementById('media-count-badge');
-const uploadZone     = document.getElementById('uploadZone');
+// 5 SHOE PHOTOS + OPTIONAL VIDEO
+
+const photoViews = [
+    { id: 'top', title: 'Top View' },
+    { id: 'bottom', title: 'Bottom View' },
+    { id: 'front', title: 'Front View' },
+    { id: 'back', title: 'Back View' },
+    { id: 'side', title: 'Side View' }
+];
+
+let capturedPhotos = {};
+let uploadedVideo = null;
+
 const hiddenInputsEl = document.getElementById('hidden-file-inputs');
-const MAX_PHOTOS = 10, MAX_VIDEOS = 3;
-const imageTypes = ['image/jpeg','image/png','image/webp'];
-const videoTypes = ['video/mp4','video/quicktime','video/x-msvideo'];
 
-pickerInput.addEventListener('change', function () { handleFiles(Array.from(this.files)); this.value = ''; });
-uploadZone.addEventListener('dragover',  (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
-uploadZone.addEventListener('dragleave', ()  => uploadZone.classList.remove('drag-over'));
-uploadZone.addEventListener('drop', (e) => {
-    e.preventDefault(); uploadZone.classList.remove('drag-over');
-    handleFiles(Array.from(e.dataTransfer.files));
-});
+function openCamera(type) {
 
-function handleFiles(files) {
-    files.forEach(file => {
-        const isImage = imageTypes.includes(file.type);
-        const isVideo = videoTypes.includes(file.type);
-        if (!isImage && !isVideo) { alert(`"${file.name}" not supported.`); return; }
-        const pc = mediaFiles.filter(m=>m.type==='photo').length;
-        const vc = mediaFiles.filter(m=>m.type==='video').length;
-        if (isImage && pc >= MAX_PHOTOS) { alert(`Max ${MAX_PHOTOS} photos.`); return; }
-        if (isVideo && vc >= MAX_VIDEOS)  { alert(`Max ${MAX_VIDEOS} videos.`); return; }
-        if (isImage && file.size > 10*1024*1024)  { alert(`"${file.name}" > 10MB.`); return; }
-        if (isVideo && file.size > 25*1024*1024)  { alert(`"${file.name}" exceeds the 25 MB limit.`); return; }
-        const id=Date.now()+Math.random(), url=URL.createObjectURL(file), type=isImage?'photo':'video';
-        const dt=new DataTransfer(); dt.items.add(file);
-        const input=document.createElement('input');
-        input.type='file'; input.name='product_media'; input.style.display='none'; input.files=dt.files;
-        hiddenInputsEl.appendChild(input);
-        mediaFiles.push({id,file,url,type,inputEl:input});
-        renderPreview({id,url,type});
+    if (type === 'video') {
+        openVideoPicker();
+        return;
+    }
+
+    const oldInput = document.getElementById('camera-input-' + type);
+
+    if (oldInput) oldInput.remove();
+
+    const input = document.createElement('input');
+
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'environment';
+    input.id = 'camera-input-' + type;
+    input.hidden = true;
+
+    input.onchange = async function () {
+
+        const file = input.files[0];
+
+        if (!file) {
+            input.remove();
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            alert('Please select a valid image.');
+            input.remove();
+            return;
+        }
+
+        try {
+
+            const webpFile = await compressToWebP(file);
+
+            savePhoto(type, webpFile);
+
+        } catch (error) {
+
+            console.error(error);
+            alert('Unable to process this photo. Please try again.');
+
+        }
+
+        input.remove();
+    };
+
+    hiddenInputsEl.appendChild(input);
+    input.click();
+}
+
+
+// COMPRESS IMAGE AND CONVERT TO WEBP
+
+function compressToWebP(file) {
+
+    return new Promise((resolve, reject) => {
+
+        const image = new Image();
+        const imageUrl = URL.createObjectURL(file);
+
+        image.onload = function () {
+
+            URL.revokeObjectURL(imageUrl);
+
+            let width = image.width;
+            let height = image.height;
+
+            const maxWidth = 1600;
+            const maxHeight = 1600;
+
+            const ratio = Math.min(
+                maxWidth / width,
+                maxHeight / height,
+                1
+            );
+
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+
+            const canvas = document.createElement('canvas');
+
+            canvas.width = width;
+            canvas.height = height;
+
+            const context = canvas.getContext('2d');
+
+            context.drawImage(
+                image,
+                0,
+                0,
+                width,
+                height
+            );
+
+            canvas.toBlob(function (blob) {
+
+              if (!blob || blob.type !== 'image/webp') {
+                        reject(new Error('WebP conversion failed'));
+                        return;
+                    }
+
+                const webpFile = new File(
+                    [blob],
+                    file.name.replace(/\.[^/.]+$/, '') + '.webp',
+                    {
+                        type: 'image/webp',
+                        lastModified: Date.now()
+                    }
+                );
+
+                resolve(webpFile);
+
+            }, 'image/webp', 0.80);
+        };
+
+        image.onerror = function () {
+            URL.revokeObjectURL(imageUrl);
+            reject(new Error('Image loading failed'));
+        };
+
+        image.src = imageUrl;
     });
-    updateMediaSummary();
-}
-function renderPreview({id,url,type}) {
-    const item=document.createElement('div');
-    item.className='preview-item'; item.dataset.id=id;
-    item.innerHTML = type==='photo'
-        ? `<img src="${url}"><button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button><span class="preview-type-badge">Photo</span>`
-        : `<video src="${url}" muted></video><div class="video-play-icon"><i class="fa fa-play-circle"></i></div><button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button><span class="preview-type-badge">Video</span>`;
-    previewGrid.appendChild(item);
-}
-function removeMedia(id) {
-    const e=mediaFiles.find(m=>m.id===id); if(e) e.inputEl.remove();
-    mediaFiles=mediaFiles.filter(m=>m.id!==id);
-    const el=previewGrid.querySelector(`[data-id="${id}"]`); if(el) el.remove();
-    updateMediaSummary();
-}
-function updateMediaSummary() {
-    const total=mediaFiles.length, pc=mediaFiles.filter(m=>m.type==='photo').length, vc=mediaFiles.filter(m=>m.type==='video').length;
-    if(!total){countBadge.style.display='none';document.getElementById('media-summary-row').style.display='none';return;}
-    let parts=[]; if(pc) parts.push(`${pc} photo${pc>1?'s':''}`); if(vc) parts.push(`${vc} video${vc>1?'s':''}`);
-    const label=parts.join(', ');
-    countBadge.style.display='block'; countBadge.innerHTML=`<i class="fa fa-paperclip me-1"></i> ${label} attached`;
-    document.getElementById('media-summary-row').style.display='flex';
-    document.getElementById('media-summary-count').textContent=label;
 }
 
+
+// SAVE PHOTO
+
+function savePhoto(type, file) {
+
+    if (capturedPhotos[type]) {
+
+        capturedPhotos[type].input.remove();
+
+        URL.revokeObjectURL(
+            capturedPhotos[type].url
+        );
+    }
+
+    const dataTransfer = new DataTransfer();
+
+    dataTransfer.items.add(file);
+
+    const hiddenInput = document.createElement('input');
+
+    hiddenInput.type = 'file';
+    hiddenInput.name = 'product_media';
+    hiddenInput.hidden = true;
+    hiddenInput.files = dataTransfer.files;
+
+    hiddenInputsEl.appendChild(hiddenInput);
+
+    const imageUrl = URL.createObjectURL(file);
+
+    capturedPhotos[type] = {
+        file: file,
+        input: hiddenInput,
+        url: imageUrl
+    };
+
+    const preview = document.getElementById('preview-' + type);
+
+    preview.innerHTML = '';
+
+    const image = document.createElement('img');
+
+    image.src = imageUrl;
+
+    preview.appendChild(image);
+
+    document.getElementById('card-' + type)
+        .classList.add('completed');
+
+    updateMediaStatus();
+}
+
+
+// OPTIONAL VIDEO
+
+function openVideoPicker() {
+
+    const oldInput = document.getElementById('video-camera-input');
+
+    if (oldInput) oldInput.remove();
+
+    const input = document.createElement('input');
+
+    input.type = 'file';
+    input.accept = 'video/*';
+    input.capture = 'environment';
+    input.hidden = true;
+    input.id = 'video-camera-input';
+
+    input.onchange = function () {
+
+        const file = input.files[0];
+
+        if (!file) {
+            input.remove();
+            return;
+        }
+
+        if (!file.type.startsWith('video/')) {
+            alert('Please select a valid video.');
+            input.remove();
+            return;
+        }
+
+        if (file.size > 25 * 1024 * 1024) {
+            alert('Video size should not exceed 25 MB.');
+            input.remove();
+            return;
+        }
+
+        saveVideo(file);
+
+        input.remove();
+    };
+
+    hiddenInputsEl.appendChild(input);
+
+    input.click();
+}
+
+
+function saveVideo(file) {
+
+    if (uploadedVideo) {
+
+        uploadedVideo.input.remove();
+
+        URL.revokeObjectURL(uploadedVideo.url);
+    }
+
+    const dataTransfer = new DataTransfer();
+
+    dataTransfer.items.add(file);
+
+    const hiddenInput = document.createElement('input');
+
+    hiddenInput.type = 'file';
+    hiddenInput.name = 'product_media';
+    hiddenInput.hidden = true;
+    hiddenInput.files = dataTransfer.files;
+
+    hiddenInputsEl.appendChild(hiddenInput);
+
+    const videoUrl = URL.createObjectURL(file);
+
+    uploadedVideo = {
+        file: file,
+        input: hiddenInput,
+        url: videoUrl
+    };
+
+    const preview = document.getElementById('preview-video');
+
+    preview.innerHTML = '';
+
+    const video = document.createElement('video');
+
+    video.src = videoUrl;
+    video.controls = true;
+    video.muted = true;
+     
+    video.onclick = function(event) {
+    event.stopPropagation();
+};
+
+    preview.appendChild(video);
+
+    document.getElementById('card-video')
+        .classList.add('completed');
+
+    document.getElementById('status-video').textContent =
+        'Video added · Tap to retake';
+
+    updateMediaStatus();
+}
+
+
+// UPDATE PHOTO COUNT AND SUMMARY
+
+function updateMediaStatus() {
+
+    const count = photoViews.filter(function (view) {
+        return !!capturedPhotos[view.id];
+    }).length;
+
+    document.getElementById('media-progress').textContent =
+        count + ' of 5 required photos captured';
+
+    document.getElementById('media-success').style.display =
+        count === 5 ? 'block' : 'none';
+
+    const photoCount = count;
+    const videoCount = uploadedVideo ? 1 : 0;
+
+    const total = photoCount + videoCount;
+
+    const countBadge = document.getElementById('media-count-badge');
+
+    const summaryRow = document.getElementById('media-summary-row');
+
+    if (total === 0) {
+
+        countBadge.style.display = 'none';
+        summaryRow.style.display = 'none';
+
+        return;
+    }
+
+    let parts = [];
+
+    if (photoCount) {
+        parts.push(photoCount + ' photos');
+    }
+
+    if (videoCount) {
+        parts.push('1 video');
+    }
+
+    const label = parts.join(', ');
+
+    countBadge.style.display = 'block';
+
+    countBadge.innerHTML =
+        '<i class="fa fa-paperclip me-1"></i> ' +
+        label + ' attached';
+
+    summaryRow.style.display = 'flex';
+
+    document.getElementById('media-summary-count').textContent =
+        label;
+}
+
+updateMediaStatus();
 // Customer Mode
 function setMode(mode) {
     currentMode = mode;
@@ -922,6 +1390,23 @@ function showPayStatus(type, msg) {
 /* ── validate form fields before submit ── */
 function validateForm() {
     let valid = true;
+        // All 5 shoe photos are mandatory
+
+    const photoCount = photoViews.filter(function(view) {
+        return !!capturedPhotos[view.id];
+    }).length;
+
+    if (photoCount !== 5) {
+
+        alert('Please capture all 5 shoe photos before submitting the order.');
+
+        document.getElementById('card-top').scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+
+        return false;
+    }
     const phone = document.getElementById('field-phone');
     if (phone.value.replace(/\D/g,'').length !== 10) { phone.classList.add('is-invalid'); valid = false; }
     const email = document.getElementById('field-email');
@@ -931,10 +1416,16 @@ function validateForm() {
         document.getElementById('service-error').scrollIntoView({behavior:'smooth', block:'center'});
         valid = false;
     }
-    if (document.getElementById('input_delivery_type').value === 'home') {
-        const addr = document.getElementById('delivery_address').value.trim();
-        if (!addr) { document.getElementById('delivery_address').classList.add('is-invalid'); valid = false; }
+
+    const city = document.getElementById('delivery_city');
+    if (!city.value.trim()) {
+        city.classList.add('is-invalid');
+        valid = false;
     }
+    // if (document.getElementById('input_delivery_type').value === 'home') {
+    //     const addr = document.getElementById('delivery_address').value.trim();
+    //     if (!addr) { document.getElementById('delivery_address').classList.add('is-invalid'); valid = false; }
+    // }
     const pincode = document.getElementById('delivery_pincode');
     if (pincode.value.trim() && pincode.value.trim().length !== 6) {
         pincode.classList.add('is-invalid'); valid = false;

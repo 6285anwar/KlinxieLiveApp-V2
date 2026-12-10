@@ -19,6 +19,7 @@ from app.utils import log_activity
 from decimal import Decimal, ROUND_HALF_UP
 import calendar
 from datetime import date
+from django.urls import reverse
 
 
 razorpay_client = razorpay.Client(
@@ -719,7 +720,7 @@ def store_scan_lookup(request):
             return JsonResponse({
                 'status': 'found',
                 'order_id': order.order_id,
-                'redirect_url': f'/store/orders/{order.order_id}/edit/',
+                'redirect_url': reverse('store_order_detail', args=[order.order_id]),
             })
 
         # Order exists, but belongs to another store
@@ -934,6 +935,7 @@ def store_order_detail(request, order_id):
 
     if request.method == "POST":
         action = request.POST.get("action", "").strip()
+        
 
         if action == "cancel_order":
             protected_statuses = (
@@ -942,7 +944,15 @@ def store_order_detail(request, order_id):
                 "Processing",
                 "Shipped",
             )
-
+            if order.order_type != "store":
+                messages.error(
+                    request,
+                    "Only Store-created orders can be cancelled."
+                )
+                return redirect(
+                    "store_order_detail",
+                    order_id=order_id,
+                )
             if order.order_status not in protected_statuses:
                 order.order_status = "Cancelled"
                 order.save(update_fields=["order_status"])
@@ -1015,9 +1025,9 @@ def store_order_detail(request, order_id):
         .last()
     )
 
-    store_can_edit = order.order_status in (
-        "Pending",
-        "verified",
+    store_can_edit = (
+        order.order_type == "store"
+        and order.order_status in ("Pending", "verified")
     )
 
     grand_total = Decimal(
@@ -1604,134 +1614,272 @@ def create_razorpay_order(request):
         return JsonResponse({'error': str(e)}, status=500)
 
 
+
 @store_login_required
 def verify_razorpay_payment(request):
+
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
+
     try:
-        data          = json.loads(request.body)
-        rz_order_id   = data.get('razorpay_order_id', '')
+        data = json.loads(request.body)
+
+        rz_order_id = data.get('razorpay_order_id', '')
         rz_payment_id = data.get('razorpay_payment_id', '')
-        rz_signature  = data.get('razorpay_signature', '')
+        rz_signature = data.get('razorpay_signature', '')
 
-        msg       = f"{rz_order_id}|{rz_payment_id}".encode()
-        secret    = settings.RAZORPAY_KEY_SECRET.encode()
-        generated = hmac.new(secret, msg, hashlib.sha256).hexdigest()
-        if generated != rz_signature:
-            return JsonResponse({'success': False, 'error': 'Invalid signature'}, status=400)
+        # Verify Razorpay signature
+        msg = f"{rz_order_id}|{rz_payment_id}".encode()
+        secret = settings.RAZORPAY_KEY_SECRET.encode()
 
-        store_id     = request.session.get('store_id')
-        store        = Store_db.objects.get(id=store_id)
-        order_id     = data.get('order_id')
+        generated = hmac.new(
+            secret,
+            msg,
+            hashlib.sha256
+        ).hexdigest()
+
+        if not hmac.compare_digest(generated, rz_signature):
+            return JsonResponse({
+                'success': False,
+                'error': 'Invalid signature'
+            }, status=400)
+
+        store_id = request.session.get('store_id')
+        store = Store_db.objects.get(id=store_id)
+
+        order_id = data.get('order_id')
         payment_type = data.get('payment_type', 'full')
-        amount_paid  = float(data.get('amount_paid', 0))
 
-        order = ServiceOrder_db.objects.get(order_id=order_id, store=store, order_type='store')
-
-        already_paid_sum = (
-            PaymentTransaction_db.objects.filter(order=order)
-            .aggregate(t=Sum('amount'))['t'] or Decimal('0')
+        order = ServiceOrder_db.objects.get(
+            order_id=order_id,
+            store=store,
+            order_type='store'
         )
-        balance_due = max(Decimal(str(order.total_amount)) - already_paid_sum, Decimal('0'))
 
-        if payment_type == 'full':
-            order.payment_status = 'Paid'
-            order.advance_amount = order.total_amount
-            txn_amount = float(balance_due) if balance_due > 0 else float(order.total_amount)
-        else:
-            order.payment_status = 'Advance'
-            order.advance_amount = amount_paid
-            txn_amount = amount_paid
+        from django.db import transaction
 
-        order.save()
+        with transaction.atomic():
 
-        already_logged = PaymentTransaction_db.objects.filter(
-            order=order, razorpay_payment_id=rz_payment_id
-        ).exists()
-        if not already_logged:
-            txn_count = PaymentTransaction_db.objects.filter(order=order).count()
-            PaymentTransaction_db.objects.create(
-                order               = order,
-                transaction_no      = txn_count + 1,
-                payment_type        = payment_type,
-                payment_method      = 'upi',
-                amount              = Decimal(str(txn_amount)),
-                razorpay_payment_id = rz_payment_id,
-                razorpay_order_id   = rz_order_id,
-                paid_by             = store.store_name,
+            order = ServiceOrder_db.objects.select_for_update().get(
+                pk=order.pk
             )
+
+            # Prevent duplicate transaction
+            existing_txn = PaymentTransaction_db.objects.filter(
+                order=order,
+                razorpay_payment_id=rz_payment_id
+            ).first()
+
+            if existing_txn:
+                return JsonResponse({
+                    'success': True,
+                    'order_id': order.order_id
+                })
+
+            already_paid_sum = (
+                PaymentTransaction_db.objects.filter(order=order)
+                .aggregate(t=Sum('amount'))['t']
+                or Decimal('0.00')
+            )
+
+            balance_due = max(
+                Decimal(str(order.total_amount)) - already_paid_sum,
+                Decimal('0.00')
+            )
+
+            if payment_type == 'full':
+
+                if balance_due <= 0:
+                    return JsonResponse({
+                        'success': False,
+                        'error': 'No balance amount is pending.'
+                    }, status=400)
+
+                txn_amount = balance_due
+
+            elif payment_type == 'advance':
+
+                amount_paid = Decimal(
+                    str(data.get('amount_paid', '0'))
+                )
+
+                if amount_paid <= 0 or amount_paid > balance_due:
+                    return JsonResponse({
+                        'success': False,
+                        'error': 'Invalid advance amount.'
+                    }, status=400)
+
+                txn_amount = amount_paid
+
+            else:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Invalid payment type.'
+                }, status=400)
+
+            txn_count = PaymentTransaction_db.objects.filter(
+                order=order
+            ).count()
+
+            PaymentTransaction_db.objects.create(
+                order=order,
+                transaction_no=txn_count + 1,
+                payment_type=payment_type,
+                payment_method='upi',
+                amount=txn_amount,
+                razorpay_payment_id=rz_payment_id,
+                razorpay_order_id=rz_order_id,
+                paid_by=store.store_name,
+            )
+
+            # IMPORTANT: Update actual order payment values
+            total_paid = already_paid_sum + txn_amount
+
+            order.paid_amount = total_paid
+            order.advance_amount = total_paid
+            order.payment_method = 'online'
+
+            # Model save() will now calculate correct payment_status
+            order.save(
+                update_fields=[
+                    'paid_amount',
+                    'advance_amount',
+                    'payment_method',
+                    'payment_status'
+                ]
+            )
+
             log_activity(
                 actor_name=store.store_name,
                 action="CREATE",
                 module="Payments",
                 source="Store",
                 comment=(
-                    f"Razorpay payment recorded for order #{order.order_id}. "
-                    f"Type: {payment_type}. Amount: ₹{txn_amount}."
+                    f"Razorpay payment recorded for order "
+                    f"#{order.order_id}. Type: {payment_type}. "
+                    f"Amount: ₹{txn_amount}."
                 )
             )
 
-        return JsonResponse({'success': True, 'order_id': order.order_id})
+        return JsonResponse({
+            'success': True,
+            'order_id': order.order_id
+        })
 
     except ServiceOrder_db.DoesNotExist:
-        return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
+        return JsonResponse({
+            'success': False,
+            'error': 'Order not found'
+        }, status=404)
+
     except Exception as e:
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
+
+
 
 
 @store_login_required
 def record_cash_payment(request):
+
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
+
     try:
-        data         = json.loads(request.body)
-        store_id     = request.session.get('store_id')
-        store        = Store_db.objects.get(id=store_id)
-        order_id     = data.get('order_id')
+        data = json.loads(request.body)
+
+        store_id = request.session.get('store_id')
+        store = Store_db.objects.get(id=store_id)
+
+        order_id = data.get('order_id')
         payment_type = data.get('payment_type', 'full')
-        advance_amt  = float(data.get('advance_amount', 0))
 
-        order = ServiceOrder_db.objects.get(order_id=order_id, store=store, order_type='store')
-
-        already_paid_sum = (
-            PaymentTransaction_db.objects.filter(order=order)
-            .aggregate(t=Sum('amount'))['t'] or Decimal('0')
+        order = ServiceOrder_db.objects.get(
+            order_id=order_id,
+            store=store,
+            order_type='store'
         )
-        balance_due = max(Decimal(str(order.total_amount)) - already_paid_sum, Decimal('0'))
 
-        if payment_type == 'full':
-            order.payment_status = 'Paid'
-            order.advance_amount = order.total_amount
-            txn_amount = float(balance_due) if balance_due > 0 else float(order.total_amount)
-        else:
-            order.payment_status = 'Advance'
-            order.advance_amount = advance_amt
-            txn_amount = advance_amt
+        from django.db import transaction
 
-        order.save()
+        with transaction.atomic():
 
-        already_full = payment_type == 'full' and PaymentTransaction_db.objects.filter(
-            order=order, payment_type='full'
-        ).exists()
-
-        already_advance = payment_type == 'advance' and PaymentTransaction_db.objects.filter(
-            order=order,
-            payment_type='advance',
-            amount=Decimal(str(txn_amount)),
-            created_at__gte=timezone.now() - timedelta(seconds=60)
-        ).exists()
-
-        if not already_full and not already_advance:
-            txn_count = PaymentTransaction_db.objects.filter(order=order).count()
-            PaymentTransaction_db.objects.create(
-                order          = order,
-                transaction_no = txn_count + 1,
-                payment_type   = payment_type,
-                payment_method = 'cash',
-                amount         = Decimal(str(txn_amount)),
-                paid_by        = store.store_name,
+            order = ServiceOrder_db.objects.select_for_update().get(
+                pk=order.pk
             )
-                        
+
+            already_paid_sum = (
+                PaymentTransaction_db.objects.filter(order=order)
+                .aggregate(t=Sum('amount'))['t']
+                or Decimal('0.00')
+            )
+
+            balance_due = max(
+                Decimal(str(order.total_amount)) - already_paid_sum,
+                Decimal('0.00')
+            )
+
+            if balance_due <= 0:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'This order is already fully paid.'
+                }, status=400)
+
+            if payment_type == 'full':
+
+                txn_amount = balance_due
+
+            elif payment_type == 'advance':
+
+                advance_amt = Decimal(
+                    str(data.get('advance_amount', '0'))
+                )
+
+                if advance_amt <= 0 or advance_amt > balance_due:
+                    return JsonResponse({
+                        'success': False,
+                        'error': 'Invalid advance amount.'
+                    }, status=400)
+
+                txn_amount = advance_amt
+
+            else:
+                return JsonResponse({
+                    'success': False,
+                    'error': 'Invalid payment type.'
+                }, status=400)
+
+            txn_count = PaymentTransaction_db.objects.filter(
+                order=order
+            ).count()
+
+            PaymentTransaction_db.objects.create(
+                order=order,
+                transaction_no=txn_count + 1,
+                payment_type=payment_type,
+                payment_method='cash',
+                amount=txn_amount,
+                paid_by=store.store_name,
+            )
+
+            # Update actual paid amount
+            total_paid = already_paid_sum + txn_amount
+
+            order.paid_amount = total_paid
+            order.advance_amount = total_paid
+            order.payment_method = 'cash_on_hand'
+
+            order.save(
+                update_fields=[
+                    'paid_amount',
+                    'advance_amount',
+                    'payment_method',
+                    'payment_status'
+                ]
+            )
+
             log_activity(
                 actor_name=store.store_name,
                 action="CREATE",
@@ -1743,14 +1891,22 @@ def record_cash_payment(request):
                 )
             )
 
-
-        return JsonResponse({'success': True, 'order_id': order.order_id})
+        return JsonResponse({
+            'success': True,
+            'order_id': order.order_id
+        })
 
     except ServiceOrder_db.DoesNotExist:
-        return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
-    except Exception as e:
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        return JsonResponse({
+            'success': False,
+            'error': 'Order not found'
+        }, status=404)
 
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
 
 # ─────────────────────────────────────────────
 # ORDER FORM (Create)
@@ -1948,6 +2104,11 @@ def store_order_form(request):
             special_instructions = special_instructions,
             total_amount         = total_amount,
             advance_amount       = advance_amount if payment_status == 'Advance' else Decimal('0'),
+            paid_amount=(
+                total_amount if payment_done and payment_type_val == 'full'
+                else advance_amount if payment_done and payment_type_val == 'advance'
+                else Decimal('0.00')
+            ),
             notes                = fee_note,
             pickup_date          = pickup_date,
             delivery_date        = delivery_date,
@@ -2062,14 +2223,35 @@ def store_order_form(request):
 # ─────────────────────────────────────────────
 @store_login_required
 def store_edit_order(request, order_id):
-    store_id   = request.session.get('store_id')
-    store      = Store_db.objects.get(id=store_id)
-    order      = ServiceOrder_db.objects.select_related(
-        'customer', 'service', 'service__category'
-    ).prefetch_related(
-        'items__service', 'media'
-    ).get(order_id=order_id, store=store, order_type='store')
+    store_id = request.session.get('store_id')
 
+    try:
+        store = Store_db.objects.get(id=store_id)
+    except Store_db.DoesNotExist:
+        request.session.flush()
+        return redirect('store_login')
+
+    try:
+        order = (
+            ServiceOrder_db.objects
+            .select_related(
+                'customer', 'service', 'service__category'
+            )
+            .prefetch_related(
+                'items__service', 'media'
+            )
+            .get(
+                order_id=order_id,
+                store=store,
+                order_type='store',
+            )
+        )
+    except ServiceOrder_db.DoesNotExist:
+        messages.error(
+            request,
+            'Only Store-created orders can be edited.'
+        )
+        return redirect('store_orders')
     services   = Service_db.objects.filter(status=True).select_related('category')
     categories = Category_db.objects.filter(status='active').order_by('category_name')
     current_service_ids = list(order.items.values_list('service_id', flat=True))
@@ -2752,6 +2934,7 @@ def store_service_report(request):
 
 
 
+
 @store_login_required
 def store_payouts(request):
 
@@ -2789,9 +2972,11 @@ def store_payouts(request):
                 total_commission=Sum('commission_amount')
             )
 
-            total_commission = totals['total_commission'] or Decimal('0.00')
+            monthly_commission = (
+                totals['total_commission'] or Decimal('0.00')
+            )
 
-            if total_commission > 0:
+            if monthly_commission > 0:
 
                 payout = MonthlyPayout_db.objects.filter(
                     store=store,
@@ -2808,8 +2993,10 @@ def store_payouts(request):
                     'start_date': date(year, month, 1),
                     'end_date': date(year, month, last_day),
                     'total_orders': totals['total_orders'] or 0,
-                    'total_order_amount': totals['total_order_amount'] or Decimal('0.00'),
-                    'total_commission': total_commission,
+                    'total_order_amount': (
+                        totals['total_order_amount'] or Decimal('0.00')
+                    ),
+                    'total_commission': monthly_commission,
                     'status': 'RELEASED' if payout else 'NOT RELEASED',
                 })
 
@@ -2819,13 +3006,22 @@ def store_payouts(request):
             else:
                 month -= 1
 
+    # Calculate total commission from all monthly payout records
+    total_commission = sum(
+        (
+            payout['total_commission']
+            for payout in monthly_payouts
+        ),
+        Decimal('0.00')
+    )
+
     context = {
         'store': store,
         'monthly_payouts': monthly_payouts,
+        'total_commission': total_commission,
     }
 
     return render(request, 'store/store_payouts.html', context)
-
 
 @store_login_required
 def store_payout_details(request, year, month):

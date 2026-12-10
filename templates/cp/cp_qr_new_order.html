@@ -299,7 +299,7 @@
         }
 
         .service-label:hover {
-            border-color: #2563eb;
+            /* border-color: #2563eb; */
             background: #eff6ff;
         }
 
@@ -323,98 +323,138 @@
             color: #2563eb;
             font-weight: 700;
         }
+/* MEDIA */
 
-        /* MEDIA */
+.media-instruction {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 14px;
+    line-height: 1.5;
+}
 
-        .media-pick-btns {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
+.camera-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
 
-        .media-pick-btn {
-            flex: 1;
-            padding: 11px 8px;
-            border: 2px solid #e5e7eb;
-            border-radius: 10px;
-            background: white;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-        }
+.camera-card {
+    border: 2px solid #dbeafe;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f8fafc;
+    cursor: pointer;
+    min-width: 0;
+    transition: .2s;
+}
 
-        .dropzone {
-            border: 2px dashed #93c5fd;
-            border-radius: 12px;
-            padding: 16px;
-            text-align: center;
-            cursor: pointer;
-            background: #eff6ff;
-        }
+.camera-card:active {
+    transform: scale(.98);
+}
 
-        .dropzone i {
-            font-size: 24px;
-            color: #2563eb;
-            margin-bottom: 6px;
-        }
+.camera-card.completed {
+    border-color: #16a34a;
+    background: #f0fdf4;
+}
 
-        .dropzone p {
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 2px;
-        }
+.camera-card-preview {
+    height: 125px;
+    background: #eff6ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #2563eb;
+    overflow: hidden;
+}
 
-        .dropzone small {
-            font-size: 11px;
-            color: #94a3b8;
-        }
+.camera-card-preview > i {
+    font-size: 27px;
+}
 
-        .preview-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin-top: 10px;
-        }
+.camera-card-preview > span {
+    font-size: 11px;
+    font-weight: 700;
+}
 
-        .prev-item {
-            position: relative;
-            aspect-ratio: 1;
-            border-radius: 8px;
-            overflow: hidden;
-            background: #f1f5f9;
-            border: 1.5px solid #e2e8f0;
-        }
+.camera-card-preview img,
+.camera-card-preview video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 
-        .prev-item img,
-        .prev-item video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+.camera-card-info {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
 
-        .type-tag {
-            position: absolute;
-            bottom: 3px;
-            left: 3px;
-            background: rgba(0,0,0,.55);
-            color: white;
-            font-size: 9px;
-            padding: 2px 5px;
-            border-radius: 4px;
-        }
+.camera-card-info strong {
+    color: #1e293b;
+    font-size: 13px;
+}
 
-        .rm-btn {
-            position: absolute;
-            top: 3px;
-            right: 3px;
-            background: rgba(220,38,38,.85);
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 20px;
-            height: 20px;
-            cursor: pointer;
-        }
+.camera-card-info small {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.camera-card.completed .camera-card-info small {
+    color: #15803d;
+    font-weight: 700;
+}
+
+.video-camera-card {
+    border-color: #c4b5fd;
+}
+
+.video-camera-card .camera-card-preview {
+    background: #f5f3ff;
+    color: #7c3aed;
+}
+
+.media-progress {
+    margin-top: 14px;
+    padding: 11px;
+    border-radius: 9px;
+    background: #eff6ff;
+    color: #1e40af;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+#media-complete-message {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f0fdf4;
+    color: #15803d;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+
+
+.camera-hint {
+    margin-top: 10px;
+    color: #64748b;
+    font-size: 11px;
+    text-align: center;
+}
+
+@media(max-width:360px) {
+    .camera-card-preview {
+        height: 105px;
+    }
+
+    .camera-card-info strong {
+        font-size: 12px;
+    }
+}
 
         /* SUMMARY */
 
@@ -877,11 +917,42 @@
                 value="{{ form_data.address|default:'' }}">
 
         </div>
+<!-- DELIVERY DETAILS -->
 
+<div class="row2">
+
+    <div class="field">
+        <label>City <span class="required">*</span></label>
+        <input type="text"
+               name="delivery_city"
+               id="delivery-city"
+               placeholder="Customer's city"
+               value="{{ form_data.delivery_city|default:'' }}">
+    </div>
+
+    <div class="field">
+        <label>Pincode</label>
+        <input type="text"
+               name="delivery_pincode"
+               id="delivery-pincode"
+               placeholder="6-digit pincode"
+               value="{{ form_data.delivery_pincode|default:'' }}"
+               maxlength="10"
+               inputmode="numeric">
     </div>
 
 </div>
 
+<div class="field">
+    <label>Delivery Address <span class="required">*</span></label>
+    <textarea name="delivery_address"
+              id="delivery-address"
+              placeholder="Customer's full delivery address">{{ form_data.delivery_address|default:'' }}</textarea>
+</div>
+    
+
+</div>
+</div>
 
 <!-- ========================================================= -->
 <!-- 2 ITEM -->
@@ -1035,7 +1106,7 @@
 <!-- 4 DELIVERY -->
 <!-- ========================================================= -->
 
-<div class="section">
+<!-- <div class="section">
 
     <div class="section-title">
         <i class="fa fa-truck"></i>
@@ -1127,88 +1198,108 @@
 
     </div>
 
-</div>
+</div> -->
 
 
 <!-- 5 MEDIA -->
-<!-- ========================================================= -->
-
 <div class="section">
 
     <div class="section-title">
-        <i class="fa fa-photo-film"></i>
-        Photos & Videos
+        <i class="fa fa-camera"></i>
+        Shoe Photos & Video
     </div>
 
-    <div class="media-pick-btns">
+  
+    <div class="camera-card-grid">
 
-        <button
-            type="button"
-            class="media-pick-btn"
-            onclick="document.getElementById('pick-photo').click()">
+        <div class="camera-card" id="card-top"
+             onclick="openCamera('top')">
+            <div class="camera-card-preview" id="preview-top">
+                <i class="fa fa-camera"></i>
+                <span>Tap to Capture</span>
+            </div>
+            <div class="camera-card-info">
+                <strong>Top View</strong>
+                
+            </div>
+        </div>
 
-            <i class="fa fa-camera"></i>
-            Photos
+        <div class="camera-card" id="card-bottom"
+             onclick="openCamera('bottom')">
+            <div class="camera-card-preview" id="preview-bottom">
+                <i class="fa fa-camera"></i>
+                <span>Tap to Capture</span>
+            </div>
+            <div class="camera-card-info">
+                <strong>Bottom View</strong>
+                
+            </div>
+        </div>
 
-        </button>
+        <div class="camera-card" id="card-front"
+             onclick="openCamera('front')">
+            <div class="camera-card-preview" id="preview-front">
+                <i class="fa fa-camera"></i>
+                <span>Tap to Capture</span>
+            </div>
+            <div class="camera-card-info">
+                <strong>Front View</strong>
+                
+            </div>
+        </div>
 
-        <button
-            type="button"
-            class="media-pick-btn"
-            onclick="document.getElementById('pick-video').click()">
+        <div class="camera-card" id="card-back"
+             onclick="openCamera('back')">
+            <div class="camera-card-preview" id="preview-back">
+                <i class="fa fa-camera"></i>
+                <span>Tap to Capture</span>
+            </div>
+            <div class="camera-card-info">
+                <strong>Back View</strong>
+                
+            </div>
+        </div>
 
-            <i class="fa fa-video"></i>
-            Videos
+        <div class="camera-card" id="card-side"
+             onclick="openCamera('side')">
+            <div class="camera-card-preview" id="preview-side">
+                <i class="fa fa-camera"></i>
+                <span>Tap to Capture</span>
+            </div>
+            <div class="camera-card-info">
+                <strong>Side View</strong>
+                
+            </div>
+        </div>
 
-        </button>
+        <div class="camera-card video-camera-card" id="card-video"
+             onclick="openCamera('video')">
+            <div class="camera-card-preview" id="preview-video">
+                <i class="fa fa-video"></i>
+                <span>Tap to Record</span>
+            </div>
+            <div class="camera-card-info">
+                <strong>Video</strong>
+                <small id="status-video">Optional</small>
+            </div>
+        </div>
 
     </div>
 
-    <input
-        type="file"
-        id="pick-photo"
-        accept="image/*"
-        multiple
-        style="display:none;"
-        onchange="handleFiles(this.files)">
-
-    <input
-        type="file"
-        id="pick-video"
-        accept="video/*"
-        multiple
-        style="display:none;"
-        onchange="handleFiles(this.files)">
-
-    <div
-        class="dropzone"
-        id="dropzone"
-        ondragover="event.preventDefault();this.classList.add('drag-over')"
-        ondragleave="this.classList.remove('drag-over')"
-        ondrop="onDrop(event)">
-
-        <i class="fa fa-cloud-arrow-up"></i>
-
-        <p>Drag & drop here</p>
-
-        <small>
-            Photos up to 10 MB · Videos up to 100 MB
-        </small>
-
+    <div class="media-progress" id="media-progress">
+        0 of 5 required photos captured
     </div>
 
-    <div
-        class="preview-grid"
-        id="preview-grid">
+    <div id="media-complete-message" style="display:none;">
+        <i class="fa fa-circle-check"></i>
+        All 5 required photos captured. You can submit the order.
     </div>
 
 </div>
 
 
-<!-- ========================================================= -->
-<!-- ========================================================= -->
 <!-- 6 SUMMARY -->
-<!-- ========================================================= -->
+
 
 <div class="section">
 
@@ -1331,7 +1422,7 @@ let payType = 'full';
 
 let paymentMethod = 'online';
 
-let mediaFiles = [];
+
 
 let lookupTimer = null;
 
@@ -1432,6 +1523,10 @@ function onPhoneInput(el) {
                 clearFill('field-email');
                 clearFill('field-address');
 
+                clearFill('delivery-city');
+                clearFill('delivery-pincode');
+                clearFill('delivery-address');
+
                 card.className = 'customer-card new';
 
                 document.getElementById(
@@ -1492,166 +1587,295 @@ function clearFill(id) {
 
 
 /* =========================================================
-   MEDIA
+   CAMERA CAPTURE - 5 REQUIRED PHOTOS + OPTIONAL VIDEO
 ========================================================= */
 
-function handleFiles(fileList) {
+const photoViews = [
+    { id: 'top', title: 'Top View' },
+    { id: 'bottom', title: 'Bottom View' },
+    { id: 'front', title: 'Front View' },
+    { id: 'back', title: 'Back View' },
+    { id: 'side', title: 'Side View' }
+];
 
-    Array.from(fileList).forEach(file => {
+let capturedPhotos = {};
+let uploadedVideo = null;
 
-        const isImg =
-            file.type.startsWith('image/');
 
-        const isVid =
-            file.type.startsWith('video/');
+/* OPEN DEVICE CAMERA FOR SELECTED VIEW */
 
-        if (!isImg && !isVid) {
+function openCamera(type) {
 
-            alert(
-                file.name +
-                ' is not supported.'
-            );
+    if (type === 'video') {
+        openVideoPicker();
+        return;
+    }
 
+    const existingInput = document.getElementById('camera-input-' + type);
+
+    if (existingInput) {
+        existingInput.remove();
+    }
+
+    const input = document.createElement('input');
+
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'environment';
+    input.id = 'camera-input-' + type;
+    input.style.display = 'none';
+
+    input.onchange = async function () {
+        const file = input.files[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+            alert('Please capture a valid image.');
+            input.remove();
             return;
         }
 
-        if (
-            isImg &&
-            file.size > 10 * 1024 * 1024
-        ) {
-
-            alert(
-                file.name +
-                ' exceeds 10 MB.'
-            );
-
-            return;
+        try {
+            const webpFile = await compressToWebP(file);
+            await savePhoto(type, webpFile);
+        } catch (error) {
+            console.error(error);
+            alert('Unable to compress photo. Please try again.');
         }
 
-        if (
-            isVid &&
-            file.size > 100 * 1024 * 1024
-        ) {
+        input.remove();
+    };
 
-            alert(
-                file.name +
-                ' exceeds 100 MB.'
+    document.getElementById('hidden-file-inputs').appendChild(input);
+
+    input.click();
+}
+
+
+/* SAVE PHOTO AND DISPLAY IN SAME CARD */
+
+/* COMPRESS IMAGE AND CONVERT TO WEBP */
+
+function compressToWebP(file) {
+    return new Promise((resolve, reject) => {
+        const image = new Image();
+        const imageUrl = URL.createObjectURL(file);
+
+        image.onload = function () {
+            URL.revokeObjectURL(imageUrl);
+
+            const maxWidth = 1600;
+            const maxHeight = 1600;
+
+            let width = image.width;
+            let height = image.height;
+
+            const ratio = Math.min(
+                maxWidth / width,
+                maxHeight / height,
+                1
             );
 
-            return;
-        }
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
 
-        const id =
-            Date.now() + Math.random();
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
 
-        const url =
-            URL.createObjectURL(file);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0, width, height);
 
-        const dt = new DataTransfer();
+            canvas.toBlob(blob => {
+                if (!blob) {
+                    reject(new Error('WebP conversion failed'));
+                    return;
+                }
 
-        dt.items.add(file);
+                const webpFile = new File(
+                    [blob],
+                    file.name.replace(/\.[^/.]+$/, '') + '.webp',
+                    {
+                        type: 'image/webp',
+                        lastModified: Date.now()
+                    }
+                );
 
-        const input =
-            document.createElement('input');
+                resolve(webpFile);
 
-        input.type = 'file';
+            }, 'image/webp', 0.80);
+        };
 
-        input.name =
-            isImg ? 'photos' : 'videos';
+        image.onerror = function () {
+            URL.revokeObjectURL(imageUrl);
+            reject(new Error('Image loading failed'));
+        };
 
-        input.style.display = 'none';
-
-        input.files = dt.files;
-
-        document
-            .getElementById('hidden-file-inputs')
-            .appendChild(input);
-
-        mediaFiles.push({
-            id: id,
-            type: isImg ? 'photo' : 'video',
-            url: url,
-            inputEl: input
-        });
-
-        const item =
-            document.createElement('div');
-
-        item.className = 'prev-item';
-
-        item.id = 'prev-' + id;
-
-        item.innerHTML =
-            isImg
-            ?
-            `<img src="${url}">
-             <span class="type-tag">Photo</span>`
-            :
-            `<video src="${url}" muted preload="metadata"></video>
-             <span class="type-tag">Video</span>`;
-
-        const removeBtn =
-            document.createElement('button');
-
-        removeBtn.type = 'button';
-
-        removeBtn.className = 'rm-btn';
-
-        removeBtn.textContent = '×';
-
-        removeBtn.onclick = () =>
-            removeMedia(id);
-
-        item.appendChild(removeBtn);
-
-        document
-            .getElementById('preview-grid')
-            .appendChild(item);
-
+        image.src = imageUrl;
     });
-
 }
 
 
-function onDrop(event) {
+/* SAVE COMPRESSED WEBP PHOTO */
 
-    event.preventDefault();
+async function savePhoto(type, file) {
 
-    document
-        .getElementById('dropzone')
-        .classList.remove('drag-over');
-
-    handleFiles(
-        event.dataTransfer.files
-    );
-
-}
-
-
-function removeMedia(id) {
-
-    const media =
-        mediaFiles.find(x => x.id === id);
-
-    if (media) {
-
-        media.inputEl.remove();
-
-        URL.revokeObjectURL(media.url);
-
+    if (capturedPhotos[type]) {
+        capturedPhotos[type].input.remove();
+        URL.revokeObjectURL(capturedPhotos[type].url);
     }
 
-    mediaFiles =
-        mediaFiles.filter(x => x.id !== id);
+    const dt = new DataTransfer();
+    dt.items.add(file);
 
-    const element =
-        document.getElementById('prev-' + id);
+    const hiddenInput = document.createElement('input');
 
-    if (element) {
-        element.remove();
+    hiddenInput.type = 'file';
+    hiddenInput.name = 'photos';
+    hiddenInput.style.display = 'none';
+    hiddenInput.files = dt.files;
+
+    document.getElementById('hidden-file-inputs')
+        .appendChild(hiddenInput);
+
+    const photoUrl = URL.createObjectURL(file);
+
+    capturedPhotos[type] = {
+        file: file,
+        input: hiddenInput,
+        url: photoUrl
+    };
+
+    const preview = document.getElementById('preview-' + type);
+    preview.innerHTML = '';
+
+    const image = document.createElement('img');
+    image.src = photoUrl;
+
+    preview.appendChild(image);
+
+    document.getElementById('card-' + type)
+        .classList.add('completed');
+
+    updateMediaStatus();
+}
+
+/* OPTIONAL VIDEO CAPTURE */
+
+function openVideoPicker() {
+
+    const oldInput = document.getElementById('video-camera-input');
+
+    if (oldInput) oldInput.remove();
+
+    const input = document.createElement('input');
+
+    input.type = 'file';
+    input.accept = 'video/*';
+    input.capture = 'environment';
+    input.id = 'video-camera-input';
+    input.style.display = 'none';
+
+    input.onchange = function () {
+
+        const file = input.files[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith('video/')) {
+            alert('Please select a valid video.');
+            input.remove();
+            return;
+        }
+
+        if (file.size > 100 * 1024 * 1024) {
+            alert('Video size must be below 100 MB.');
+            input.remove();
+            return;
+        }
+
+        saveVideo(file);
+        input.remove();
+    };
+
+    document.getElementById('hidden-file-inputs').appendChild(input);
+
+    input.click();
+}
+
+
+/* SAVE VIDEO */
+
+function saveVideo(file) {
+
+    if (uploadedVideo) {
+        uploadedVideo.input.remove();
+        URL.revokeObjectURL(uploadedVideo.url);
     }
 
+    const dt = new DataTransfer();
+    dt.items.add(file);
+
+    const hiddenInput = document.createElement('input');
+
+    hiddenInput.type = 'file';
+    hiddenInput.name = 'videos';
+    hiddenInput.style.display = 'none';
+    hiddenInput.files = dt.files;
+
+    document.getElementById('hidden-file-inputs')
+        .appendChild(hiddenInput);
+
+    const videoUrl = URL.createObjectURL(file);
+
+    uploadedVideo = {
+        file: file,
+        input: hiddenInput,
+        url: videoUrl
+    };
+
+    const preview = document.getElementById('preview-video');
+
+    preview.innerHTML = '';
+
+    const video = document.createElement('video');
+
+    video.src = videoUrl;
+    video.controls = true;
+    video.muted = true;
+
+    preview.appendChild(video);
+
+    document.getElementById('card-video')
+        .classList.add('completed');
+
+    document.getElementById('status-video')
+        .textContent = '✓ Recorded · Retake';
 }
+
+
+/* UPDATE REQUIRED PHOTO COUNT */
+
+function updateMediaStatus() {
+
+    const count = photoViews.filter(view => {
+        return !!capturedPhotos[view.id];
+    }).length;
+
+    document.getElementById('media-progress').textContent =
+        count + ' of 5 required photos captured';
+
+    document.getElementById('media-complete-message').style.display =
+        count === 5 ? 'block' : 'none';
+
+}
+
+updateMediaStatus();
+
+/* INITIALIZE MEDIA SECTION */
+
+
 
 
 /* =========================================================
@@ -1707,7 +1931,11 @@ function setPaymentMethod(method = 'online') {
     document.getElementById('hid_advance_amount').value =
         grandTotal.toFixed(2);
 
-    document.getElementById('rz-note').style.display = 'block';
+    const rzNote = document.getElementById('rz-note');
+
+    if (rzNote) {
+        rzNote.style.display = 'block';
+    }
 
     const button = document.getElementById('pay-btn');
     button.classList.remove('cash-btn');
@@ -1728,38 +1956,38 @@ function setPaymentMethod(method = 'online') {
    DELIVERY
 ========================================================= */
 
-function setDelivery(type) {
+// function setDelivery(type) {
 
-    const deliveryType = type === 'home' ? 'home' : 'store';
+//     const deliveryType = type === 'home' ? 'home' : 'store';
 
-    document.getElementById('delivery-type-input').value = deliveryType;
+//     document.getElementById('delivery-type-input').value = deliveryType;
 
-    document.getElementById('tab-store').classList.toggle(
-        'active',
-        deliveryType === 'store'
-    );
+//     document.getElementById('tab-store').classList.toggle(
+//         'active',
+//         deliveryType === 'store'
+//     );
 
-    document.getElementById('tab-home').classList.toggle(
-        'active',
-        deliveryType === 'home'
-    );
+//     document.getElementById('tab-home').classList.toggle(
+//         'active',
+//         deliveryType === 'home'
+//     );
 
-    const homeFields = document.getElementById('home-fields');
-    const city = document.getElementById('delivery-city');
-    const address = document.getElementById('delivery-address');
+//     const homeFields = document.getElementById('home-fields');
+//     const city = document.getElementById('delivery-city');
+//     const address = document.getElementById('delivery-address');
 
-    homeFields.style.display =
-        deliveryType === 'home' ? 'block' : 'none';
+//     homeFields.style.display =
+//         deliveryType === 'home' ? 'block' : 'none';
 
-    // Store pickup must not submit or validate delivery-only fields.
-    city.required = deliveryType === 'home';
-    address.required = deliveryType === 'home';
+//     // Store pickup must not submit or validate delivery-only fields.
+//     city.required = deliveryType === 'home';
+//     address.required = deliveryType === 'home';
 
-    city.disabled = deliveryType !== 'home';
-    document.getElementById('delivery-pincode').disabled =
-        deliveryType !== 'home';
-    address.disabled = deliveryType !== 'home';
-}
+//     city.disabled = deliveryType !== 'home';
+//     document.getElementById('delivery-pincode').disabled =
+//         deliveryType !== 'home';
+//     address.disabled = deliveryType !== 'home';
+// }
 
 
 /* =========================================================
@@ -1797,6 +2025,28 @@ function showStatus(type, message) {
 ========================================================= */
 
 async function processOrder() {
+
+
+
+        // 5 PHOTO VALIDATION - VIDEO IS OPTIONAL
+
+const photoCount = photoViews.filter(view => {
+    return !!capturedPhotos[view.id];
+}).length;
+
+if (photoCount !== 5) {
+
+    showOrderErrors([
+        'Please capture all 5 shoe photos before submitting the order.'
+    ]);
+
+    document.getElementById('card-top').scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+    });
+
+    return;
+}
 
     // -----------------------------------------------------
     // 1. VALIDATE CUSTOMER DETAILS
@@ -1867,26 +2117,42 @@ async function processOrder() {
     // 4. VALIDATE DELIVERY DETAILS
     // -----------------------------------------------------
 
-    const deliveryType =
-        document.getElementById('delivery-type-input').value;
 
-    if (deliveryType === 'home') {
+    const cityField = document.getElementById('delivery-city');
+    const addressField = document.getElementById('delivery-address');
 
-        const cityField = document.getElementById('delivery-city');
-        const addressField = document.getElementById('delivery-address');
-
-        if (!cityField.value.trim()) {
-            showOrderErrors(['Please enter delivery city.']);
-            cityField.focus();
-            return;
-        }
-
-        if (!addressField.value.trim()) {
-            showOrderErrors(['Please enter delivery address.']);
-            addressField.focus();
-            return;
-        }
+    if (!cityField.value.trim()) {
+        alert('Please enter delivery city.');
+        cityField.focus();
+        return;
     }
+
+    if (!addressField.value.trim()) {
+        alert('Please enter delivery address.');
+        addressField.focus();
+        return;
+    }
+
+    // const deliveryType =
+    //     document.getElementById('delivery-type-input').value;
+
+    // if (deliveryType === 'home') {
+
+    //     const cityField = document.getElementById('delivery-city');
+    //     const addressField = document.getElementById('delivery-address');
+
+    //     if (!cityField.value.trim()) {
+    //         showOrderErrors(['Please enter delivery city.']);
+    //         cityField.focus();
+    //         return;
+    //     }
+
+    //     if (!addressField.value.trim()) {
+    //         showOrderErrors(['Please enter delivery address.']);
+    //         addressField.focus();
+    //         return;
+    //     }
+    // }
 
     // -----------------------------------------------------
     // 5. ALL VALIDATIONS PASSED - START RAZORPAY
@@ -1899,6 +2165,16 @@ async function processOrder() {
     document.getElementById('hid_payment_type').value = 'full';
     document.getElementById('hid_advance_amount').value =
         grandTotal.toFixed(2);
+
+     // Keep photo files in Top, Bottom, Front, Back, Side order.
+
+const hiddenInputs = document.getElementById('hidden-file-inputs');
+
+photoViews.forEach(view => {
+    if (capturedPhotos[view.id]) {
+        hiddenInputs.appendChild(capturedPhotos[view.id].input);
+    }
+});
 
     // Razorpay Checkout opens only after all checks above pass.
     // Validate using the existing order URL
@@ -2117,10 +2393,10 @@ document.addEventListener(
         }
 
 
-        const savedDeliveryType =
-            document.getElementById('delivery-type-input').value || 'store';
+        // const savedDeliveryType =
+        //     document.getElementById('delivery-type-input').value || 'store';
 
-        setDelivery(savedDeliveryType);
+        // setDelivery(savedDeliveryType);
 
         // Online payment and full payment are mandatory.
         setPaymentMethod('online');

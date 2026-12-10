@@ -207,7 +207,7 @@
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <div>
             <ul class="breadcrumb mb-1">
-                <li class="breadcrumb-item"><a href="{% url 'store_home' %}">Store</a></li>
+                <li class="breadcrumb-item">Store</li>
                 <li class="breadcrumb-item"><a href="{% url 'store_orders' %}">Orders</a></li>
                 <li class="breadcrumb-item"><a href="{% url 'store_order_detail' order.order_id %}">{{ order.order_id }}</a></li>
                 <li class="breadcrumb-item active fw-bold">Edit</li>
@@ -243,33 +243,65 @@
                 <!-- ── CUSTOMER INFO ── -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-user"></i> Customer Information</div>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">Full Name <span class="text-danger">*</span></label>
-                            <input type="text" name="customer_name" id="field-name" class="form-control"
-                                   required value="{{ order.customer.customer_name }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Phone Number <span class="text-danger">*</span></label>
-                            <input type="tel" name="phone" id="field-phone" class="form-control"
-                                   required maxlength="10"
-                                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); validatePhone(this)"
-                                   value="{{ order.customer.phone }}">
-                            <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" class="form-control"
-                                   oninput="validateEmail(this)"
-                                   value="{{ order.customer.email|default:'' }}">
-                            <div class="invalid-feedback">Please enter a valid email address.</div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Address</label>
-                            <input type="text" name="address" class="form-control"
-                                   value="{{ order.customer.address|default:'' }}">
-                        </div>
-                    </div>
+                    
+<div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label">Full Name <span class="text-danger">*</span></label>
+        <input type="text" name="customer_name" id="field-name" class="form-control"
+               required value="{{ order.customer.customer_name }}">
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+        <input type="tel" name="phone" id="field-phone" class="form-control"
+               required maxlength="10"
+               oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); validatePhone(this)"
+               value="{{ order.customer.phone }}">
+        <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-control"
+               oninput="validateEmail(this)"
+               value="{{ order.customer.email|default:'' }}">
+        <div class="invalid-feedback">Please enter a valid email address.</div>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Address</label>
+        <input type="text" name="address" class="form-control"
+               value="{{ order.customer.address|default:'' }}">
+    </div>
+
+    <div class="col-md-8">
+        <label class="form-label">City <span class="text-danger">*</span></label>
+        <input type="text" name="delivery_city" id="delivery_city"
+               class="form-control" required
+               value="{{ order.delivery_city|default:'' }}">
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Pincode</label>
+        <input type="text" name="delivery_pincode" id="delivery_pincode"
+               class="form-control" placeholder="e.g. 673001"
+               maxlength="6"
+               oninput="this.value=this.value.replace(/\D/g,'').slice(0,6); validatePincode(this)"
+               value="{{ order.delivery_pincode|default:'' }}">
+        <div class="invalid-feedback">Enter a valid 6-digit pincode.</div>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Delivery Address
+            <span class="text-danger" id="delivery-address-required"
+                  {% if order.delivery_type != 'home' %}style="display:none;"{% endif %}>*</span>
+        </label>
+        <textarea name="delivery_address" id="delivery_address"
+                  class="form-control" rows="2"
+                  {% if order.delivery_type == 'home' %}required{% endif %}>{{ order.delivery_address|default:'' }}</textarea>
+    </div>
+</div>
+
                 </div>
 
                 <!-- ── PRODUCT DETAILS ── -->
@@ -406,7 +438,7 @@
                 </div>
 
                 <!-- ── DELIVERY ── -->
-                <div class="form-section">
+                <!-- <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-truck"></i> Delivery Details</div>
                     <div class="d-flex gap-3 mb-3">
                         <div class="delivery-btn {% if order.delivery_type == 'store' %}active{% endif %}"
@@ -417,10 +449,10 @@
                              id="delivery-home" onclick="setDelivery('home')">
                             <i class="fa fa-home"></i> Home Delivery
                         </div>
-                    </div>
+                    </div> -->
 
                     <!-- City + Pincode side by side -->
-                    <div class="row g-3 mb-3">
+                    <!-- <div class="row g-3 mb-3">
                         <div class="col-8">
                             <label class="form-label">City <span class="text-danger">*</span></label>
                             <input type="text" name="delivery_city" id="delivery_city" class="form-control"
@@ -442,7 +474,7 @@
                         <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
                         <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2">{{ order.delivery_address|default:'' }}</textarea>
                     </div>
-                </div>
+                </div> -->
 
             </div>
 
@@ -826,12 +858,28 @@ function updateMediaSummary() {
 }
 
 // ─── Delivery ─────────────────────────────────────────────────────────────────
+
 function setDelivery(type) {
     document.getElementById('input_delivery_type').value = type;
-    document.getElementById('delivery-store').classList.toggle('active', type === 'store');
-    document.getElementById('delivery-home').classList.toggle('active',  type === 'home');
-    document.getElementById('home-address-section').style.display = type === 'home' ? 'block' : 'none';
-    document.getElementById('delivery_address').required = type === 'home';
+
+    document.getElementById('delivery-store')
+        .classList.toggle('active', type === 'store');
+
+    document.getElementById('delivery-home')
+        .classList.toggle('active', type === 'home');
+
+    const address = document.getElementById('delivery_address');
+    const requiredLabel = document.getElementById('delivery-address-required');
+
+    address.required = type === 'home';
+
+    if (requiredLabel) {
+        requiredLabel.style.display = type === 'home' ? 'inline' : 'none';
+    }
+
+    if (type !== 'home') {
+        address.classList.remove('is-invalid');
+    }
 }
 
 // ─── Total ─────────────────────────────────────────────────────────────────────
@@ -1028,38 +1076,70 @@ function validatePincode(input) {
     input.classList.toggle('is-invalid', val.length !== 6);
 }
 
+
 document.getElementById('editForm').addEventListener('submit', function (e) {
     let valid = true;
 
+    // Phone validation
     const phone = document.getElementById('field-phone');
     if (phone.value.replace(/\D/g, '').length !== 10) {
-        phone.classList.add('is-invalid'); valid = false;
+        phone.classList.add('is-invalid');
+        valid = false;
+    } else {
+        phone.classList.remove('is-invalid');
     }
 
+    // Email validation
     const email = document.querySelector('input[name="email"]');
-    if (email.value.trim() && !validateEmail(email)) valid = false;
+    if (email.value.trim() && !validateEmail(email)) {
+        valid = false;
+    }
 
+    // Service validation
     if (!document.querySelector('input[name="service_id"]:checked')) {
         document.getElementById('service-error').classList.add('visible');
         valid = false;
     }
 
-    if (document.getElementById('input_delivery_type').value === 'home') {
-        const addr = document.getElementById('delivery_address').value.trim();
-        if (!addr) {
-            document.getElementById('delivery_address').classList.add('is-invalid');
+    // City validation
+    const city = document.getElementById('delivery_city');
+
+    if (!city.value.trim()) {
+        city.classList.add('is-invalid');
+        valid = false;
+    } else {
+        city.classList.remove('is-invalid');
+    }
+
+    // Home delivery address validation
+    const deliveryType = document.getElementById('input_delivery_type').value;
+    const address = document.getElementById('delivery_address');
+
+    if (deliveryType === 'home') {
+        if (!address.value.trim()) {
+            address.classList.add('is-invalid');
             valid = false;
+        } else {
+            address.classList.remove('is-invalid');
         }
     }
 
-    // Validate pincode if filled
+    // Pincode validation (optional, but if entered must be 6 digits)
     const pincode = document.getElementById('delivery_pincode');
+
     if (pincode.value.trim() && pincode.value.trim().length !== 6) {
-        pincode.classList.add('is-invalid'); valid = false;
+        pincode.classList.add('is-invalid');
+        valid = false;
+    } else {
+        pincode.classList.remove('is-invalid');
     }
 
-    if (!valid) { e.preventDefault(); return; }
+    if (!valid) {
+        e.preventDefault();
+        return;
+    }
 });
+
 
 // Init
 updatePayBtn();

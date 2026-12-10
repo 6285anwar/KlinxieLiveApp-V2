@@ -344,69 +344,91 @@
     <div class="col-12 col-xl-8 col-xxl-9">
 
       <!-- Services Table -->
-      <div class="table-responsive scrollbar mb-2">
-        <table class="table fs-9 mb-0 border-top border-translucent">
-          <thead>
-            <tr>
-              <th class="align-middle fs-10 text-body-tertiary" style="min-width:280px;">SERVICE</th>
-              <th class="align-middle fs-10 text-body-tertiary" style="width:180px;">CATEGORY</th>
-              <th class="align-middle fs-10 text-body-tertiary text-end" style="width:140px;">PRICE</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% if order_items %}
-              {% for item in order_items %}
-              <tr>
-                <td class="align-middle py-3">
-                  <p class="fw-semibold text-body-emphasis mb-0">
-                    {{ item.service.get_service_name_display }}
-                  </p>
-                  {% if item.service.service_description %}
-                  <span class="fs-10 text-body-tertiary">
-                    {{ item.service.service_description|truncatechars:60 }}
-                  </span>
-                  {% endif %}
-                </td>
-                <td class="align-middle py-3 text-body-tertiary">
-                  {{ item.service.category.category_name|default:"—" }}
-                </td>
-                <td class="align-middle py-3 text-end fw-bold text-body-emphasis">
-                  ₹{{ item.price|floatformat:2 }}
-                </td>
-              </tr>
-              {% endfor %}
-            {% elif order.service %}
-              <tr>
-                <td class="align-middle py-3">
-                  <p class="fw-semibold text-body-emphasis mb-0">
-                    {{ order.service.get_service_name_display }}
-                  </p>
-                </td>
-                <td class="align-middle py-3 text-body-tertiary">
-                  {{ order.service.category.category_name|default:"—" }}
-                </td>
-                <td class="align-middle py-3 text-end fw-bold text-body-emphasis">
-                  ₹{{ order.total_amount|floatformat:2 }}
-                </td>
-              </tr>
-            {% else %}
-              <tr>
-                <td colspan="3" class="text-center text-body-tertiary py-4">
-                  No services recorded.
-                </td>
-              </tr>
-            {% endif %}
-          </tbody>
-        </table>
-      </div>
+       
+<!-- Services Card -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold">
+            
+            Services
+        </h5>
+    </div>
 
-      <!-- Services subtotal -->
-      <div class="d-flex justify-content-between align-items-center py-3
-                  border-bottom border-translucent border-dashed mb-6">
-        <p class="text-body-emphasis fw-semibold mb-0">Services subtotal :</p>
-        <p class="text-body-emphasis fw-bold mb-0">₹{{ service_subtotal|floatformat:2 }}</p>
-      </div>
+    <div class="card-body p-0">
+        <div class="table-responsive scrollbar">
+            <table class="table fs-9 mb-0">
+                <thead>
+                    <tr>
+                        <th class="align-middle fs-10 text-body-tertiary ps-4"
+                            style="min-width:280px;">SERVICE</th>
+                        <th class="align-middle fs-10 text-body-tertiary"
+                            style="width:180px;">CATEGORY</th>
+                        <th class="align-middle fs-10 text-body-tertiary text-end pe-4"
+                            style="width:140px;">PRICE</th>
+                    </tr>
+                </thead>
 
+                <tbody>
+                    {% if order_items %}
+                        {% for item in order_items %}
+                        <tr>
+                            <td class="align-middle py-3 ps-4">
+                                <p class="fw-semibold text-body-emphasis mb-0">
+                                    {{ item.service.get_service_name_display }}
+                                </p>
+                                {% if item.service.service_description %}
+                                <span class="fs-10 text-body-tertiary">
+                                    {{ item.service.service_description|truncatechars:60 }}
+                                </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="align-middle py-3 text-body-tertiary">
+                                {{ item.service.category.category_name|default:"—" }}
+                            </td>
+
+                            <td class="align-middle py-3 text-end fw-bold text-body-emphasis pe-4">
+                                ₹{{ item.price|floatformat:2 }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    {% elif order.service %}
+                    <tr>
+                        <td class="align-middle py-3 ps-4">
+                            <p class="fw-semibold text-body-emphasis mb-0">
+                                {{ order.service.get_service_name_display }}
+                            </p>
+                        </td>
+                        <td class="align-middle py-3 text-body-tertiary">
+                            {{ order.service.category.category_name|default:"—" }}
+                        </td>
+                        <td class="align-middle py-3 text-end fw-bold text-body-emphasis pe-4">
+                            ₹{{ order.total_amount|floatformat:2 }}
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center text-body-tertiary py-4">
+                            No services recorded.
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card-footer bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold text-body-emphasis">Services Subtotal</span>
+            <span class="fw-bold text-body-emphasis">
+                ₹{{ service_subtotal|floatformat:2 }}
+            </span>
+        </div>
+    </div>
+</div>
       <!-- Product + Customer + Source Details -->
       <div class="row gx-4 gy-6 g-xl-7">
 

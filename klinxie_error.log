@@ -1232,3 +1232,99 @@ Traceback (most recent call last):
     file_extension = os.path.splitext(attachment.name)[1].lower()
 NameError: name 'os' is not defined
 "POST /web/payouts/store/6/2026/11/release/ HTTP/1.1" 500 72531
+Internal Server Error: /store/orders/ORD00083/edit/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 48, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2067, in store_edit_order
+    order      = ServiceOrder_db.objects.select_related(
+  File "C:\Python310\lib\site-packages\django\db\models\query.py", line 635, in get
+    raise self.model.DoesNotExist(
+app.models.ServiceOrder_db.DoesNotExist: ServiceOrder_db matching query does not exist.
+"GET /store/orders/ORD00083/edit/ HTTP/1.1" 500 79701
+Internal Server Error: /store/orders/ORD00083/reset-scanner/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 48, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2466, in reset_scanner
+    order    = ServiceOrder_db.objects.get(order_id=order_id, store=store, order_type='store')
+  File "C:\Python310\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "C:\Python310\lib\site-packages\django\db\models\query.py", line 635, in get
+    raise self.model.DoesNotExist(
+app.models.ServiceOrder_db.DoesNotExist: ServiceOrder_db matching query does not exist.
+"POST /store/orders/ORD00083/reset-scanner/ HTTP/1.1" 500 84455
+Internal Server Error: /store/orders/ORD00083/edit/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 48, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2067, in store_edit_order
+    order      = ServiceOrder_db.objects.select_related(
+  File "C:\Python310\lib\site-packages\django\db\models\query.py", line 635, in get
+    raise self.model.DoesNotExist(
+app.models.ServiceOrder_db.DoesNotExist: ServiceOrder_db matching query does not exist.
+"GET /store/orders/ORD00083/edit/ HTTP/1.1" 500 79701
+Internal Server Error: /store/orders/ORD00086/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 1208, in store_order_detail
+    return render(
+  File "C:\Python310\lib\site-packages\django\shortcuts.py", line 25, in render
+    content = loader.render_to_string(template_name, context, request, using=using)
+  File "C:\Python310\lib\site-packages\django\template\loader.py", line 62, in render_to_string
+    return template.render(context, request)
+  File "C:\Python310\lib\site-packages\django\template\backends\django.py", line 107, in render
+    return self.template.render(context)
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 172, in render
+    return self._render(context)
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 164, in _render
+    return self.nodelist.render(context)
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 1018, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 1018, in <listcomp>
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 979, in render_annotated
+    return self.render(context)
+  File "C:\Python310\lib\site-packages\django\template\loader_tags.py", line 159, in render
+    return compiled_parent._render(context)
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 164, in _render
+    return self.nodelist.render(context)
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 1018, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 1018, in <listcomp>
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 979, in render_annotated
+    return self.render(context)
+  File "C:\Python310\lib\site-packages\django\template\loader_tags.py", line 65, in render
+    result = block.nodelist.render(context)
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 1018, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 1018, in <listcomp>
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+  File "C:\Python310\lib\site-packages\django\template\base.py", line 979, in render_annotated
+    return self.render(context)
+  File "C:\Python310\lib\site-packages\django\template\defaulttags.py", line 480, in render
+    url = reverse(view_name, args=args, kwargs=kwargs, current_app=current_app)
+  File "C:\Python310\lib\site-packages\django\urls\base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "C:\Python310\lib\site-packages\django\urls\resolvers.py", line 831, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'store_all_orders' not found. 'store_all_orders' is not a valid view function or pattern name.
+"GET /store/orders/ORD00086/ HTTP/1.1" 500 289914
