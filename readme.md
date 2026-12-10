@@ -75,9 +75,28 @@ shoelaundry/settings.py
 
 # 09-12-2026
 app/models.py
+ServiceOrder_db()
 
 servicecentre/views.py
 sc_order_detail()
 
 templates/servicecentre/sc_home.html
 templates/servicecentre/sc_order_detail.html
+
+# 10-12-2026
+update service centre order bill
+Add Extra charge reason
+Update print bill Script
+templates/servicecentre/sc_order_detail.html
+
+Update collection point order
+hide delivery details and add delivey address on customer information
+http://127.0.0.1:8000/cp-scan/CP001/order/new/?tag=TAG-036
+templates/cp/cp_qr_new_order.html
+
+Add bill print store order detils
+http://127.0.0.1:8000/store/orders/ORD00079/
+store_order_detail.html
+
+Hide delivery method from order details 
+templates/store/store_order_detail.htm

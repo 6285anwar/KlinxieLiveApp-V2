@@ -299,7 +299,7 @@
         }
 
         .service-label:hover {
-            border-color: #2563eb;
+            
             background: #eff6ff;
         }
 
@@ -877,11 +877,42 @@
                 value="{{ form_data.address|default:'' }}">
 
         </div>
+<!-- DELIVERY DETAILS -->
 
+<div class="row2">
+
+    <div class="field">
+        <label>City <span class="required">*</span></label>
+        <input type="text"
+               name="delivery_city"
+               id="delivery-city"
+               placeholder="Customer's city"
+               value="{{ form_data.delivery_city|default:'' }}">
+    </div>
+
+    <div class="field">
+        <label>Pincode</label>
+        <input type="text"
+               name="delivery_pincode"
+               id="delivery-pincode"
+               placeholder="6-digit pincode"
+               value="{{ form_data.delivery_pincode|default:'' }}"
+               maxlength="10"
+               inputmode="numeric">
     </div>
 
 </div>
 
+<div class="field">
+    <label>Delivery Address <span class="required">*</span></label>
+    <textarea name="delivery_address"
+              id="delivery-address"
+              placeholder="Customer's full delivery address">{{ form_data.delivery_address|default:'' }}</textarea>
+</div>
+    
+
+</div>
+</div>
 
 <!-- ========================================================= -->
 <!-- 2 ITEM -->
@@ -1028,7 +1059,7 @@
 
 </div>
 
-
+{% comment %}
 <!-- ========================================================= -->
 <!-- ========================================================= -->
 <!-- 4 DELIVERY -->
@@ -1046,22 +1077,21 @@
         <button
             type="button"
             class="delivery-tab active"
-            id="tab-store"
-            onclick="setDelivery('store')">
-
-            <i class="fa fa-store"></i>
-            Store Pickup
-
-        </button>
-
-        <button
-            type="button"
-            class="delivery-tab"
             id="tab-home"
             onclick="setDelivery('home')">
 
             <i class="fa fa-home"></i>
             Home Delivery
+
+        </button>
+        <button
+            type="button"
+            class="delivery-tab"
+            id="tab-store"
+            onclick="setDelivery('store')">
+
+            <i class="fa fa-store"></i>
+            Store Pickup
 
         </button>
 
@@ -1071,7 +1101,7 @@
         type="hidden"
         name="delivery_type"
         id="delivery-type-input"
-        value="{{ form_data.delivery_type|default:'store' }}">
+        value="{{ form_data.delivery_type|default:'home' }}">
 
     <div id="home-fields" style="display:none;">
 
@@ -1127,7 +1157,7 @@
     </div>
 
 </div>
-
+{% endcomment %}
 
 <!-- 5 MEDIA -->
 <!-- ========================================================= -->
@@ -1431,6 +1461,10 @@ function onPhoneInput(el) {
                 clearFill('field-email');
                 clearFill('field-address');
 
+                clearFill('delivery-city');
+                clearFill('delivery-pincode');
+                clearFill('delivery-address');
+
                 card.className = 'customer-card new';
 
                 document.getElementById(
@@ -1727,38 +1761,38 @@ function setPaymentMethod(method = 'online') {
    DELIVERY
 ========================================================= */
 
-function setDelivery(type) {
+// function setDelivery(type) {
 
-    const deliveryType = type === 'home' ? 'home' : 'store';
+//     const deliveryType = type === 'home' ? 'home' : 'store';
 
-    document.getElementById('delivery-type-input').value = deliveryType;
+//     document.getElementById('delivery-type-input').value = deliveryType;
 
-    document.getElementById('tab-store').classList.toggle(
-        'active',
-        deliveryType === 'store'
-    );
+//     document.getElementById('tab-store').classList.toggle(
+//         'active',
+//         deliveryType === 'store'
+//     );
 
-    document.getElementById('tab-home').classList.toggle(
-        'active',
-        deliveryType === 'home'
-    );
+//     document.getElementById('tab-home').classList.toggle(
+//         'active',
+//         deliveryType === 'home'
+//     );
 
-    const homeFields = document.getElementById('home-fields');
-    const city = document.getElementById('delivery-city');
-    const address = document.getElementById('delivery-address');
+//     const homeFields = document.getElementById('home-fields');
+//     const city = document.getElementById('delivery-city');
+//     const address = document.getElementById('delivery-address');
 
-    homeFields.style.display =
-        deliveryType === 'home' ? 'block' : 'none';
+//     homeFields.style.display =
+//         deliveryType === 'home' ? 'block' : 'none';
 
-    // Store pickup must not submit or validate delivery-only fields.
-    city.required = deliveryType === 'home';
-    address.required = deliveryType === 'home';
+//     // Store pickup must not submit or validate delivery-only fields.
+//     city.required = deliveryType === 'home';
+//     address.required = deliveryType === 'home';
 
-    city.disabled = deliveryType !== 'home';
-    document.getElementById('delivery-pincode').disabled =
-        deliveryType !== 'home';
-    address.disabled = deliveryType !== 'home';
-}
+//     city.disabled = deliveryType !== 'home';
+//     document.getElementById('delivery-pincode').disabled =
+//         deliveryType !== 'home';
+//     address.disabled = deliveryType !== 'home';
+// }
 
 
 /* =========================================================
@@ -1865,27 +1899,41 @@ function processOrder() {
     // -----------------------------------------------------
     // 4. VALIDATE DELIVERY DETAILS
     // -----------------------------------------------------
+    const cityField = document.getElementById('delivery-city');
+    const addressField = document.getElementById('delivery-address');
 
-    const deliveryType =
-        document.getElementById('delivery-type-input').value;
-
-    if (deliveryType === 'home') {
-
-        const cityField = document.getElementById('delivery-city');
-        const addressField = document.getElementById('delivery-address');
-
-        if (!cityField.value.trim()) {
-            alert('Please enter delivery city.');
-            cityField.focus();
-            return;
-        }
-
-        if (!addressField.value.trim()) {
-            alert('Please enter delivery address.');
-            addressField.focus();
-            return;
-        }
+    if (!cityField.value.trim()) {
+        alert('Please enter delivery city.');
+        cityField.focus();
+        return;
     }
+
+    if (!addressField.value.trim()) {
+        alert('Please enter delivery address.');
+        addressField.focus();
+        return;
+    }
+
+    // const deliveryType =
+    //     document.getElementById('delivery-type-input').value;
+
+    // if (deliveryType === 'home') {
+        // const cityField = document.getElementById('delivery-city');
+        // const addressField = document.getElementById('delivery-address');
+
+    //     if (!cityField.value.trim()) {
+    //         alert('Please enter delivery city.');
+    //         cityField.focus();
+    //         return;
+    //     }
+
+    //     if (!addressField.value.trim()) {
+    //         alert('Please enter delivery address.');
+    //         addressField.focus();
+    //         return;
+    //     }
+    // }
+
 
     // -----------------------------------------------------
     // 5. ALL VALIDATIONS PASSED - START RAZORPAY
@@ -2085,10 +2133,10 @@ document.addEventListener(
         }
 
 
-        const savedDeliveryType =
-            document.getElementById('delivery-type-input').value || 'store';
+        // const savedDeliveryType =
+        //     document.getElementById('delivery-type-input').value || 'home';
 
-        setDelivery(savedDeliveryType);
+        // setDelivery(savedDeliveryType);
 
         // Online payment and full payment are mandatory.
         setPaymentMethod('online');

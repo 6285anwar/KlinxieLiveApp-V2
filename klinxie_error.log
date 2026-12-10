@@ -1143,3 +1143,149 @@ Traceback (most recent call last):
     ^
 django.template.base.VariableDoesNotExist: Failed lookup for key [service_centre] in <ServiceOrder_db: ORD00076 - Sanusha>
 "GET /servicecentre/orders/76/ HTTP/1.1" 500 260717
+Internal Server Error: /store/orders/ORD00080/edit/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 2069, in store_edit_order
+    ).get(order_id=order_id, store=store, order_type='store')
+      ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\db\models\query.py", line 722, in get
+    raise self.model.DoesNotExist(
+        "%s matching query does not exist." % self.model._meta.object_name
+    )
+app.models.ServiceOrder_db.DoesNotExist: ServiceOrder_db matching query does not exist.
+"GET /store/orders/ORD00080/edit/ HTTP/1.1" 500 84266
+Internal Server Error: /store/orders/ORD00080/edit/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 2069, in store_edit_order
+    ).get(order_id=order_id, store=store, order_type='store')
+      ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\db\models\query.py", line 722, in get
+    raise self.model.DoesNotExist(
+        "%s matching query does not exist." % self.model._meta.object_name
+    )
+app.models.ServiceOrder_db.DoesNotExist: ServiceOrder_db matching query does not exist.
+"GET /store/orders/ORD00080/edit/ HTTP/1.1" 500 84266
+Internal Server Error: /store/orders/ORD00077/edit/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 2069, in store_edit_order
+    ).get(order_id=order_id, store=store, order_type='store')
+      ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\db\models\query.py", line 722, in get
+    raise self.model.DoesNotExist(
+        "%s matching query does not exist." % self.model._meta.object_name
+    )
+app.models.ServiceOrder_db.DoesNotExist: ServiceOrder_db matching query does not exist.
+"GET /store/orders/ORD00077/edit/ HTTP/1.1" 500 84255
+Internal Server Error: /store/orders/ORD00075/edit/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 2069, in store_edit_order
+    ).get(order_id=order_id, store=store, order_type='store')
+      ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\db\models\query.py", line 722, in get
+    raise self.model.DoesNotExist(
+        "%s matching query does not exist." % self.model._meta.object_name
+    )
+app.models.ServiceOrder_db.DoesNotExist: ServiceOrder_db matching query does not exist.
+"GET /store/orders/ORD00075/edit/ HTTP/1.1" 500 84255
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 1894, in store_order_form
+    f"from order #{order.order_id}."
+                   ^^^^^
+UnboundLocalError: cannot access local variable 'order' where it is not associated with a value
+"POST /store/order-form/ HTTP/1.1" 500 90487
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 1894, in store_order_form
+    f"from order #{order.order_id}."
+                   ^^^^^
+UnboundLocalError: cannot access local variable 'order' where it is not associated with a value
+"POST /store/order-form/ HTTP/1.1" 500 90361
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 1894, in store_order_form
+    f"from order #{order.order_id}."
+                   ^^^^^
+UnboundLocalError: cannot access local variable 'order' where it is not associated with a value
+"POST /store/order-form/ HTTP/1.1" 500 90428
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 1895, in store_order_form
+    f"from order #{order.order_id}."
+                   ^^^^^
+UnboundLocalError: cannot access local variable 'order' where it is not associated with a value
+"POST /store/order-form/ HTTP/1.1" 500 90575
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 1895, in store_order_form
+    f"from order #{order.order_id}."
+                   ^^^^^
+UnboundLocalError: cannot access local variable 'order' where it is not associated with a value
+"POST /store/order-form/ HTTP/1.1" 500 90507
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 46, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\store\views.py", line 1894, in store_order_form
+    f"from order #{order.order_id}."
+                   ^^^^^
+UnboundLocalError: cannot access local variable 'order' where it is not associated with a value
+"POST /store/order-form/ HTTP/1.1" 500 90435

@@ -1104,10 +1104,10 @@
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
                         <i class="fa fa-truck me-1"></i>Delivery Info
                     </h6>
-                    <p class="mb-2 small">
+                    <!-- <p class="mb-2 small">
                         <span class="text-muted me-1">Method:</span>
                         <strong>{{ order.get_delivery_type_display }}</strong>
-                    </p>
+                    </p> -->
                     {% if order.delivery_city %}
                     <p class="mb-1 small"><i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.delivery_city }}</p>
                     {% endif %}
@@ -1435,9 +1435,6 @@
 </div><!-- /container -->
 
 
-
-
-
 <div id="printBill">
 
     <!-- APP LOGO & SERVICE CENTRE DETAILS -->
@@ -1543,10 +1540,16 @@
     </p>
 
     {% for charge in extra_charges %}
-    <p>
-        <b>{{ charge.reason }}:</b>
-        <span style="float:right;">₹{{ charge.amount|floatformat:2 }}</span>
-    </p>
+        <p>
+            <b>Extra Charge:</b>
+            <span style="float:right;">
+                ₹{{ charge.amount|floatformat:2 }}
+            </span>
+        </p>
+
+        <p>
+            <b>Reason:</b> {{ charge.reason }}
+        </p>
     {% endfor %}
 
     <hr>
@@ -1813,6 +1816,9 @@
 .status-video-modal-card img { display:block; width:230px; height:230px; object-fit:contain; margin:12px auto; }
 .status-video-close { position:absolute; right:12px; top:8px; border:0; background:transparent; font-size:28px; line-height:1; color:#64748b; }
 
+#printBill {
+    display: none !important;
+}
 </style>
 
 <script>
@@ -1862,10 +1868,6 @@ function printBill() {
                     line-height: 1.4;
                 }
 
-                #printBill {
-                    width: 100%;
-                    margin: 0;
-                    padding: 0;
                 }
 
                 img {
@@ -1940,6 +1942,7 @@ function printBill() {
 
                     #printBill {
                         page-break-inside: auto;
+                        display: block;
                     }
 
                     tr, img {
@@ -1953,7 +1956,9 @@ function printBill() {
         </head>
 
         <body>
-            ${billElement.innerHTML}
+            <div id="printBill">
+                ${billElement.innerHTML}
+            </div>
         </body>
         </html>
     `);
