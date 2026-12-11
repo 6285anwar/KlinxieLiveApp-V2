@@ -156,12 +156,15 @@
                 </button>
               </div>
             </td>
-            <td class="align-middle white-space-nowrap py-3">
-              {% if scanner.current_order %}
-                <a href="#" class="fw-semibold text-primary">{{ scanner.current_order.order_id }}</a>
-              {% else %}
-                <span class="text-body-tertiary">—</span>
-              {% endif %}
+           <td class="align-middle white-space-nowrap py-3">
+                {% if scanner.current_order %}
+                    <a href="{% url 'admin_order_detail' scanner.current_order.pk %}"
+                      class="fw-semibold text-primary">
+                        {{ scanner.current_order.order_id }}
+                    </a>
+                {% else %}
+                    <span class="text-body-tertiary">—</span>
+                {% endif %}
             </td>
             <td class="align-middle white-space-nowrap py-3">
               {% if scanner.current_order %}
