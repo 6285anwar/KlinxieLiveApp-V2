@@ -1,16 +1,20 @@
-09/12/2026 and 10/12/2026
+09/12/2026 - 10/12/2026 - 11/12/2026
 ------------
 store/urls.py
 shoe_admin/urls.py
+shoelaundry/urls.py
 
+app/views.py
 store/views.py
 shoe_admin/views.py
 
 
 app/models.py
 store_db
+ServiceOrder_db
 <!-- new added table -->
 MonthlyPayout_db
+
 
 templates/admin
 admin_navbar.html
@@ -43,7 +47,41 @@ store_payout_details.html
 templates/cp/
 cp_qr_new_order.html
 
+templates/order_detail.html
 templates/qr_customer_order.html
+templates/dummy_tracking.html
+
+
+# sanusha updated sections
+
+servicecentre/urls.py
+servicecentre/views.py
+
+templates/servicecentre/sc_all_orders.html
+templates/servicecentre/sc_collection_points.html
+templates/servicecentre/sc_cp_orders.html
+templates/servicecentre/sc_customer_report.html
+templates/servicecentre/sc_customers.html
+templates/servicecentre/sc_home.html
+templates/servicecentre/sc_navbar.html
+templates/servicecentre/sc_order_detail.html
+templates/servicecentre/sc_order_report.html
+templates/servicecentre/sc_product_report.html
+templates/servicecentre/sc_profile.html
+templates/servicecentre/sc_review_detail.html
+templates/servicecentre/sc_reviews.html
+templates/servicecentre/sc_service_report.html
+templates/servicecentre/sc_store_orders.html
+templates/servicecentre/sc_stores.html
+templates/servicecentre/status_video_upload.html
+       
+
+
+
+
+
+
+
 
 
 

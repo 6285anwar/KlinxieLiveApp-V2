@@ -206,238 +206,52 @@ class Scanner_db(models.Model):
         return self.scanner_label
 
 
+
 class ServiceOrder_db(models.Model):
 
-    DELIVERY_TYPE_CHOICES = [
-        ('store', 'Store Pickup'),
-        ('home', 'Home Delivery'),
-    ]
-
-    PAYMENT_STATUS_CHOICES = [
-        ('Pending', 'Pending'),
-        ('Paid', 'Paid'),
-        ('Advance', 'Advance'),
-        ('Failed', 'Failed'),
-        ('Refunded', 'Refunded'),
-    ]
-
-    PAYMENT_METHOD_CHOICES = [
-        ('online', 'Online / UPI'),
-        ('cash_on_hand', 'Cash on Hand'),
-        ('cash_on_delivery', 'Cash on Delivery'),
-    ]
-
-    STATUS_CHOICES = [
-        ('Pending', 'Pending'),
-        ('verified', 'Verified'),
-        ('Processing', 'Processing'),
-        ('Shipped', 'Shipped'),
-        ('Delivered', 'Delivered'),
-        ('Cancelled', 'Cancelled'),
-    ]
-
-    ORDER_TYPE_CHOICES = [
-        ('store', 'Store'),
-        ('collection_point', 'Collection Point'),
-    ]
-
-    order_id = models.CharField(
-        max_length=50,
-        unique=True,
-        blank=True
-    )
-
-    store = models.ForeignKey(
-        Store_db,
-        on_delete=models.CASCADE,
-        related_name='orders'
-    )
-
-    customer = models.ForeignKey(
-        Customer_db,
-        on_delete=models.CASCADE,
-        related_name='orders'
-    )
-
+    DELIVERY_TYPE_CHOICES = [('store', 'Store Pickup'), ('home', 'Home Delivery')]
+    PAYMENT_STATUS_CHOICES = [('Pending', 'Pending'), ('Paid', 'Paid'), ('Advance', 'Advance'), ('Failed', 'Failed'), ('Refunded', 'Refunded')]
+    PAYMENT_METHOD_CHOICES = [('online', 'Online / UPI'), ('cash_on_hand', 'Cash on Hand'), ('cash_on_delivery', 'Cash on Delivery')]
+    STATUS_CHOICES = [('Pending', 'Pending'), ('verified', 'Verified'), ('Processing', 'Processing'), ('Shipped', 'Shipped'), ('Delivered', 'Delivered'), ('Cancelled', 'Cancelled')]
+    ORDER_TYPE_CHOICES = [('store', 'Store'), ('collection_point', 'Collection Point')]
+    order_id = models.CharField(max_length=50, unique=True, blank=True)
+    store = models.ForeignKey(Store_db, on_delete=models.CASCADE, related_name='orders')
+    customer = models.ForeignKey(Customer_db, on_delete=models.CASCADE, related_name='orders')
     product_type = models.CharField(max_length=150)
-    product_brand = models.CharField(
-        max_length=150,
-        blank=True,
-        null=True
-    )
-    product_model = models.CharField(
-        max_length=150,
-        blank=True,
-        null=True
-    )
-    product_color = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True
-    )
-    product_condition = models.TextField(
-        blank=True,
-        null=True
-    )
-
-    service = models.ForeignKey(
-        Service_db,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='orders'
-    )
-
-    special_instructions = models.TextField(
-        blank=True,
-        null=True
-    )
-
-    notes = models.TextField(
-        blank=True,
-        null=True
-    )
-
-    total_amount = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0.00
-    )
-
-    advance_amount = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0.00
-    )
-
-    # Amount actually received
-    paid_amount = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0.00
-    )
-
-    pickup_date = models.DateField(
-        blank=True,
-        null=True
-    )
-
-    delivery_date = models.DateField(
-        blank=True,
-        null=True
-    )
-
-    order_status = models.CharField(
-        max_length=20,
-        choices=STATUS_CHOICES,
-        default='Pending'
-    )
-
-    payment_method = models.CharField(
-        max_length=20,
-        choices=PAYMENT_METHOD_CHOICES,
-        default='cash_on_hand'
-    )
-
-    payment_status = models.CharField(
-        max_length=20,
-        choices=PAYMENT_STATUS_CHOICES,
-        default='Pending'
-    )
-
-    order_type = models.CharField(
-        max_length=20,
-        choices=ORDER_TYPE_CHOICES,
-        default='store'
-    )
-
-    created_at = models.DateTimeField(
-        auto_now_add=True
-    )
-
-    updated_at = models.DateTimeField(
-        auto_now=True
-    )
-
-    delivery_type = models.CharField(
-        max_length=10,
-        choices=DELIVERY_TYPE_CHOICES,
-        default='store'
-    )
-
-    delivery_city = models.CharField(
-        max_length=150,
-        blank=True,
-        null=True
-    )
-
-    delivery_pincode = models.CharField(
-        max_length=10,
-        blank=True,
-        null=True
-    )
-
-    delivery_address = models.TextField(
-        blank=True,
-        null=True
-    )
-
-    delivery_charge = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0.00
-    )
-
-    gateway_fee = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0.00
-    )
-
-    gateway_gst = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0.00
-    )
-
-    # Scanner audit information
-    scanner_label_used = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True
-    )
-
-    scanner_code_used = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True
-    )
-
-    scanner = models.ForeignKey(
-        Scanner_db,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='orders',
-    )
-
-    collection_point = models.ForeignKey(
-        'CollectionPoint_db',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='orders'
-    )
-    commission_percentage_snapshot = models.DecimalField(
-    max_digits=5,
-    decimal_places=2,
-    default=0.00
-    )
-
-    commission_amount = models.DecimalField(
-        max_digits=12,
-        decimal_places=2,
-        default=0.00
-    )
+    product_brand = models.CharField(max_length=150, blank=True, null=True)
+    product_model = models.CharField(max_length=150, blank=True, null=True)
+    product_color = models.CharField(max_length=100, blank=True, null=True)
+    product_condition = models.TextField(blank=True, null=True)
+    service = models.ForeignKey(Service_db, on_delete=models.SET_NULL, null=True, related_name='orders')
+    special_instructions = models.TextField(blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
+    total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    advance_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    paid_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    pickup_date = models.DateField(blank=True, null=True)
+    delivery_date = models.DateField(blank=True, null=True)
+    order_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    payment_method = models.CharField(max_length=20, choices=PAYMENT_METHOD_CHOICES, default='cash_on_hand')
+    payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='Pending')
+    order_type = models.CharField(max_length=20, choices=ORDER_TYPE_CHOICES, default='store')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    delivery_type = models.CharField(max_length=10, choices=DELIVERY_TYPE_CHOICES, default='store')
+    delivery_city = models.CharField(max_length=150, blank=True, null=True)
+    delivery_pincode = models.CharField(max_length=10, blank=True, null=True)
+    delivery_address = models.TextField(blank=True, null=True)
+    delivery_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    gateway_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    gateway_gst = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    scanner_label_used = models.CharField(max_length=100, blank=True, null=True)
+    scanner_code_used = models.CharField(max_length=100, blank=True, null=True)
+    scanner = models.ForeignKey(Scanner_db, on_delete=models.SET_NULL, null=True, blank=True, related_name='orders')
+    collection_point = models.ForeignKey('CollectionPoint_db', on_delete=models.SET_NULL, null=True, blank=True, related_name='orders')
+    commission_percentage_snapshot = models.DecimalField(max_digits=5, decimal_places=2, default=0.00)
+    commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    cancellation_reason = models.TextField(blank=True, null=True)
+    tracking_id = models.CharField(max_length=150, blank=True, null=True)
+    tracking_url = models.URLField(max_length=500, blank=True, null=True)
 
     @property
     def grand_total(self):
@@ -449,10 +263,7 @@ class ServiceOrder_db(models.Model):
 
     @property
     def balance_due(self):
-        return max(
-            self.grand_total - self.paid_amount,
-            0
-        )
+        return max(self.grand_total - self.paid_amount, 0)
 
     def save(self, *args, **kwargs):
 
@@ -464,10 +275,8 @@ class ServiceOrder_db(models.Model):
         # Automatically update payment status
         if self.paid_amount >= self.total_amount and self.total_amount > 0:
             self.payment_status = 'Paid'
-
         elif self.paid_amount > 0:
             self.payment_status = 'Advance'
-
         else:
             self.payment_status = 'Pending'
 
@@ -475,6 +284,7 @@ class ServiceOrder_db(models.Model):
 
     def __str__(self):
         return f"{self.order_id} - {self.customer.customer_name}"
+
 
 class ServiceOrderItem_db(models.Model):
     order    = models.ForeignKey('ServiceOrder_db', on_delete=models.CASCADE, related_name='items')

@@ -255,6 +255,11 @@ path(
     path('services/', views.services, name='services'),
     path('404/', views.page_404, name='page_404'),
     path('orders/', views.order_list, name='order_list'),
+    path(
+    'track/<str:order_id>/',
+    views.dummy_tracking_page,
+    name='dummy_tracking_page'
+),
 ]
 
 

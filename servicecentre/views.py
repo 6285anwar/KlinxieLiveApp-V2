@@ -16,6 +16,7 @@ from django.db import transaction
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 from urllib.parse import quote
+from django.core.files.storage import default_storage
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -972,6 +973,128 @@ def sc_status_video_upload(request, token):
             'Video upload failed. Please try again.',
             500
         )
+
+
+
+@sc_login_required
+@require_POST
+def sc_delete_status_video(request, pk):
+
+    sc = get_sc(request)
+
+    video_record = get_object_or_404(
+        SCStatusVideo_db,
+        pk=pk
+    )
+
+    order = video_record.order
+
+    from django.db import transaction
+
+    video_name = (
+        video_record.video.name
+        if video_record.video else None
+    )
+
+    with transaction.atomic():
+
+        # Find matching status history
+        status_update = SCStatusUpdate_db.objects.filter(
+            order=order,
+            status=video_record.status,
+            note=video_record.note,
+            updated_by='Service Centre',
+            created_at__gte=video_record.uploaded_at
+        ).order_by('-created_at').first()
+
+        previous_status = None
+
+        if status_update:
+
+            # Get previous service stage
+            # previous_update = SCStatusUpdate_db.objects.filter(
+            #     order=order,
+            #     created_at__lt=status_update.created_at
+            # ).order_by('-created_at').first()
+            previous_update = SCStatusUpdate_db.objects.filter(
+                order=order,
+                created_at__lt=status_update.created_at
+            ).order_by('-created_at').first()
+            if previous_update:
+                previous_status = previous_update.status
+
+            # Delete only this video's status history
+            status_update.delete()
+
+        # If ready_for_delivery video is deleted,
+        # remove its final payment request log.
+        if video_record.status == 'ready_for_delivery':
+
+            order.status_logs.filter(
+                note__startswith='SC_FINAL_PAYMENT_REQUEST',
+                updated_by='Service Centre'
+            ).delete()
+
+        # Delete video database record
+        video_record.delete()
+
+        # Restore previous main order status
+        # ==========================================================
+        # RESTORE PREVIOUS MAIN ORDER STATUS
+        # ==========================================================
+
+        status_map = {
+            'pending': 'Pending',
+            'received': 'Pending',
+            'order_received': 'Pending',
+            'pickup_scheduled': 'Pending',
+            'item_collected': 'Processing',
+            'inspection': 'Processing',
+            'processing': 'Processing',
+            'work_in_progress': 'Processing',
+            'finishing_polishing': 'Processing',
+            'quality_check': 'Processing',
+            'ready_for_delivery': 'Processing',
+            'shipped': 'Shipped',
+            'cancelled': 'Cancelled',
+        }
+
+        restored_status = None
+
+        if previous_status:
+            restored_status = status_map.get(
+                previous_status.lower().strip()
+            )
+
+        if video_record.status == 'ready_for_delivery' and not restored_status:
+            restored_status = 'Processing'
+
+        if restored_status:
+            order.order_status = restored_status
+            order.save(update_fields=['order_status'])
+
+    # Delete physical video file
+    if video_name:
+        try:
+            default_storage.delete(video_name)
+        except PermissionError:
+            messages.warning(
+                request,
+                'Video record deleted, but physical file is in use.'
+            )
+
+    messages.success(
+        request,
+        'Video deleted. Previous order status restored successfully.'
+    )
+
+    return redirect(
+        'sc_order_detail',
+        pk=order.pk
+    )
+
+
+
 # ─── All Orders ───────────────────────────────────────────────────────────────
 @sc_login_required
 def sc_all_orders(request):
@@ -995,17 +1118,22 @@ def sc_all_orders(request):
         'date_to',
         ''
     ).strip()
-
+    collection_point_id = request.GET.get(
+        'collection_point',
+        ''
+    ).strip()
     query = request.GET.get(
         'q',
         ''
     ).strip()
+    
 
     # ----------------------------------------------------------
     # ALL ORDERS AVAILABLE FOR THIS SERVICE CENTRE
     # ----------------------------------------------------------
 
     base_orders = _sc_orders(sc)
+    collection_points = CollectionPoint_db.objects.filter(service_centre=sc)
 
     orders = (
         base_orders
@@ -1027,7 +1155,15 @@ def sc_all_orders(request):
             order_status=active_status
         )
 
-    # ----------------------------------------------------------
+    # COLLECTION POINT FILTER
+
+    if collection_point_id:
+        orders = orders.filter(
+            collection_point_id=collection_point_id
+        )
+    # -----------
+
+    # -----------------------------------------------
     # DATE FILTER
     # ----------------------------------------------------------
 
@@ -1134,6 +1270,9 @@ def sc_all_orders(request):
 
             'status_choices':
                 ServiceOrder_db.STATUS_CHOICES,
+
+            'collection_points': collection_points,
+            'selected_collection_point': collection_point_id,
         }
     )
 # ─── Store Orders ─────────────────────────────────────────────────────────────
@@ -1478,10 +1617,83 @@ def sc_order_detail(request, pk):
         action = request.POST.get('action', '').strip()
 
         # ==========================================================
+        # CANCEL ORDER
+        # ==========================================================
+
+        if action == 'cancel_order':
+
+            if order.order_status in (
+                'Delivered',
+                'Cancelled',
+                'Shipped'
+            ):
+                messages.error(
+                    request,
+                    'This order cannot be cancelled.'
+                )
+                return redirect('sc_order_detail', pk=pk)
+
+            cancellation_reason = request.POST.get(
+                'cancellation_reason',
+                ''
+            ).strip()
+
+            if not cancellation_reason:
+                messages.error(
+                    request,
+                    'Please enter a cancellation reason.'
+                )
+                return redirect('sc_order_detail', pk=pk)
+
+            from django.db import transaction
+
+            with transaction.atomic():
+
+                order.order_status = 'Cancelled'
+                order.cancellation_reason = cancellation_reason
+
+                order.save(
+                    update_fields=[
+                        'order_status',
+                        'cancellation_reason'
+                    ]
+                )
+
+                OrderStatusLog_db.objects.create(
+                    order=order,
+                    order_status='Cancelled',
+                    payment_status=order.payment_status,
+                    note=f'SC_ORDER_CANCELLED: {cancellation_reason}',
+                    updated_by=request.session.get(
+                        'sc_name',
+                        'Service Centre'
+                    )
+                )
+
+            log_activity(
+                actor_name=request.session.get(
+                    'sc_name',
+                    'Service Centre'
+                ),
+                action="UPDATE",
+                module="Orders",
+                source="SC",
+                comment=(
+                    f"Order {order.order_id} cancelled. "
+                    f"Reason: {cancellation_reason}"
+                )
+            )
+
+            messages.success(
+                request,
+                'Order cancelled successfully.'
+            )
+
+        # ==========================================================
         # SERVICE CENTRE STATUS UPDATE
         # ==========================================================
 
-        if action == 'sc_status_update':
+        elif action == 'sc_status_update':
 
             if order.order_status == 'Cancelled':
                 messages.error(
@@ -1573,8 +1785,8 @@ def sc_order_detail(request, pk):
                             pk=pk
                         )
 
-                # Do not create history here.
-                # Video upload view creates history after successful upload.
+                # Video upload view creates status history
+                # after successful upload.
 
                 from django.urls import reverse
                 from urllib.parse import urlencode
@@ -1595,7 +1807,7 @@ def sc_order_detail(request, pk):
 
             # ======================================================
             # PAYMENT / ADMIN APPROVAL GATE
-            # ======================================================
+            # ==============================================================
 
             processing_statuses = {
                 'processing',
@@ -1636,7 +1848,7 @@ def sc_order_detail(request, pk):
 
             # ======================================================
             # SERVICE CENTRE CANNOT FINALIZE DIRECTLY
-            # ======================================================
+            # ==============================================================
 
             if normalized_status in {
                 'delivered',
@@ -1653,7 +1865,7 @@ def sc_order_detail(request, pk):
 
             # ======================================================
             # CREATE NORMAL STATUS HISTORY
-            # ======================================================
+            # ==============================================================
 
             SCStatusUpdate_db.objects.create(
                 order=order,
@@ -1667,7 +1879,7 @@ def sc_order_detail(request, pk):
 
             # ======================================================
             # ACTIVITY LOG
-            # ======================================================
+            # ==============================================================
 
             log_activity(
                 actor_name=request.session.get(
@@ -1686,7 +1898,7 @@ def sc_order_detail(request, pk):
 
             # ======================================================
             # MAIN ORDER STATUS MAPPING
-            # ======================================================
+            # ==============================================================
 
             status_map = {
                 'pending': 'Pending',
@@ -1723,7 +1935,7 @@ def sc_order_detail(request, pk):
 
         # ==========================================================
         # ADD EXTRA CHARGE
-        # ==========================================================
+        # ==============================================================
 
         elif action == 'add_extra_charge':
 
@@ -1922,6 +2134,91 @@ def sc_order_detail(request, pk):
                     'Invalid call status.'
                 )
 
+        # ==========================================================
+        # UPDATE TRACKING DETAILS
+        # ==============================================================
+
+        elif action == 'update_tracking_details':
+
+            latest_status = (
+                order.sc_status_updates
+                .order_by('-created_at')
+                .values_list('status', flat=True)
+                .first()
+            )
+
+            is_ready_for_delivery = (
+                order.order_status == 'Shipped'
+                or latest_status == 'ready_for_delivery'
+            )
+
+            if not is_ready_for_delivery:
+                messages.error(
+                    request,
+                    'Tracking details can be added only after the order is Ready for Delivery.'
+                )
+                return redirect('sc_order_detail', pk=pk)
+
+            tracking_id = request.POST.get(
+                'tracking_id',
+                ''
+            ).strip()
+
+            tracking_url = request.POST.get(
+                'tracking_url',
+                ''
+            ).strip()
+
+            if not tracking_id or not tracking_url:
+                messages.error(
+                    request,
+                    'Please enter both Tracking ID and Tracking URL.'
+                )
+                return redirect('sc_order_detail', pk=pk)
+
+            from django.core.validators import URLValidator
+            from django.core.exceptions import ValidationError
+
+            try:
+                URLValidator()(tracking_url)
+
+            except ValidationError:
+                messages.error(
+                    request,
+                    'Please enter a valid Tracking URL.'
+                )
+                return redirect('sc_order_detail', pk=pk)
+
+            # Save tracking details
+            order.tracking_id = tracking_id
+            order.tracking_url = tracking_url
+
+            order.save(
+                update_fields=[
+                    'tracking_id',
+                    'tracking_url'
+                ]
+            )
+
+            log_activity(
+                actor_name=request.session.get(
+                    'sc_name',
+                    'Service Centre'
+                ),
+                action="UPDATE",
+                module="Orders",
+                source="SC",
+                comment=(
+                    f"Tracking details updated for Order "
+                    f"{order.order_id}. Tracking ID: {tracking_id}."
+                )
+            )
+
+            messages.success(
+                request,
+                'Tracking details saved successfully.'
+            )
+
         return redirect(
             'sc_order_detail',
             pk=pk
@@ -1978,6 +2275,18 @@ def sc_order_detail(request, pk):
     )
 
     latest_sc_status = sc_status_updates.first()
+
+    # ==============================================================
+    # READY FOR DELIVERY CHECK
+    # ==============================================================
+
+    is_ready_for_delivery = (
+        order.order_status == 'Shipped'
+        or (
+            latest_sc_status
+            and latest_sc_status.status == 'ready_for_delivery'
+        )
+    )
 
     # ==============================================================
     # REFRESH PAYMENT VALUES
@@ -2038,11 +2347,11 @@ def sc_order_detail(request, pk):
     # FINAL PAYMENT REQUEST
     # ==============================================================
 
-    final_payment_request_exists = order.status_logs.filter(
-        note__startswith=final_payment_request_note
-    ).exists()
+    # final_payment_request_exists = order.status_logs.filter(
+    #     note__startswith=final_payment_request_note
+    # ).exists()
 
-    final_payment_requested = final_payment_request_exists
+    # final_payment_requested = final_payment_request_exists
 
     # ==============================================================
     # EXTRA CHARGE HISTORY
@@ -2139,10 +2448,64 @@ def sc_order_detail(request, pk):
                 final_payment_requested
             ),
 
+            # Ready for Delivery / Tracking
+            'is_ready_for_delivery': is_ready_for_delivery,
+
             # Extra charges
             'extra_charge_logs': extra_charge_logs,
         }
     )
+
+
+
+@sc_login_required
+def sc_order_status_check(request, pk):
+
+    if request.method != 'GET':
+        return JsonResponse(
+            {'success': False, 'error': 'Invalid request method.'},
+            status=405
+        )
+
+    sc = get_sc(request)
+
+    if not sc:
+        return JsonResponse(
+            {'success': False, 'error': 'Session expired.'},
+            status=401
+        )
+
+    stores = _sc_stores(sc)
+    cps = _sc_collection_points(sc)
+
+    order = ServiceOrder_db.objects.filter(
+        Q(store__in=stores) | Q(collection_point__in=cps),
+        pk=pk
+    ).first()
+
+    if not order:
+        return JsonResponse(
+            {'success': False, 'error': 'Order not found.'},
+            status=404
+        )
+
+    latest_update = (
+        SCStatusUpdate_db.objects
+        .filter(order=order)
+        .order_by('-created_at', '-pk')
+        .first()
+    )
+
+    response = JsonResponse({
+        'success': True,
+        'order_status': order.order_status,
+        'latest_sc_status_id': (
+            latest_update.pk if latest_update else None
+        ),
+    })
+
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate'
+    return response
 
 # ─── Customers ────────────────────────────────────────────────────────────────
 

@@ -6,6 +6,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Status Video Upload</title>
+    <link rel="icon" type="image/png"
+      href="{% static 'admin/images/KLINXIE-logo.png' %}?v=2">
 
     <style>
         * {
@@ -118,8 +120,97 @@
                 border-radius: 17px;
             }
         }
+.camera-container {
+    position: relative;
+    width: 100%;
+    display: none;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000;
+}
+
+#cameraPreview {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 220px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+/* LIVE indicator - Video top right */
+.live-indicator {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 10;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    background: #22c55e;
+    border-radius: 50%;
+    animation: livePulse 1s infinite;
+}
+
+#recordTimer {
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes livePulse {
+    50% {
+        opacity: .4;
+    }
+}
+
+.stop-btn {
+    width: 100%;
+    margin-top: 15px;
+    padding: 14px;
+    border: none;
+    border-radius: 11px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+}
+
+.stop-btn:hover {
+    background: #b91c1c;
+}
+
+.stop-square {
+    width: 11px;
+    height: 11px;
+    background: #fff;
+    border-radius: 2px;
+}
+
+.upload-final-btn {
+    background: #15803d;
+}
+
+.upload-final-btn:hover {
+    background: #166534;
+}
     </style>
 </head>
+
 
 <body>
 
@@ -145,31 +236,56 @@
 
                 {% csrf_token %}
 
-                <div class="file-wrap">
+<div class="file-wrap">
 
-                    <label for="statusVideoFile">
-                        Select or Record Video
-                    </label>
+    <div class="camera-container">
 
-                    <input
-                        id="statusVideoFile"
-                        type="file"
-                        name="video"
-                        accept="video/*"
-                        capture="environment"
-                        required
-                    >
+        <!-- Camera Preview -->
+        <video id="cameraPreview"
+               autoplay
+               muted
+               playsinline>
+        </video>
 
-                </div>
+        <!-- LIVE Indicator - Top Right -->
+        <div id="liveIndicator" class="live-indicator" style="display:none;">
+            <span class="live-dot"></span>
+            <span>LIVE</span>
+            <span id="recordTimer">00:00</span>
+        </div>
 
-                <button
-                    type="submit"
-                    class="upload-btn"
-                    id="statusVideoUploadBtn">
+    </div>
 
-                    Upload Video
+<button type="button"
+        class="upload-btn"
+        id="recordVideoBtn">
+    <i class="fa fa-video-camera"></i>
+    Record Video
+</button>
 
-                </button>
+<!-- Stop Recording Button -->
+<button type="button"
+        class="stop-btn"
+        id="stopVideoBtn"
+        style="display:none;">
+    <span class="stop-square"></span>
+    Stop Recording
+</button>
+
+<!-- Upload Button -->
+<button type="button"
+        class="upload-btn upload-final-btn"
+        id="uploadVideoBtn"
+        style="display:none;">
+    <i class="fa fa-upload"></i>
+    Upload Video
+</button>
+
+<p id="cameraStatus"
+   style="text-align:center; font-size:13px; margin:12px 0 0;">
+</p>
+
+</div>
 
             </form>
 
@@ -177,32 +293,268 @@
 
     </main>
 
-    <script>
-        const uploadForm = document.getElementById(
-            'statusVideoUploadForm'
-        );
 
-        if (uploadForm) {
-            uploadForm.addEventListener('submit', function () {
+<script>
 
-                const fileInput = document.getElementById(
-                    'statusVideoFile'
-                );
+document.addEventListener('DOMContentLoaded', function () {
 
-                const button = document.getElementById(
-                    'statusVideoUploadBtn'
-                );
+    const uploadForm = document.getElementById('statusVideoUploadForm');
 
-                if (!fileInput.files.length) {
+    if (!uploadForm) return;
+
+    const recordBtn = document.getElementById('recordVideoBtn');
+    const stopBtn = document.getElementById('stopVideoBtn');
+    const uploadBtn = document.getElementById('uploadVideoBtn');
+
+    const preview = document.getElementById('cameraPreview');
+    const cameraContainer = document.querySelector('.camera-container');
+    const cameraStatus = document.getElementById('cameraStatus');
+
+    const liveIndicator = document.getElementById('liveIndicator');
+    const recordTimer = document.getElementById('recordTimer');
+
+    let stream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedBlob = null;
+
+    let recordingInterval = null;
+    let recordingSeconds = 0;
+
+    // TIMER
+    function startRecordingTimer() {
+
+        recordingSeconds = 0;
+        recordTimer.textContent = '00:00';
+
+        liveIndicator.style.display = 'flex';
+
+        recordingInterval = setInterval(() => {
+
+            recordingSeconds++;
+
+            const minutes = String(
+                Math.floor(recordingSeconds / 60)
+            ).padStart(2, '0');
+
+            const seconds = String(
+                recordingSeconds % 60
+            ).padStart(2, '0');
+
+            recordTimer.textContent = `${minutes}:${seconds}`;
+
+        }, 1000);
+    }
+
+    function stopRecordingTimer() {
+
+        clearInterval(recordingInterval);
+        recordingInterval = null;
+
+        liveIndicator.style.display = 'none';
+    }
+
+    // START RECORDING
+    recordBtn.addEventListener('click', async function () {
+
+        try {
+
+            recordBtn.disabled = true;
+            cameraStatus.textContent = 'Opening camera...';
+
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: { ideal: 'environment' }
+                },
+                audio: true
+            });
+
+            preview.srcObject = stream;
+            cameraContainer.style.display = 'block';
+
+            await preview.play();
+
+            recordedChunks = [];
+            recordedBlob = null;
+
+            const mimeType = [
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm',
+                'video/mp4'
+            ].find(type => MediaRecorder.isTypeSupported(type));
+
+            mediaRecorder = new MediaRecorder(
+                stream,
+                mimeType ? { mimeType: mimeType } : {}
+            );
+
+            mediaRecorder.ondataavailable = function (event) {
+
+                if (event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+
+            };
+
+            mediaRecorder.onstop = function () {
+
+                recordedBlob = new Blob(recordedChunks, {
+                    type: mediaRecorder.mimeType || 'video/webm'
+                });
+
+                stopRecordingTimer();
+
+                // Stop camera
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+
+                preview.srcObject = null;
+                cameraContainer.style.display = 'none';
+
+                if (!recordedBlob.size) {
+
+                    cameraStatus.textContent = 'No video recorded. Please try again.';
+                    recordBtn.style.display = 'block';
                     return;
                 }
 
-                button.disabled = true;
-                button.textContent = 'Uploading... Please wait';
+                // Show upload button
+                uploadBtn.style.display = 'block';
 
-            });
+                cameraStatus.textContent = 'Recording completed. Ready to upload.';
+
+            };
+
+            mediaRecorder.start();
+
+            startRecordingTimer();
+
+            recordBtn.style.display = 'none';
+            stopBtn.style.display = 'flex';
+
+            cameraStatus.textContent = 'Recording video...';
+
+        } catch (error) {
+
+            console.error('Camera Error:', error);
+
+            cameraStatus.textContent = error.message;
+
+            recordBtn.disabled = false;
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+
         }
-    </script>
+
+    });
+
+    // STOP RECORDING
+    stopBtn.addEventListener('click', function () {
+
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+
+            stopBtn.disabled = true;
+            stopBtn.textContent = 'Stopping...';
+
+            mediaRecorder.stop();
+
+            stopBtn.style.display = 'none';
+            stopBtn.disabled = false;
+            stopBtn.innerHTML = '<span class="stop-square"></span> Stop Recording';
+        }
+
+    });
+
+    // UPLOAD VIDEO
+    uploadBtn.addEventListener('click', async function () {
+
+        if (!recordedBlob || !recordedBlob.size) {
+            cameraStatus.textContent = 'Please record a video first.';
+            return;
+        }
+
+        const extension = recordedBlob.type.includes('mp4') ? 'mp4' : 'webm';
+
+        const videoFile = new File(
+            [recordedBlob],
+            'status_video.' + extension,
+            { type: recordedBlob.type }
+        );
+
+        const formData = new FormData(uploadForm);
+        formData.set('video', videoFile);
+
+        uploadBtn.disabled = true;
+        recordBtn.disabled = true;
+
+        uploadBtn.textContent = 'Uploading...';
+
+        cameraStatus.textContent = 'Uploading video. Please wait...';
+
+        try {
+
+            const response = await fetch(
+                uploadForm.action || window.location.href,
+                {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                }
+            );
+
+            const contentType = response.headers.get('content-type') || '';
+
+            if (!contentType.includes('application/json')) {
+                throw new Error('Invalid server response. Please try again.');
+            }
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Video upload failed.');
+            }
+
+// Hide upload controls
+recordBtn.style.display = 'none';
+stopBtn.style.display = 'none';
+uploadBtn.style.display = 'none';
+
+cameraContainer.style.display = 'none';
+
+// Show success message
+uploadForm.innerHTML = `
+    <div class="success">
+        <strong>✓ Video Uploaded Successfully</strong>
+        <p style="margin:8px 0 0;">
+            Your status video has been uploaded successfully.
+        </p>
+    </div>
+`;
+
+        } catch (error) {
+
+            cameraStatus.textContent = error.message;
+
+            uploadBtn.disabled = false;
+            uploadBtn.innerHTML = '<i class="fa fa-upload"></i> Try Upload Again';
+
+        }
+
+    });
+
+});
+
+</script>
+
 
 </body>
+
 </html>

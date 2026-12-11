@@ -716,78 +716,6 @@
 
 
 
-{% if extra_charges %}
-   
-<!-- EXISTING EXTRA CHARGES -->
-<div class="card mb-4 shadow-sm border-0">
-
-    <div class="card-header bg-white border-bottom py-3">
-        <h5 class="mb-0 fw-bold">
-            <i class="fa fa-receipt me-2 text-primary"></i>
-            Added Extra Charges
-            <span class="badge bg-primary ms-2">
-                {{ extra_charges|length }}
-            </span>
-        </h5>
-    </div>
-
-    <div class="card-body">
-
-        {% for charge in extra_charges %}
-
-        <div class="border rounded-3 p-3 mb-3">
-
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-
-                <h6 class="text-primary fw-bold mb-0">
-                    <i class="fa fa-plus-circle me-1"></i>
-                    Extra Charge
-                </h6>
-
-                <span class="badge
-                    {% if charge.payment_status == 'Paid' %}
-                        bg-success
-                    {% elif charge.payment_status == 'Pending' %}
-                        bg-warning text-dark
-                    {% else %}
-                        bg-secondary
-                    {% endif %}">
-                    {{ charge.payment_status|default:"Pending" }}
-                </span>
-
-            </div>
-
-            <h5 class="fw-bold mt-3 mb-2">
-                ₹{{ charge.amount|floatformat:2 }}
-            </h5>
-
-            {% if charge.reason %}
-            <p class="text-muted small mb-2">
-                <i class="fa fa-note-sticky me-1"></i>
-                {{ charge.reason }}
-            </p>
-            {% endif %}
-
-            <small class="text-muted">
-                <i class="fa fa-calendar me-1"></i>
-                {{ charge.created_at|date:"d M Y, h:i A" }}
-            </small>
-
-        </div>
-
-        {% empty %}
-
-        <div class="text-center py-4 text-muted">
-            <i class="fa fa-receipt fa-2x mb-2 d-block opacity-25"></i>
-            <p class="mb-0">No extra charges added.</p>
-        </div>
-
-        {% endfor %}
-
-    </div>
-</div>
-
-{% endif %}
         <!-- Service Details -->
         <div class="detail-card">
             <div class="detail-card-header"><i class="fa fa-concierge-bell"></i> Service Details</div>
@@ -995,6 +923,41 @@
             </div>
         </div>
 
+
+       <!-- TRACKING DETAILS -->
+
+{% if order.tracking_id or order.tracking_url %}
+<div class="detail-card">
+    <div class="detail-card-header">
+        <i class="fa fa-box"></i> Tracking Details
+    </div>
+
+    <div class="detail-card-body">
+
+        {% if order.tracking_id %}
+        <div class="info-row">
+            <span class="info-label">Tracking ID</span>
+            <span class="info-value">{{ order.tracking_id }}</span>
+        </div>
+        {% endif %}
+
+        {% if order.tracking_url %}
+        <div class="info-row">
+            <span class="info-label">Tracking URL</span>
+            <span class="info-value">
+             <a href="{% url 'dummy_tracking_page' order.order_id %}"
+   target="_blank"
+   rel="noopener noreferrer">
+    Track Order
+</a>
+            </span>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endif %}
+
         <!-- ── DELIVERY INFORMATION ── -->
         <div class="detail-card">
             <div class="detail-card-header">
@@ -1025,84 +988,81 @@
                 {% endif %}
             </div>
         </div>
+        
+{% if extra_charges %}
+   
+<!-- EXISTING EXTRA CHARGES -->
+<div class="card mb-4 shadow-sm border-0">
 
-        <!-- Scanner Tag Card -->
-        <div class="scanner-tag-card">
-            <div class="scanner-tag-header">
-                <i class="bi bi-qr-code"></i> Scanner Tag
-                <span class="ms-auto">
-                    {% if order.scanner %}
-                        <span class="scanner-status-badge in-use">
-                            <i class="fa fa-link"></i> In Use
-                        </span>
-                    {% elif order.scanner_label_used %}
-                        <span class="scanner-status-badge available">
-                            <i class="fa fa-check-circle"></i> Released
-                        </span>
+    <div class="card-header bg-white border-bottom py-3">
+        <h5 class="mb-0 fw-bold">
+            <i class="fa fa-receipt me-2 text-primary"></i>
+            Added Extra Charges
+            <span class="badge bg-primary ms-2">
+                {{ extra_charges|length }}
+            </span>
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        {% for charge in extra_charges %}
+
+        <div class="border rounded-3 p-3 mb-3">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                <h6 class="text-primary fw-bold mb-0">
+                    <i class="fa fa-plus-circle me-1"></i>
+                    Extra Charge
+                </h6>
+
+                <span class="badge
+                    {% if charge.payment_status == 'Paid' %}
+                        bg-success
+                    {% elif charge.payment_status == 'Pending' %}
+                        bg-warning text-dark
                     {% else %}
-                        <span class="scanner-status-badge"
-                              style="background:#f1f5f9; color:#94a3b8; border:1.5px solid #e2e8f0;">
-                            <i class="fa fa-minus"></i> None
-                        </span>
-                    {% endif %}
+                        bg-secondary
+                    {% endif %}">
+                    {{ charge.payment_status|default:"Pending" }}
                 </span>
+
             </div>
 
-            {% if order.scanner or order.scanner_label_used %}
-            <div class="scanner-qr-wrap">
-                {% if order.scanner and order.scanner.qr_code %}
-                    <img src="{{ order.scanner.qr_code.url }}" class="scanner-qr-img" alt="QR Code">
-                {% elif order.scanner %}
-                    <div class="scanner-qr-placeholder">
-                        <i class="bi bi-qr-code"></i>
-                    </div>
-                {% else %}
-                    <div class="scanner-qr-placeholder" style="border-color:#86efac; color:#16a34a;">
-                        <i class="fa fa-check-circle"></i>
-                    </div>
-                {% endif %}
+            <h5 class="fw-bold mt-3 mb-2">
+                ₹{{ charge.amount|floatformat:2 }}
+            </h5>
 
-                <div class="scanner-tag-label">
-                    <i class="fa fa-tag"></i>
-                    {{ order.scanner.scanner_label|default:order.scanner_label_used }}
-                </div>
-
-                {% if order.scanner %}
-                    <div style="width:100%; padding: 0 4px;">
-                        <form method="POST"
-                              action="{% url 'reset_scanner' order.order_id %}"
-                              onsubmit="return confirm('Release scanner tag {{ order.scanner.scanner_label }}? It will become available for new orders. Order data is kept safely.')">
-                            {% csrf_token %}
-                            <button type="submit" class="scanner-reset-btn">
-                                <i class="fa fa-rotate-left"></i> Reset Scanner Tag
-                            </button>
-                        </form>
-                        <div class="scanner-reset-hint">
-                            Releases this tag for reuse on a new order.<br>
-                            Order data is kept safely in the database.
-                        </div>
-                    </div>
-                {% else %}
-                    <div class="scanner-released-box">
-                        <i class="fa fa-check-circle fa-2x text-success d-block mb-2 opacity-75"></i>
-                        <div style="font-weight:600; color:#16a34a; margin-bottom:4px;">Tag Released</div>
-                        <div style="font-size:12px; color:#94a3b8;">
-                            This tag has been reset and is available for new orders.
-                        </div>
-                    </div>
-                {% endif %}
-            </div>
-            {% else %}
-            <div class="scanner-released-box" style="padding:30px 20px;">
-                <i class="bi bi-qr-code"
-                   style="font-size:36px; color:#e2e8f0; display:block; margin-bottom:10px;"></i>
-                <div style="font-size:13px; color:#94a3b8;">
-                    No scanner tag was used for this order.
-                </div>
-            </div>
+            {% if charge.reason %}
+            <p class="text-muted small mb-2">
+                <i class="fa fa-note-sticky me-1"></i>
+                {{ charge.reason }}
+            </p>
             {% endif %}
+
+            <small class="text-muted">
+                <i class="fa fa-calendar me-1"></i>
+                {{ charge.created_at|date:"d M Y, h:i A" }}
+            </small>
+
         </div>
 
+        {% empty %}
+
+        <div class="text-center py-4 text-muted">
+            <i class="fa fa-receipt fa-2x mb-2 d-block opacity-25"></i>
+            <p class="mb-0">No extra charges added.</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+</div>
+
+{% endif %}
+
+       
         <!-- Payment Transactions -->
         {% with txns=order.transactions.all %}
         <div class="detail-card">
@@ -1207,6 +1167,83 @@
             {% endif %}
         </div>
         {% endwith %}
+         <!-- Scanner Tag Card -->
+        <div class="scanner-tag-card">
+            <div class="scanner-tag-header">
+                <i class="bi bi-qr-code"></i> Scanner Tag
+                <span class="ms-auto">
+                    {% if order.scanner %}
+                        <span class="scanner-status-badge in-use">
+                            <i class="fa fa-link"></i> In Use
+                        </span>
+                    {% elif order.scanner_label_used %}
+                        <span class="scanner-status-badge available">
+                            <i class="fa fa-check-circle"></i> Released
+                        </span>
+                    {% else %}
+                        <span class="scanner-status-badge"
+                              style="background:#f1f5f9; color:#94a3b8; border:1.5px solid #e2e8f0;">
+                            <i class="fa fa-minus"></i> None
+                        </span>
+                    {% endif %}
+                </span>
+            </div>
+
+            {% if order.scanner or order.scanner_label_used %}
+            <div class="scanner-qr-wrap">
+                {% if order.scanner and order.scanner.qr_code %}
+                    <img src="{{ order.scanner.qr_code.url }}" class="scanner-qr-img" alt="QR Code">
+                {% elif order.scanner %}
+                    <div class="scanner-qr-placeholder">
+                        <i class="bi bi-qr-code"></i>
+                    </div>
+                {% else %}
+                    <div class="scanner-qr-placeholder" style="border-color:#86efac; color:#16a34a;">
+                        <i class="fa fa-check-circle"></i>
+                    </div>
+                {% endif %}
+
+                <div class="scanner-tag-label">
+                    <i class="fa fa-tag"></i>
+                    {{ order.scanner.scanner_label|default:order.scanner_label_used }}
+                </div>
+
+                {% if order.scanner %}
+                    <div style="width:100%; padding: 0 4px;">
+                        <form method="POST"
+                              action="{% url 'reset_scanner' order.order_id %}"
+                              onsubmit="return confirm('Release scanner tag {{ order.scanner.scanner_label }}? It will become available for new orders. Order data is kept safely.')">
+                            {% csrf_token %}
+                            <button type="submit" class="scanner-reset-btn">
+                                <i class="fa fa-rotate-left"></i> Reset Scanner Tag
+                            </button>
+                        </form>
+                        <div class="scanner-reset-hint">
+                            Releases this tag for reuse on a new order.<br>
+                            Order data is kept safely in the database.
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="scanner-released-box">
+                        <i class="fa fa-check-circle fa-2x text-success d-block mb-2 opacity-75"></i>
+                        <div style="font-weight:600; color:#16a34a; margin-bottom:4px;">Tag Released</div>
+                        <div style="font-size:12px; color:#94a3b8;">
+                            This tag has been reset and is available for new orders.
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="scanner-released-box" style="padding:30px 20px;">
+                <i class="bi bi-qr-code"
+                   style="font-size:36px; color:#e2e8f0; display:block; margin-bottom:10px;"></i>
+                <div style="font-size:13px; color:#94a3b8;">
+                    No scanner tag was used for this order.
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
 
     </div><!-- /col-xl-4 -->
 </div>

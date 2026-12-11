@@ -1910,3 +1910,27 @@ def services(request):
 
 def page_404(request):
     return render(request, '404_page.html')
+
+
+
+def dummy_tracking_page(request, order_id):
+
+    order = (
+        ServiceOrder_db.objects
+        .select_related('customer')
+        .filter(order_id=order_id)
+        .first()
+    )
+
+    if not order:
+        raise Http404("Order not found.")
+
+    context = {
+        'order': order,
+    }
+
+    return render(
+        request,
+        'dummy_tracking.html',
+        context
+    )
