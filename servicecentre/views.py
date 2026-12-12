@@ -3092,3 +3092,32 @@ def sc_service_report(request):
         'date_to':        date_to,
         'search':         search,
     })
+
+
+def delivery_indiapost(request, order_id):
+
+    order = (
+        ServiceOrder_db.objects
+        .select_related(
+            'customer',
+            'store__service_centre'
+        )
+        .filter(order_id=order_id)
+        .first()
+    )
+
+    if not order:
+        raise Http404("Order not found")
+
+    service_centre = order.store.service_centre if order.store else None
+
+    context = {
+        'order': order,
+        'service_centre': service_centre,
+    }
+
+    return render(
+        request,
+        'delivery_indiapost.html',
+        context
+    )    

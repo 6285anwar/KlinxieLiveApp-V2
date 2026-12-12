@@ -55,4 +55,9 @@ path(
     views.sc_order_status_check,
     name='sc_order_status_check'
 ),
+path(
+    'delivery-indiapost/<str:order_id>/',
+    views.delivery_indiapost,
+    name='delivery_indiapost'
+),
 ]

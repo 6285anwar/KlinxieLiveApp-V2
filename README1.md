@@ -1,3 +1,23 @@
+# 12/12/2026
+servicecentre/views.py
+   def delivery_indiapost(request, order_id):
+
+servicecentre/urls.py
+    path(
+        'delivery-indiapost/<str:order_id>/',
+        views.delivery_indiapost,
+        name='delivery_indiapost'
+      ),
+
+templates/servicecentre
+sc_navbar.html
+sc_order_detail.html      
+add new  html
+templates/delivery_indiapost.html
+
+
+
+
 09/12/2026 - 10/12/2026 - 11/12/2026
 ------------
 store/urls.py

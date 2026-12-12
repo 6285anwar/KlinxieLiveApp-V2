@@ -132,7 +132,7 @@
             class="form-control"
             placeholder="Waiting for scan..."
             autocomplete="off"
-            autofocus
+            value="TAG-"
         >
 
         <div id="scan-status" class="idle">
@@ -324,9 +324,7 @@ function lookup(barcode) {
 
             input.className = 'form-control notfound';
         }
-
     })
-
     .catch(() => {
 
         setStatus(
@@ -337,19 +335,16 @@ function lookup(barcode) {
         input.className = 'form-control notfound';
     });
 }
-
-
 function setStatus(type, html) {
-
     statusDiv.className = type;
-
     statusTxt.innerHTML = html;
-
     spinIcon.style.display =
         type === 'loading'
             ? 'inline-block'
             : 'none';
 }
+input.focus();
+input.setSelectionRange(input.value.length, input.value.length);
 </script>
 
 {% endblock %}
