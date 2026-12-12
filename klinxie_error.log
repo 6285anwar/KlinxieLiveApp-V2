@@ -1289,3 +1289,251 @@ Traceback (most recent call last):
                    ^^^^^
 UnboundLocalError: cannot access local variable 'order' where it is not associated with a value
 "POST /store/order-form/ HTTP/1.1" 500 90435
+Internal Server Error: /servicecentre/orders/80/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\servicecentre\views.py", line 28, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\servicecentre\views.py", line 2296, in sc_order_detail
+    return render(
+        request,
+    ...<70 lines>...
+        }
+    )
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\shortcuts.py", line 27, in render
+    content = loader.render_to_string(template_name, context, request, using=using)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader.py", line 62, in render_to_string
+    return template.render(context, request)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\backends\django.py", line 107, in render
+    return self.template.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 174, in render
+    return self._render(context)
+           ~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader_tags.py", line 160, in render
+    return compiled_parent._render(context)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader_tags.py", line 66, in render
+    result = block.nodelist.render(context)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\defaulttags.py", line 511, in render
+    url = reverse(view_name, args=args, kwargs=kwargs, current_app=current_app)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\urls\base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\urls\resolvers.py", line 842, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'sc_order_status_check' not found. 'sc_order_status_check' is not a valid view function or pattern name.
+"GET /servicecentre/orders/80/ HTTP/1.1" 500 224663
+Internal Server Error: /servicecentre/orders/80/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\servicecentre\views.py", line 28, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\servicecentre\views.py", line 2296, in sc_order_detail
+    return render(
+        request,
+    ...<70 lines>...
+        }
+    )
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\shortcuts.py", line 27, in render
+    content = loader.render_to_string(template_name, context, request, using=using)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader.py", line 62, in render_to_string
+    return template.render(context, request)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\backends\django.py", line 107, in render
+    return self.template.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 174, in render
+    return self._render(context)
+           ~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader_tags.py", line 160, in render
+    return compiled_parent._render(context)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader_tags.py", line 66, in render
+    result = block.nodelist.render(context)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\defaulttags.py", line 511, in render
+    url = reverse(view_name, args=args, kwargs=kwargs, current_app=current_app)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\urls\base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\urls\resolvers.py", line 842, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'sc_order_status_check' not found. 'sc_order_status_check' is not a valid view function or pattern name.
+"GET /servicecentre/orders/80/ HTTP/1.1" 500 224663
+Internal Server Error: /servicecentre/orders/80/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\servicecentre\views.py", line 28, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\servicecentre\views.py", line 2296, in sc_order_detail
+    return render(
+        request,
+    ...<70 lines>...
+        }
+    )
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\shortcuts.py", line 27, in render
+    content = loader.render_to_string(template_name, context, request, using=using)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader.py", line 62, in render_to_string
+    return template.render(context, request)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\backends\django.py", line 107, in render
+    return self.template.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 174, in render
+    return self._render(context)
+           ~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader_tags.py", line 160, in render
+    return compiled_parent._render(context)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader_tags.py", line 66, in render
+    result = block.nodelist.render(context)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\defaulttags.py", line 511, in render
+    url = reverse(view_name, args=args, kwargs=kwargs, current_app=current_app)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\urls\base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\urls\resolvers.py", line 842, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'sc_order_status_check' not found. 'sc_order_status_check' is not a valid view function or pattern name.
+"GET /servicecentre/orders/80/ HTTP/1.1" 500 224663
+Internal Server Error: /servicecentre/orders/80/
+Traceback (most recent call last):
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\exception.py", line 56, in inner
+    response = get_response(request)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\core\handlers\base.py", line 199, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\servicecentre\views.py", line 28, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\servicecentre\views.py", line 2296, in sc_order_detail
+    return render(
+        request,
+    ...<70 lines>...
+        }
+    )
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\shortcuts.py", line 27, in render
+    content = loader.render_to_string(template_name, context, request, using=using)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader.py", line 62, in render_to_string
+    return template.render(context, request)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\backends\django.py", line 107, in render
+    return self.template.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 174, in render
+    return self._render(context)
+           ~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader_tags.py", line 160, in render
+    return compiled_parent._render(context)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 166, in _render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\loader_tags.py", line 66, in render
+    result = block.nodelist.render(context)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1107, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\base.py", line 1068, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\template\defaulttags.py", line 511, in render
+    url = reverse(view_name, args=args, kwargs=kwargs, current_app=current_app)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\urls\base.py", line 98, in reverse
+    resolved_url = resolver._reverse_with_prefix(view, prefix, *args, **kwargs)
+  File "D:\Wipzy_Projects\Klinxie-v2\KlinxieLiveApp-V2\sanusha\Lib\site-packages\django\urls\resolvers.py", line 842, in _reverse_with_prefix
+    raise NoReverseMatch(msg)
+django.urls.exceptions.NoReverseMatch: Reverse for 'sc_order_status_check' not found. 'sc_order_status_check' is not a valid view function or pattern name.
+"GET /servicecentre/orders/80/ HTTP/1.1" 500 224804

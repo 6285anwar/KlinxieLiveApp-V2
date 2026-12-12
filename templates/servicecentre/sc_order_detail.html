@@ -94,7 +94,10 @@
         <div class="col-lg-8">
 
             <!-- SC STATUS UPDATE -->
-            <div class="card shadow-sm border-0 mb-4">
+            <div class="card shadow-sm border-0 mb-4"
+     id="scStatusCard"
+     data-order-status="{{ order.order_status }}"
+     data-latest-sc-status-id="{{ latest_sc_status.pk|default:'' }}">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-rotate text-muted"></i>
                     <h6 class="mb-0 fw-bold">Service Status</h6>
@@ -176,6 +179,50 @@
                         </div>
 
                     </div>
+
+{% if is_ready_for_delivery and order.order_status != 'Cancelled' %}
+    <!-- TRACKING DETAILS CARD -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5 class="mb-0">Tracking Details</h5>
+        </div>
+
+        <div class="card-body">
+            <form method="POST">
+                    {% csrf_token %}
+                <input type="hidden" name="action" value="update_tracking_details">
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Tracking ID</label>
+                        <input type="text"
+                               name="tracking_id"
+                               class="form-control"
+                               value="{{ order.tracking_id|default_if_none:'' }}"
+                               placeholder="Enter Tracking ID"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Tracking URL</label>
+                        <input type="url"
+                               name="tracking_url"
+                               class="form-control"
+                               value="{{ order.tracking_url|default_if_none:'' }}"
+                               placeholder="Enter Tracking URL"
+                               required>
+                    </div>
+                </div>
+
+                <div class="text-end mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        {% if order.tracking_id %}Update Tracking{% else %}Save Tracking{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
 
                     {% if order.order_status == 'Cancelled' %}
 
@@ -382,7 +429,7 @@
             </div>
 
             <!-- SC STATUS HISTORY TIMELINE -->
-            <div class="card shadow-sm border-0 mb-4">
+            <div class="card shadow-sm border-0 mb-4" id="scStatusTimeline">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-timeline text-muted"></i>
                     <h6 class="mb-0 fw-bold">Service Progress Timeline</h6>
@@ -1097,7 +1144,43 @@
 
     </div>
 </div>
+{% if order.tracking_id or order.tracking_url %}
+<!-- ── TRACKING DETAILS CARD ── -->
+<div class="col-12">
+    <div class="card mb-3">
+        <div class="card-body">
 
+            <h3 class="card-title mb-4">
+               
+                Tracking Details
+            </h3>
+
+            {% if order.tracking_id %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <p class="text-body fw-semibold mb-0">Tracking ID :</p>
+                <p class="text-body-emphasis fw-bold mb-0">
+                    {{ order.tracking_id }}
+                </p>
+            </div>
+            {% endif %}
+
+            {% if order.tracking_url %}
+            <div class="d-flex justify-content-between align-items-center
+                        border-top border-translucent border-dashed pt-3">
+                <p class="text-body fw-semibold mb-0">Tracking URL :</p>
+
+<a href="{% url 'dummy_tracking_page' order.order_id %}"
+   target="_blank"
+   rel="noopener noreferrer">
+    Track Order
+</a>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endif %}
             <!-- DELIVERY INFO -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
@@ -1440,9 +1523,9 @@
     <!-- APP LOGO & SERVICE CENTRE DETAILS -->
     <center>
 
-        <img src="{% static 'admin/images/logo.png' %}"
+        <img src="{% static 'admin/images/logo-dark.png' %}"
              alt="App Logo"
-             style="width:120px; height:auto; margin-bottom:10px;">
+             style="width:230px; height:auto; margin-bottom:10px;margin-top:10px;">
 
         {% with centre=order.store.service_centre %}
 
@@ -1460,6 +1543,8 @@
                 </p>
 
                 <p>Phone: {{ centre.operator_phone }}</p>
+
+                <b>GST : 32AAMCK6795M1ZQ</b>
 
             {% endif %}
 
@@ -1481,14 +1566,15 @@
             <h4 style="margin-bottom:5px;">
                 {{ order.order_id }}
             </h4>
-            <small>Order ID</small>
+            
         </div>
 
         <div style="text-align:right;">
             <h4 style="margin-bottom:5px;">
                 {{ order.created_at|date:"d-m-Y" }}
+                <small>{{ order.created_at|date:"h:i A" }}</small>
             </h4>
-            <small>{{ order.created_at|date:"h:i A" }}</small>
+            
         </div>
 
     </div>
@@ -1496,18 +1582,20 @@
     <hr>
 
     <!-- CUSTOMER INFORMATION -->
-    <p>
-        <b>{{ order.customer.customer_name }}</b>
-    </p>
-
-    <p>
-        Phone: {{ order.customer.phone }}
-    </p>
+    <table class="w-100">
+        <tr>
+            <td>
+                <b>{{ order.customer.customer_name|upper }}</b>
+            </td>
+            <td class="text-end">
+                {{ order.customer.phone }}
+            </td>
+        </tr>
+    </table>
 
     <hr>
 
     <!-- SERVICE DETAILS -->
-    <h4>SERVICE DETAILS</h4>
 
     <table width="100%" cellspacing="0" cellpadding="6">
 
@@ -1535,7 +1623,7 @@
 
     <!-- AMOUNT DETAILS -->
     <p>
-        <b>Service Subtotal:</b>
+        <b>Subtotal:</b>
         <span style="float:right;">₹{{ subtotal|floatformat:2 }}</span>
     </p>
 
@@ -1828,7 +1916,7 @@ function printBill() {
     const billElement = document.getElementById('printBill');
 
     if (!billElement) {
-        console.error('Print bill section not found');
+        alert('Print bill section not found');
         return;
     }
 
@@ -1851,25 +1939,34 @@ function printBill() {
 
                 @page {
                     size: 80mm auto;
-                    margin: 3mm;
+                    margin: 5px;
                 }
+
 
                 * {
                     box-sizing: border-box;
                 }
 
-                body {
-                    width: 74mm;
-                    margin: 0 auto;
+                html, body {
+                    width: 80mm;
+                    margin: 0;
                     padding: 0;
+                }
+
+                body {
                     font-family: Arial, sans-serif;
-                    font-size: 12px;
+                    font-size: 11px;
                     color: #000;
-                    line-height: 1.4;
+                    line-height: 1.3;
                 }
 
-                }
-
+                #printBill {
+    width: 74mm;
+    margin: 0;
+    padding: 2mm 0;
+    height: auto;
+    min-height: 0;
+}
                 img {
                     max-width: 100%;
                     height: auto;
@@ -1880,18 +1977,18 @@ function printBill() {
                 }
 
                 h3 {
-                    font-size: 16px;
-                    margin: 5px 0;
+                    font-size: 15px;
+                    margin: 4px 0;
                 }
 
                 h4 {
-                    font-size: 13px;
-                    margin: 5px 0;
+                    font-size: 12px;
+                    margin: 3px 0;
                 }
 
                 p {
                     margin: 3px 0;
-                    font-size: 12px;
+                    font-size: 11px;
                 }
 
                 table {
@@ -1901,9 +1998,9 @@ function printBill() {
                 }
 
                 th, td {
-                    padding: 5px 2px;
-                    font-size: 11px;
-                    overflow-wrap: break-word;
+                    padding: 3px 1px;
+                    font-size: 10px;
+                    overflow-wrap: anywhere;
                 }
 
                 th:first-child,
@@ -1927,26 +2024,21 @@ function printBill() {
                 hr {
                     border: 0;
                     border-top: 1px dashed #000;
-                    margin: 7px 0;
-                }
-
-                #printBill > h3 {
-                    font-size: 15px;
+                    margin: 5px 0;
                 }
 
                 @media print {
-                    body {
-                        width: 74mm;
-                        margin: 0 auto;
+                    html, body {
+                        width: 80mm;
+                        margin: 0;
+                        padding: 0;
                     }
 
                     #printBill {
-                        page-break-inside: auto;
-                        display: block;
+                        width: 74mm;
                     }
 
                     tr, img {
-                        page-break-inside: avoid;
                         break-inside: avoid;
                     }
                 }
@@ -1956,20 +2048,19 @@ function printBill() {
         </head>
 
         <body>
-            <div id="printBill">
-                ${billElement.innerHTML}
-            </div>
+            ${billElement.outerHTML}
         </body>
         </html>
     `);
-
-    printWindow.document.close();
 
     printWindow.onload = function () {
         printWindow.focus();
         printWindow.print();
     };
+
+    printWindow.document.close();
 }
+
 
 
 document.querySelectorAll('.delete-video-form').forEach(form => {
@@ -2406,6 +2497,77 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape')     scCloseLightbox();
 });
 
+
+/* ==========================================
+   AUTO REFRESH AFTER STATUS VIDEO UPLOAD
+========================================== */
+
+(function () {
+
+    const statusCard = document.getElementById('scStatusCard');
+
+    if (!statusCard) return;
+
+    const initialOrderStatus = statusCard.dataset.orderStatus;
+    const initialStatusId = statusCard.dataset.latestScStatusId || '';
+
+    const statusCheckUrl = "";
+
+    let checkingStatus = false;
+    let pageReloading = false;
+
+    async function checkServiceOrderStatus() {
+
+        if (checkingStatus || pageReloading) return;
+
+        checkingStatus = true;
+
+        try {
+
+            const response = await fetch(statusCheckUrl, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                cache: 'no-store'
+            });
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+
+            if (!data.success) return;
+
+            const latestStatusId = data.latest_sc_status_id
+                ? String(data.latest_sc_status_id)
+                : '';
+
+            const statusChanged =
+                data.order_status !== initialOrderStatus ||
+                latestStatusId !== initialStatusId;
+
+            if (statusChanged) {
+
+                pageReloading = true;
+
+                // Automatically load the latest status and timeline.
+                window.location.reload();
+            }
+
+        } catch (error) {
+
+            console.error('Status check failed:', error);
+
+        } finally {
+
+            checkingStatus = false;
+        }
+    }
+
+    // Check every 3 seconds.
+    setInterval(checkServiceOrderStatus, 3000);
+
+})();
 
 
 

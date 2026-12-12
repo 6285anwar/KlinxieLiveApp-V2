@@ -1138,7 +1138,7 @@
     <!-- APP LOGO & SERVICE CENTRE DETAILS -->
     <center>
 
-        <img src="{% static 'admin/images/logo.png' %}"
+        <img src="{% static 'admin/images/logo-dark.png' %}"
              alt="App Logo"
              style="width:120px; height:auto; margin-bottom:10px;">
 
@@ -1158,7 +1158,7 @@
                 </p>
 
                 <p>Phone: {{ centre.operator_phone }}</p>
-
+                <b>GST : 32AAMCK6795M1ZQ</b>
             {% endif %}
 
         {% endwith %}
@@ -1175,18 +1175,20 @@
     <!-- ORDER ID & DATE -->
     <div style="display:flex; justify-content:space-between; align-items:center;">
 
+
         <div>
             <h4 style="margin-bottom:5px;">
                 {{ order.order_id }}
             </h4>
-            <small>Order ID</small>
+            
         </div>
 
         <div style="text-align:right;">
             <h4 style="margin-bottom:5px;">
                 {{ order.created_at|date:"d-m-Y" }}
+                <small>{{ order.created_at|date:"h:i A" }}</small>
             </h4>
-            <small>{{ order.created_at|date:"h:i A" }}</small>
+            
         </div>
 
     </div>
@@ -1194,18 +1196,19 @@
     <hr>
 
     <!-- CUSTOMER INFORMATION -->
-    <p>
-        <b>{{ order.customer.customer_name }}</b>
-    </p>
-
-    <p>
-        Phone: {{ order.customer.phone }}
-    </p>
+    <table class="w-100">
+        <tr>
+            <td>
+                <b>{{ order.customer.customer_name|upper }}</b>
+            </td>
+            <td class="text-end">
+                {{ order.customer.phone }}
+            </td>
+        </tr>
+    </table>
 
     <hr>
-
     <!-- SERVICE DETAILS -->
-    <h4>SERVICE DETAILS</h4>
 
     <table width="100%" cellspacing="0" cellpadding="6">
 
@@ -1233,7 +1236,7 @@
 
     <!-- AMOUNT DETAILS -->
     <p>
-        <b>Service Subtotal:</b>
+        <b>Subtotal:</b>
         <span style="float:right;">₹{{ services_subtotal|floatformat:2 }}</span>
     </p>
 

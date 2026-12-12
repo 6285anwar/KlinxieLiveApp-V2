@@ -129,10 +129,9 @@
         <input
             type="text"
             id="scan-input"
-            class="form-control"
             placeholder="Waiting for scan..."
             autocomplete="off"
-            autofocus
+            value="TAG-"
         >
 
         <div id="scan-status" class="idle">
@@ -350,6 +349,8 @@ function setStatus(type, html) {
             ? 'inline-block'
             : 'none';
 }
+input.focus();
+input.setSelectionRange(input.value.length, input.value.length);
 </script>
 
 {% endblock %}

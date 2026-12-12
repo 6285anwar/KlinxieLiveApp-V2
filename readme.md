@@ -100,3 +100,10 @@ store_order_detail.html
 
 Hide delivery method from order details 
 templates/store/store_order_detail.htm
+
+# 12-12-2026
+
+templates/servicecentre/sc_order_detail.html
+templates/servicecentre/sc_scan.html
+templates/store/store_order_detail.html
+templates/store/store_scan.html
