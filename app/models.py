@@ -1,9 +1,7 @@
 from django.db import models
 from django.utils.text import slugify
 from django.utils import timezone
-
 import uuid
-
 
 class Managers_db(models.Model):
     manager_id = models.CharField(max_length=150)
@@ -23,10 +21,8 @@ class Managers_db(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     permissions = models.TextField(blank=True, null=True)
-
     def __str__(self):
         return self.full_name
-
 
 class ServiceCentre_db(models.Model):
     service_centre_code = models.CharField(max_length=150, unique=True)
@@ -51,7 +47,6 @@ class ServiceCentre_db(models.Model):
     def __str__(self):
         return self.service_centre_name or self.service_centre_code
 
-
 class Category_db(models.Model):
     category_name = models.CharField(max_length=255)
     category_code = models.CharField(max_length=255)
@@ -72,7 +67,6 @@ class Category_db(models.Model):
                 counter += 1
             self.slug = slug
         super().save(*args, **kwargs)
-
 
 class Service_db(models.Model):
     SERVICE_NAME_CHOICES = [
@@ -204,8 +198,6 @@ class Scanner_db(models.Model):
 
     def __str__(self):
         return self.scanner_label
-
-
 
 class ServiceOrder_db(models.Model):
 
@@ -375,42 +367,6 @@ class PaymentTransaction_db(models.Model):
         return f"{self.order.order_id} – Txn #{self.transaction_no}"
 
 
-class ExtraCharge_db(models.Model):
-
-    PAYMENT_STATUS_CHOICES = [
-        ('Pending', 'Pending'),
-        ('Paid', 'Paid'),
-    ]
-
-    order = models.ForeignKey(
-        ServiceOrder_db,
-        on_delete=models.CASCADE,
-        related_name='extra_charges'
-    )
-
-    amount = models.DecimalField(
-        max_digits=10,
-        decimal_places=2
-    )
-
-    reason = models.TextField()
-
-    payment_status = models.CharField(
-        max_length=20,
-        choices=PAYMENT_STATUS_CHOICES,
-        default='Pending'
-    )
-
-    razorpay_payment_id = models.CharField(
-        max_length=100,
-        blank=True,
-        null=True
-    )
-
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"{self.order.order_id} - ₹{self.amount}"    
 
 
 class SCStatusVideo_db(models.Model):
@@ -646,3 +602,68 @@ class MonthlyPayout_db(models.Model):
 
     def __str__(self):
         return f"{self.store.store_name if self.store else 'Legacy Global Payout'} - {self.year}-{self.month:02d} - {self.status}"
+
+class ProductCategory_db(models.Model):
+    category_name = models.CharField(max_length=255)
+    category_code = models.CharField(max_length=100, unique=True)
+    description = models.TextField(blank=True, null=True)
+    status = models.CharField(max_length=20,
+        choices=[
+            ('active', 'Active'),
+            ('inactive', 'Inactive'),],
+        default='active')
+    created_by = models.CharField(max_length=20,
+            choices=[
+                ('admin', 'Admin'),
+                ('service_centre', 'Service Centre'),
+            ],
+    default='admin')
+    service_centre = models.ForeignKey(ServiceCentre_db, on_delete=models.CASCADE, null=True, blank=True, related_name='product_categories')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    def __str__(self):
+        return self.category_name
+
+class Product_db(models.Model):
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, null=True)
+    image = models.ImageField(upload_to='products/',blank=True,null=True)
+    color = models.CharField(max_length=100,blank=True,null=True)
+    size = models.CharField(max_length=100,blank=True,null=True)
+    stock = models.PositiveIntegerField(default=0)
+    price = models.DecimalField(max_digits=10,decimal_places=2,default=0.00)
+    category = models.ForeignKey(ProductCategory_db,on_delete=models.PROTECT,related_name='products')
+    created_by = models.CharField(max_length=20,
+        choices=[
+            ('admin', 'Admin'),
+            ('service_centre', 'Service Centre'),
+        ],
+        default='admin')
+    service_centre = models.ForeignKey(ServiceCentre_db, on_delete=models.CASCADE, null=True, blank=True, related_name='products')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.name
+
+
+class ExtraCharge_db(models.Model):
+
+    PAYMENT_STATUS_CHOICES = [
+        ('Pending', 'Pending'),
+        ('Paid', 'Paid'),
+    ]
+    order = models.ForeignKey( ServiceOrder_db,on_delete=models.CASCADE, related_name='extra_charges')
+    amount = models.DecimalField( max_digits=10,decimal_places=2)
+    reason = models.TextField()
+    product = models.ForeignKey(Product_db,on_delete=models.SET_NULL,null=True,blank=True,related_name='order_extra_charges')
+    is_sent_to_customer = models.BooleanField(default=True)
+    product_name = models.CharField(max_length=255, blank=True, null=True)
+    quantity = models.PositiveIntegerField(default=1)
+    unit_price = models.DecimalField(max_digits=10,decimal_places=2,null=True,blank=True)
+    payment_status = models.CharField(max_length=20,choices=PAYMENT_STATUS_CHOICES,default='Pending')
+    razorpay_payment_id = models.CharField(max_length=100,blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    def __str__(self):
+        return f"{self.order.order_id} - ₹{self.amount}"        
+    

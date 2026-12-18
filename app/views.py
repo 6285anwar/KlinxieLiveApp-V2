@@ -9,6 +9,7 @@ from django.contrib.auth import authenticate, login, logout
 from app.utils import log_activity
 from app.models import *
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from django.db.models import Sum
 
 
 try:
@@ -1234,8 +1235,6 @@ def order_list(request):
     )
 
 
-# ── 2. ORDER DETAIL ───────────────────────────────────────────────────────────
-
 
 def order_detail(request, order_id):
 
@@ -1290,18 +1289,15 @@ def order_detail(request, order_id):
 
         items.append({
             'id': item.id,
-
             'service_name': (
                 item.service.get_service_name_display()
                 if item.service else '—'
             ),
-
             'category': (
                 item.service.category.category_name
                 if item.service and item.service.category
                 else '—'
             ),
-
             'quantity': item.quantity,
             'price': item.price,
             'total': item.total_price,
@@ -1323,16 +1319,11 @@ def order_detail(request, order_id):
 
         items = [{
             'id': None,
-
-            'service_name': (
-                order.service.get_service_name_display()
-            ),
-
+            'service_name': order.service.get_service_name_display(),
             'category': (
                 order.service.category.category_name
                 if order.service.category else '—'
             ),
-
             'quantity': 1,
             'price': order.service.service_price,
             'total': order.service.service_price,
@@ -1363,51 +1354,117 @@ def order_detail(request, order_id):
     # ==========================================
 
     extra_charges = ExtraCharge_db.objects.filter(
-        order=order
+        order=order,
+        product__isnull=True
     ).order_by('-created_at')
 
-    # Keep old logs for reference / activity history
     extra_charge_logs = order.status_logs.filter(
         note__startswith='SC_EXTRA_CHARGE:'
     ).order_by('-created_at')
 
     # ==========================================
-    # BALANCE DUE
+    # PRODUCT EXTRA CHARGES
     # ==========================================
 
-    balance = order.balance_due
+    product_extra_charges = ExtraCharge_db.objects.filter(
+        order=order,
+        product__isnull=False,
+        is_sent_to_customer=True
+    ).select_related(
+        'product'
+    ).order_by('-created_at')
+
+    product_extra_total = (
+        product_extra_charges.aggregate(
+            total=Sum('amount')
+        )['total'] or Decimal('0.00')
+    )
+
+    pending_product_charges = product_extra_charges.filter(
+        payment_status='Pending'
+    )
+
+    pending_product_total = (
+        pending_product_charges.aggregate(
+            total=Sum('amount')
+        )['total'] or Decimal('0.00')
+    )
 
     # ==========================================
-    # RAZORPAY BALANCE PAYMENT
+    # PENDING NORMAL EXTRA CHARGES
+    # ==========================================
+
+    pending_normal_charges = ExtraCharge_db.objects.filter(
+        order=order,
+        product__isnull=True,
+        is_sent_to_customer=True,
+        payment_status='Pending'
+    )
+
+    normal_extra_total = (
+        pending_normal_charges.aggregate(
+            total=Sum('amount')
+        )['total'] or Decimal('0.00')
+    )
+
+    # ==========================================
+    # COMBINED PAYMENT CALCULATION
+    # ==========================================
+
+    balance = order.balance_due or Decimal('0.00')
+
+    total_extra_pending = (
+        normal_extra_total + pending_product_total
+    )
+
+    total_payable = balance + total_extra_pending
+
+    # ==========================================
+    # COMBINED RAZORPAY ORDER
     # ==========================================
 
     razorpay_order_id = ''
     razorpay_key_id = ''
     razorpay_amount = 0
 
-    if balance and balance > 0 and RAZORPAY_AVAILABLE:
+    if total_payable > 0 and RAZORPAY_AVAILABLE:
 
         try:
 
             client = get_razorpay_client()
 
+            normal_charge_ids = ','.join(
+                str(charge.pk)
+                for charge in pending_normal_charges
+            )
+
+            product_charge_ids = ','.join(
+                str(charge.pk)
+                for charge in pending_product_charges
+            )
+
             rz_order = client.order.create({
-                'amount': int(balance * 100),
+                'amount': int(total_payable * 100),
                 'currency': 'INR',
                 'receipt': order.order_id,
                 'payment_capture': 1,
+                'notes': {
+                    'payment_for': 'combined_order_payment',
+                    'order_id': order.order_id,
+                    'base_balance': str(balance),
+                    'normal_charge_ids': normal_charge_ids,
+                    'product_charge_ids': product_charge_ids,
+                }
             })
 
             razorpay_order_id = rz_order['id']
-
             razorpay_key_id = settings.RAZORPAY_KEY_ID
-
-            razorpay_amount = int(balance * 100)
+            razorpay_amount = int(total_payable * 100)
 
         except Exception as e:
 
             print(
-                "RAZORPAY ORDER CREATION ERROR:",
+                'COMBINED RAZORPAY ORDER ERROR:',
                 str(e)
             )
 
@@ -1418,11 +1475,13 @@ def order_detail(request, order_id):
     payment_methods = [
         ('upi', '📱', 'UPI'),
     ]
+
     status_videos = order.status_videos.filter(
         video__isnull=False
     ).exclude(
         video=''
     ).order_by('-uploaded_at')
+
     # ==========================================
     # RENDER PAGE
     # ==========================================
@@ -1447,6 +1506,20 @@ def order_detail(request, order_id):
             'extra_charges': extra_charges,
             'status_videos': status_videos,
 
+            # PRODUCT CHARGES
+            'product_extra_charges': product_extra_charges,
+            'product_extra_total': product_extra_total,
+            'pending_product_charges': pending_product_charges,
+            'pending_product_total': pending_product_total,
+
+            # NORMAL EXTRA CHARGES
+            'pending_normal_charges': pending_normal_charges,
+            'normal_extra_total': normal_extra_total,
+
+            # COMBINED PAYMENT
+            'total_extra_pending': total_extra_pending,
+            'total_payable': total_payable,
+
             # PAYMENT DETAILS
             'balance': balance,
             'payment_methods': payment_methods,
@@ -1466,7 +1539,9 @@ def order_detail(request, order_id):
             ),
         }
     )
+
 # ── 3. RAZORPAY VERIFY ────────────────────────────────────────────────────────
+
 
 
 @csrf_exempt
@@ -1490,10 +1565,6 @@ def razorpay_verify(request):
         rz_payment_id = data.get('razorpay_payment_id', '')
         rz_order_id = data.get('razorpay_order_id', '')
         rz_signature = data.get('razorpay_signature', '')
-
-        # ==========================================
-        # VALIDATE PAYMENT PARAMETERS
-        # ==========================================
 
         if not all([
             rz_payment_id,
@@ -1522,7 +1593,7 @@ def razorpay_verify(request):
         client = get_razorpay_client()
 
         # ==========================================
-        # FETCH RAZORPAY PAYMENT
+        # FETCH PAYMENT
         # ==========================================
 
         rz_payment = client.payment.fetch(rz_payment_id)
@@ -1551,7 +1622,7 @@ def razorpay_verify(request):
             }, status=400)
 
         # ==========================================
-        # FETCH RAZORPAY ORDER / RECEIPT
+        # FETCH RAZORPAY ORDER
         # ==========================================
 
         rz_order = client.order.fetch(rz_order_id)
@@ -1568,8 +1639,380 @@ def razorpay_verify(request):
                 'message': 'Order not found.'
             }, status=404)
 
+        rz_notes = rz_order.get('notes') or {}
+
         # ==========================================
-        # UPDATE PAYMENT SAFELY
+        # COMBINED ORDER + EXTRA CHARGES PAYMENT
+        # ==========================================
+
+        if rz_notes.get('payment_for') == 'combined_order_payment':
+
+            if rz_notes.get('order_id') != order.order_id:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Payment order mismatch.'
+                }, status=400)
+
+            normal_ids = [
+                int(value)
+                for value in rz_notes.get(
+                    'normal_charge_ids', ''
+                ).split(',')
+                if value.strip().isdigit()
+            ]
+
+            product_ids = [
+                int(value)
+                for value in rz_notes.get(
+                    'product_charge_ids', ''
+                ).split(',')
+                if value.strip().isdigit()
+            ]
+
+            base_balance = Decimal(
+                rz_notes.get('base_balance', '0')
+            )
+
+            if base_balance < Decimal('0.00'):
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Invalid order balance.'
+                }, status=400)
+
+            with transaction.atomic():
+
+                order = ServiceOrder_db.objects.select_for_update().get(
+                    pk=order.pk
+                )
+
+                # ----------------------------------
+                # DUPLICATE PAYMENT CHECK
+                # ----------------------------------
+
+                existing_txn = PaymentTransaction_db.objects.filter(
+                    razorpay_payment_id=rz_payment_id
+                ).first()
+
+                already_paid_charges = ExtraCharge_db.objects.filter(
+                    order=order,
+                    razorpay_payment_id=rz_payment_id,
+                    payment_status='Paid'
+                ).count()
+
+                if existing_txn or already_paid_charges:
+
+                    if existing_txn and existing_txn.order_id != order.id:
+                        return JsonResponse({
+                            'success': False,
+                            'message': 'Payment transaction mismatch.'
+                        }, status=400)
+
+                    return JsonResponse({
+                        'success': True,
+                        'redirect': (
+                            f'/order/{order.order_id}/'
+                            '?payment_success=Payment+received+successfully!'
+                        )
+                    })
+
+                # ----------------------------------
+                # FETCH PENDING NORMAL CHARGES
+                # ----------------------------------
+
+                normal_charges = list(
+                    ExtraCharge_db.objects.select_for_update().filter(
+                        pk__in=normal_ids,
+                        order=order,
+                        product__isnull=True,
+                        is_sent_to_customer=True,
+                        payment_status='Pending'
+                    )
+                )
+
+                # ----------------------------------
+                # FETCH PENDING PRODUCT CHARGES
+                # ----------------------------------
+
+                product_charges = list(
+                    ExtraCharge_db.objects.select_for_update().filter(
+                        pk__in=product_ids,
+                        order=order,
+                        product__isnull=False,
+                        is_sent_to_customer=True,
+                        payment_status='Pending'
+                    )
+                )
+
+                if (
+                    len(normal_charges) != len(normal_ids)
+                    or len(product_charges) != len(product_ids)
+                ):
+                    return JsonResponse({
+                        'success': False,
+                        'message': (
+                            'Some charges are no longer pending. '
+                            'Please refresh the page.'
+                        )
+                    }, status=400)
+
+                # ----------------------------------
+                # VALIDATE CURRENT ORDER BALANCE
+                # ----------------------------------
+
+                current_balance = order.balance_due or Decimal('0.00')
+
+                if current_balance != base_balance:
+                    return JsonResponse({
+                        'success': False,
+                        'message': (
+                            'Order balance changed. '
+                            'Please refresh and try again.'
+                        )
+                    }, status=400)
+
+                normal_total = sum(
+                    (charge.amount for charge in normal_charges),
+                    Decimal('0.00')
+                )
+
+                product_total = sum(
+                    (charge.amount for charge in product_charges),
+                    Decimal('0.00')
+                )
+
+                expected_total = (
+                    base_balance + normal_total + product_total
+                )
+
+                razorpay_order_amount = int(
+                    rz_order.get('amount', 0)
+                )
+
+                if (
+                    expected_total != paid_amount
+                    or int(expected_total * 100) != razorpay_order_amount
+                ):
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Payment amount mismatch.'
+                    }, status=400)
+
+                # ----------------------------------
+                # CREATE MAIN ORDER TRANSACTION
+                # ----------------------------------
+
+                if base_balance > Decimal('0.00'):
+
+                    last_txn = PaymentTransaction_db.objects.filter(
+                        order=order
+                    ).order_by('-transaction_no').first()
+
+                    next_txn_no = (
+                        last_txn.transaction_no + 1
+                        if last_txn else 1
+                    )
+
+                    PaymentTransaction_db.objects.create(
+                        order=order,
+                        transaction_no=next_txn_no,
+                        payment_type='full',
+                        payment_method='upi',
+                        amount=base_balance,
+                        razorpay_payment_id=rz_payment_id,
+                        razorpay_order_id=rz_order_id,
+                        paid_by=(
+                            order.customer.customer_name
+                            if order.customer
+                            else 'Customer'
+                        )
+                    )
+
+                # ----------------------------------
+                # UPDATE MAIN ORDER PAYMENT STATUS
+                # ----------------------------------
+
+                total_paid = PaymentTransaction_db.objects.filter(
+                    order=order
+                ).aggregate(
+                    total=Sum('amount')
+                )['total'] or Decimal('0.00')
+
+                order.paid_amount = min(
+                    total_paid,
+                    order.grand_total
+                )
+
+                order.advance_amount = order.paid_amount
+
+                if order.paid_amount >= order.grand_total:
+                    order.payment_status = 'Paid'
+
+                elif order.paid_amount > Decimal('0.00'):
+                    order.payment_status = 'Advance'
+
+                else:
+                    order.payment_status = 'Pending'
+
+                order.save()
+
+                # ----------------------------------
+                # MARK NORMAL + PRODUCT CHARGES PAID
+                # ----------------------------------
+
+                all_charge_ids = (
+                    normal_ids + product_ids
+                )
+
+                if all_charge_ids:
+
+                    ExtraCharge_db.objects.filter(
+                        pk__in=all_charge_ids,
+                        order=order
+                    ).update(
+                        payment_status='Paid',
+                        razorpay_payment_id=rz_payment_id
+                    )
+
+            # ======================================
+            # ACTIVITY LOG
+            # ======================================
+
+            log_activity(
+                actor_name=(
+                    order.customer.customer_name
+                    if order.customer else 'Customer'
+                ),
+                action='PAYMENT',
+                module='Payments',
+                source='Customer',
+                comment=(
+                    f'Combined payment of ₹{paid_amount} received '
+                    f'for order {order.order_id}. '
+                    f'Payment ID: {rz_payment_id}. '
+                    f'Order balance: ₹{base_balance}. '
+                    f'Normal extra charges: ₹{normal_total}. '
+                    f'Product charges: ₹{product_total}.'
+                )
+            )
+
+            return JsonResponse({
+                'success': True,
+                'redirect': (
+                    f'/order/{order.order_id}/'
+                    '?payment_success=Payment+received+successfully!'
+                )
+            })
+
+        # ==========================================
+        # OLD PRODUCT-ONLY PAYMENT SUPPORT
+        # ==========================================
+
+        if rz_notes.get('payment_for') == 'product_extra':
+
+            if rz_notes.get('order_id') != order.order_id:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Product payment order mismatch.'
+                }, status=400)
+
+            charge_ids = [
+                int(value)
+                for value in rz_notes.get(
+                    'charge_ids', ''
+                ).split(',')
+                if value.strip().isdigit()
+            ]
+
+            if not charge_ids:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Product charge details missing.'
+                }, status=400)
+
+            with transaction.atomic():
+
+                charges = list(
+                    ExtraCharge_db.objects.select_for_update().filter(
+                        pk__in=charge_ids,
+                        order=order,
+                        product__isnull=False,
+                        is_sent_to_customer=True,
+                        payment_status='Pending'
+                    )
+                )
+
+                if not charges:
+
+                    already_paid = ExtraCharge_db.objects.filter(
+                        pk__in=charge_ids,
+                        order=order,
+                        razorpay_payment_id=rz_payment_id,
+                        payment_status='Paid'
+                    ).exists()
+
+                    if already_paid:
+                        return JsonResponse({
+                            'success': True,
+                            'redirect': (
+                                f'/order/{order.order_id}/'
+                                '?payment_success=Product+payment+received!'
+                            )
+                        })
+
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'No pending product charges found.'
+                    }, status=400)
+
+                expected_amount = sum(
+                    (charge.amount for charge in charges),
+                    Decimal('0.00')
+                )
+
+                if (
+                    expected_amount != paid_amount
+                    or int(expected_amount * 100) != int(
+                        rz_order.get('amount', 0)
+                    )
+                ):
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Product payment amount mismatch.'
+                    }, status=400)
+
+                ExtraCharge_db.objects.filter(
+                    pk__in=[charge.pk for charge in charges],
+                    order=order
+                ).update(
+                    payment_status='Paid',
+                    razorpay_payment_id=rz_payment_id
+                )
+
+            log_activity(
+                actor_name=(
+                    order.customer.customer_name
+                    if order.customer else 'Customer'
+                ),
+                action='PAYMENT',
+                module='Payments',
+                source='Customer',
+                comment=(
+                    f'Product charge payment of ₹{paid_amount} received '
+                    f'for order {order.order_id}. '
+                    f'Payment ID: {rz_payment_id}.'
+                )
+            )
+
+            return JsonResponse({
+                'success': True,
+                'redirect': (
+                    f'/order/{order.order_id}/'
+                    '?payment_success=Product+payment+received!'
+                )
+            })
+
+        # ==========================================
+        # NORMAL ORDER PAYMENT (OLD FLOW)
         # ==========================================
 
         updated_extra_charges = 0
@@ -1580,12 +2023,10 @@ def razorpay_verify(request):
                 pk=order.pk
             )
 
-            # Check existing transaction
             existing_txn = PaymentTransaction_db.objects.filter(
                 razorpay_payment_id=rz_payment_id
             ).first()
 
-            # Create transaction only if it does not exist
             if not existing_txn:
 
                 last_txn = PaymentTransaction_db.objects.filter(
@@ -1594,8 +2035,7 @@ def razorpay_verify(request):
 
                 next_txn_no = (
                     last_txn.transaction_no + 1
-                    if last_txn
-                    else 1
+                    if last_txn else 1
                 )
 
                 payment_type = (
@@ -1614,23 +2054,16 @@ def razorpay_verify(request):
                     razorpay_order_id=rz_order_id,
                     paid_by=(
                         order.customer.customer_name
-                        if order.customer
-                        else 'Customer'
+                        if order.customer else 'Customer'
                     )
                 )
 
-            else:
+            elif existing_txn.order_id != order.id:
 
-                # Make sure existing transaction belongs to this order
-                if existing_txn.order_id != order.id:
-                    return JsonResponse({
-                        'success': False,
-                        'message': 'Payment transaction mismatch.'
-                    }, status=400)
-
-            # ======================================
-            # RECALCULATE ACTUAL PAID AMOUNT
-            # ======================================
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Payment transaction mismatch.'
+                }, status=400)
 
             total_paid = PaymentTransaction_db.objects.filter(
                 order=order
@@ -1643,77 +2076,52 @@ def razorpay_verify(request):
                 order.grand_total
             )
 
-            # Keep advance amount synchronized
             order.advance_amount = order.paid_amount
 
-            # ======================================
-            # UPDATE ORDER PAYMENT STATUS
-            # ======================================
-
             if order.paid_amount >= order.grand_total:
-
                 order.payment_status = 'Paid'
 
             elif order.paid_amount > Decimal('0.00'):
-
                 order.payment_status = 'Advance'
 
             else:
-
                 order.payment_status = 'Pending'
 
             order.save()
-
-            # ======================================
-            # UPDATE EXTRA CHARGE PAYMENT STATUS
-            # ======================================
-
-            # Mark Extra Charges as Paid only when
-            # the complete order amount is paid.
 
             if total_paid >= order.grand_total:
 
                 updated_extra_charges = ExtraCharge_db.objects.filter(
                     order=order,
+                    product__isnull=True,
                     payment_status='Pending'
                 ).update(
                     payment_status='Paid'
                 )
 
-        # ==========================================
-        # ACTIVITY LOG
-        # ==========================================
-
         log_activity(
             actor_name=(
                 order.customer.customer_name
-                if order.customer
-                else "Customer"
+                if order.customer else 'Customer'
             ),
-            action="PAYMENT",
-            module="Payments",
-            source="Customer",
+            action='PAYMENT',
+            module='Payments',
+            source='Customer',
             comment=(
-                f"Online payment of ₹{paid_amount} received "
-                f"for order {order.order_id}. "
-                f"Payment ID: {rz_payment_id}. "
-                f"Payment Status: {order.payment_status}. "
-                f"Extra Charges marked Paid: {updated_extra_charges}."
+                f'Online payment of ₹{paid_amount} received '
+                f'for order {order.order_id}. '
+                f'Payment ID: {rz_payment_id}. '
+                f'Payment Status: {order.payment_status}. '
+                f'Extra Charges marked Paid: {updated_extra_charges}.'
             )
-        )
-
-        # ==========================================
-        # SUCCESS RESPONSE
-        # ==========================================
-
-        redirect_url = (
-            f'/order/{order.order_id}/'
-            f'?payment_success=Payment+received+successfully!'
         )
 
         return JsonResponse({
             'success': True,
-            'redirect': redirect_url
+            'redirect': (
+                f'/order/{order.order_id}/'
+                '?payment_success=Payment+received+successfully!'
+            )
         })
 
     except Exception as e:
@@ -1722,6 +2130,7 @@ def razorpay_verify(request):
             'success': False,
             'message': str(e)
         }, status=500)
+
 
 # ── 4. STATIC PAGES ───────────────────────────────────────────────────────────
 

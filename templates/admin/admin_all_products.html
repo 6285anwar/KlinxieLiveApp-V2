@@ -1,0 +1,652 @@
+
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="mb-5">
+    <h2 class="text-bold text-body-emphasis">
+        Service Centre Products
+    </h2>
+
+    <p class="text-body-tertiary">
+        Manage products created by Service Centres.
+    </p>
+</div>
+
+
+<div id="members"
+     data-list='{"valueNames":["product_name","category_name","color","size","stock","price","description"],"page":10,"pagination":true}'>
+
+
+
+<!-- SEARCH + SERVICE CENTRE FILTER -->
+<div class="row align-items-end justify-content-between g-3 mb-4">
+
+    <!-- SEARCH - LEFT -->
+    <div class="col-md-6">
+        <div class="search-box">
+            <form class="position-relative" onsubmit="return false;">
+                <input
+                    class="form-control search-input search"
+                    type="search"
+                    placeholder="Search products"
+                    aria-label="Search"
+                >
+
+                <span class="fas fa-search search-box-icon"></span>
+            </form>
+        </div>
+    </div>
+
+    <!-- SERVICE CENTRE FILTER - RIGHT -->
+<div class="col-md-2">
+    <form method="GET" id="serviceCentreFilterForm">
+
+        <input
+            type="hidden"
+            name="search"
+            value="{{ search_query }}"
+        >
+
+        <select
+            name="service_centre"
+            class="form-select"
+            onchange="document.getElementById('serviceCentreFilterForm').submit()"
+        >
+            <option value="">All Service Centres</option>
+
+            {% for centre in service_centres %}
+                <option
+                    value="{{ centre.id }}"
+                    {% if selected_service_centre == centre.id|stringformat:"s" %}selected{% endif %}
+                >
+                    {{ centre.service_centre_name|default:centre.service_centre_code }}
+                </option>
+            {% endfor %}
+
+        </select>
+
+    </form>
+</div>
+
+</div>
+
+
+
+    <!-- PRODUCT TABLE -->
+    <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+
+        <div class="table-responsive scrollbar ms-n1 ps-1">
+
+            <table class="table table-sm fs-9 mb-0 align-middle">
+
+                <thead>
+                    <tr>
+
+                        <th class="align-middle ps-3"
+                            style="min-width:70px">
+                            IMAGE
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="product_name"
+                            style="min-width:180px">
+                            PRODUCT NAME
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="category_name"
+                            style="min-width:170px">
+                            CATEGORY
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="color"
+                            style="min-width:100px">
+                            COLOR
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="size"
+                            style="min-width:90px">
+                            SIZE
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="stock"
+                            style="min-width:90px">
+                            STOCK
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="price"
+                            style="min-width:110px">
+                            PRICE
+                        </th>
+
+                        <th class="align-middle"
+                            style="min-width:130px">
+                            CREATED ON
+                        </th>
+
+                        <th class="align-middle text-center pe-0"
+                            style="min-width:120px">
+                            ACTIONS
+                        </th>
+
+                    </tr>
+                </thead>
+
+
+                <tbody class="list">
+
+                    {% for product in products %}
+
+                    <tr class="hover-actions-trigger position-static">
+
+                        <!-- IMAGE -->
+                        <td class="align-middle white-space-nowrap ps-3 py-3">
+
+                            {% if product.image %}
+
+                                <img src="{{ product.image.url }}"
+                                     alt="{{ product.name }}"
+                                     class="rounded"
+                                     style="width:48px;height:48px;object-fit:cover;">
+
+                            {% else %}
+
+                                <div class="avatar avatar-m">
+                                    <div class="avatar-name rounded bg-primary-subtle text-primary">
+                                        <span class="fas fa-image"></span>
+                                    </div>
+                                </div>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- PRODUCT NAME -->
+                        <td class="product_name align-middle white-space-nowrap py-3">
+
+                            <p class="mb-0 fw-bold text-body-emphasis">
+                                {{ product.name }}
+                            </p>
+
+                        </td>
+
+
+                        <!-- CATEGORY -->
+                        <td class="category_name align-middle white-space-nowrap py-3">
+
+                            <span class="fw-semibold text-body-highlight">
+                                {{ product.category.category_name }}
+                            </span>
+
+                        </td>
+
+
+                        <!-- COLOR -->
+                        <td class="color align-middle white-space-nowrap py-3">
+                            <span class="text-body-secondary">
+                                {{ product.color|default:"-" }}
+                            </span>
+                        </td>
+
+
+                        <!-- SIZE -->
+                        <td class="size align-middle white-space-nowrap py-3">
+                            <span class="text-body-secondary">
+                                {{ product.size|default:"-" }}
+                            </span>
+                        </td>
+
+
+                        <!-- STOCK -->
+                        <td class="stock align-middle white-space-nowrap py-3">
+
+                            {% if product.stock > 0 %}
+
+                                <span class="badge badge-phoenix badge-phoenix-success">
+                                    {{ product.stock }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge badge-phoenix badge-phoenix-danger">
+                                    Out of Stock
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- PRICE -->
+                        <td class="price align-middle white-space-nowrap py-3">
+
+                            <span class="fw-bold text-body-emphasis">
+                                ₹{{ product.price }}
+                            </span>
+
+                        </td>
+
+
+                        <!-- CREATED DATE -->
+                        <td class="align-middle white-space-nowrap py-3">
+
+                            <span class="text-body-tertiary fw-semibold">
+                                {{ product.created_at|date:"M d, Y" }}
+                            </span>
+
+                        </td>
+
+
+                        <!-- ACTIONS -->
+                        <td class="align-middle text-center white-space-nowrap pe-0 py-3">
+
+                            <div class="d-flex justify-content-center gap-2">
+
+                                <!-- VIEW -->
+                                <a href="{% url 'admin_product_detail' product.id %}?source=service_centre"
+                                   class="btn btn-sm btn-phoenix-info px-2"
+                                   title="View Product Details">
+
+                                    <span class="fas fa-eye"></span>
+
+                                </a>
+
+
+                                <!-- EDIT -->
+                                <button class="btn btn-sm btn-phoenix-warning px-2"
+                                        type="button"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editProductModal{{ product.id }}"
+                                        title="Edit Product">
+
+                                    <span class="fas fa-edit"></span>
+
+                                </button>
+
+
+                                <!-- DELETE -->
+                                <button class="btn btn-sm btn-phoenix-danger px-2"
+                                        type="button"
+                                        onclick="confirmDelete('{{ product.id }}')"
+                                        title="Delete Product">
+
+                                    <span class="fas fa-trash"></span>
+
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+
+                    <!-- EDIT PRODUCT MODAL -->
+                    <div class="modal fade"
+                         id="editProductModal{{ product.id }}"
+                         tabindex="-1"
+                         aria-hidden="true">
+
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+
+                            <div class="modal-content">
+
+                                <form method="POST"
+                                      action="{% url 'admin_all_products' %}"
+                                      enctype="multipart/form-data">
+
+                                    {% csrf_token %}
+
+                                    <input type="hidden"
+                                           name="action"
+                                           value="edit">
+
+                                    <input type="hidden"
+                                           name="product_id"
+                                           value="{{ product.id }}">
+
+                                    <input type="hidden"
+                                           name="source"
+                                           value="service_centre">
+
+
+                                    <div class="modal-header border-0 px-4 pt-4">
+
+                                        <h4 class="mb-0">
+                                            Edit Product
+                                        </h4>
+
+                                        <button class="btn-close"
+                                                type="button"
+                                                data-bs-dismiss="modal">
+                                        </button>
+
+                                    </div>
+
+
+                                    <div class="modal-body px-4">
+
+                                        <div class="row g-3">
+
+                                            <!-- PRODUCT NAME -->
+                                            <div class="col-md-6">
+
+                                                <label class="fw-bold mb-2">
+                                                    Product Name
+                                                </label>
+
+                                                <input type="text"
+                                                       name="name"
+                                                       class="form-control"
+                                                       value="{{ product.name }}"
+                                                       required>
+
+                                            </div>
+
+
+                                            <!-- CATEGORY -->
+                                            <div class="col-md-6">
+
+                                                <label class="fw-bold mb-2">
+                                                    Category
+                                                </label>
+
+                                                <select name="category"
+                                                        class="form-select"
+                                                        required>
+
+                                                    <option value="">
+                                                        Select Category
+                                                    </option>
+
+                                                    {% for category in categories %}
+
+                                                        <option value="{{ category.id }}"
+                                                            {% if product.category_id == category.id %}selected{% endif %}>
+
+                                                            {{ category.category_name }}
+
+                                                        </option>
+
+                                                    {% endfor %}
+
+                                                </select>
+
+                                            </div>
+
+
+                                            <!-- COLOR -->
+                                            <div class="col-md-6">
+
+                                                <label class="fw-bold mb-2">
+                                                    Color
+                                                </label>
+
+                                                <input type="text"
+                                                       name="color"
+                                                       class="form-control"
+                                                       value="{{ product.color|default:'' }}">
+
+                                            </div>
+
+
+                                            <!-- SIZE -->
+                                            <div class="col-md-6">
+
+                                                <label class="fw-bold mb-2">
+                                                    Size
+                                                </label>
+
+                                                <input type="text"
+                                                       name="size"
+                                                       class="form-control"
+                                                       value="{{ product.size|default:'' }}">
+
+                                            </div>
+
+
+                                            <!-- STOCK -->
+                                            <div class="col-md-6">
+
+                                                <label class="fw-bold mb-2">
+                                                    Stock
+                                                </label>
+
+                                                <input type="number"
+                                                       name="stock"
+                                                       class="form-control"
+                                                       min="0"
+                                                       value="{{ product.stock }}"
+                                                       required>
+
+                                            </div>
+
+
+                                            <!-- PRICE -->
+                                            <div class="col-md-6">
+
+                                                <label class="fw-bold mb-2">
+                                                    Price
+                                                </label>
+
+                                                <input type="number"
+                                                       name="price"
+                                                       class="form-control"
+                                                       min="0"
+                                                       step="0.01"
+                                                       value="{{ product.price }}"
+                                                       required>
+
+                                            </div>
+
+
+                                            <!-- DESCRIPTION -->
+                                            <div class="col-12">
+
+                                                <label class="fw-bold mb-2">
+                                                    Description
+                                                </label>
+
+                                                <textarea name="description"
+                                                          class="form-control"
+                                                          rows="3">{{ product.description|default:'' }}</textarea>
+
+                                            </div>
+
+
+                                            <!-- PRODUCT IMAGE -->
+                                            <div class="col-12">
+
+                                                <label class="fw-bold mb-2">
+                                                    Product Image
+                                                </label>
+
+                                                {% if product.image %}
+
+                                                    <div class="mb-2">
+
+                                                        <img src="{{ product.image.url }}"
+                                                             alt="{{ product.name }}"
+                                                             style="width:75px;height:75px;object-fit:cover;"
+                                                             class="rounded">
+
+                                                    </div>
+
+                                                {% endif %}
+
+                                                <input type="file"
+                                                       name="image"
+                                                       class="form-control"
+                                                       accept="image/*">
+
+                                                <small class="text-body-tertiary">
+                                                    Leave empty to keep the existing image.
+                                                </small>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- MODAL FOOTER -->
+                                    <div class="modal-footer border-0 px-4 pb-4">
+
+                                        <button class="btn btn-link text-danger"
+                                                type="button"
+                                                data-bs-dismiss="modal">
+
+                                            Cancel
+
+                                        </button>
+
+                                        <button class="btn btn-warning text-white"
+                                                type="submit">
+
+                                            Update Product
+
+                                        </button>
+
+                                    </div>
+
+                                </form>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+
+                            <div class="text-body-tertiary">
+
+                                <span class="fas fa-box-open fs-3 mb-3 d-block"></span>
+
+                                <h5 class="mb-1">
+                                    No Products Found
+                                </h5>
+
+                                <p class="mb-0">
+                                    No Service Centre products are available.
+                                </p>
+
+                            </div>
+
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- DELETE CONFIRMATION FORM -->
+<form method="POST"
+      action="{% url 'admin_all_products' %}"
+      id="deleteProductForm"
+      style="display:none;">
+
+    {% csrf_token %}
+
+    <input type="hidden"
+           name="action"
+           value="delete">
+
+    <input type="hidden"
+           name="product_id"
+           id="deleteProductId">
+
+    <input type="hidden"
+           name="source"
+           value="service_centre">
+
+</form>
+
+
+<!-- SWEETALERT MESSAGES -->
+{% if messages %}
+
+    {% for message in messages %}
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+                    title: "{{ message|escapejs }}",
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+
+            });
+        </script>
+
+    {% endfor %}
+
+{% endif %}
+
+
+<!-- DELETE CONFIRMATION -->
+<script>
+    function confirmDelete(productId) {
+
+        Swal.fire({
+            title: "Are you sure?",
+            text: "This product will be deleted permanently.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            confirmButtonText: "Yes, Delete",
+            cancelButtonText: "Cancel"
+
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+
+                document.getElementById('deleteProductId').value = productId;
+
+                document.getElementById('deleteProductForm').submit();
+
+            }
+
+        });
+
+    }
+</script>
+
+
+<!-- SIDEBAR ACTIVE -->
+<script>
+    var navLink = document.getElementById('nav27');
+
+    if (navLink) {
+        navLink.classList.add('active');
+    }
+</script>
+
+{% endblock %}
+

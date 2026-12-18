@@ -1,0 +1,405 @@
+
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="mb-4">
+
+    <ul class="breadcrumb mb-1">
+        <li class="breadcrumb-item">
+            <a href="{{ back_url }}">
+                {% if is_service_centre_products %}
+                    Service Centre Products
+                {% else %}
+                    All Products
+                {% endif %}
+            </a>
+        </li>
+
+        <li class="breadcrumb-item active">
+            Product Details
+        </li>
+    </ul>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+        <div>
+            <h1 class="page-header mb-1">
+                Product Details
+            </h1>
+
+            <p class="text-muted fw-semibold mb-0">
+                View product information and order history
+            </p>
+        </div>
+
+        <a href="{{ back_url }}" class="btn btn-light">
+            <i class="fa fa-arrow-left me-1"></i>
+            Back to Products
+        </a>
+
+    </div>
+</div>
+
+
+<!-- PRODUCT INFORMATION -->
+<div class="card border-0 shadow-sm mb-4">
+
+    <div class="card-header bg-white py-3">
+        <h5 class="fw-bold mb-0">
+            Product Information
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        <div class="row g-4">
+
+            <!-- PRODUCT IMAGE -->
+            <div class="col-md-4">
+
+                {% if product.image %}
+
+                    <img src="{{ product.image.url }}"
+                         alt="{{ product.name }}"
+                         class="img-fluid rounded"
+                         style="width:100%;max-height:280px;object-fit:contain;background:#f8f9fa;">
+
+                {% else %}
+
+                    <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                         style="height:250px;">
+
+                        <i class="fa fa-image fa-4x text-muted"></i>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- PRODUCT DETAILS -->
+            <div class="col-md-8">
+
+                <h3 class="fw-bold mb-3">
+                    {{ product.name }}
+                </h3>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <small class="text-muted">
+                            Category
+                        </small>
+
+                        <div class="fw-semibold">
+                            {{ product.category.category_name }}
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <small class="text-muted">
+                            Current Price
+                        </small>
+
+                        <div class="fw-bold text-primary fs-5">
+                            ₹{{ product.price|floatformat:2 }}
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <small class="text-muted">
+                            Color
+                        </small>
+
+                        <div class="fw-semibold">
+                            {{ product.color|default:"-" }}
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <small class="text-muted">
+                            Size
+                        </small>
+
+                        <div class="fw-semibold">
+                            {{ product.size|default:"-" }}
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <small class="text-muted">
+                            Available Stock
+                        </small>
+
+                        <div class="fw-semibold">
+
+                            {% if product.stock == 0 %}
+
+                                <span class="badge bg-danger">
+                                    Out of Stock
+                                </span>
+
+                            {% elif product.stock <= 5 %}
+
+                                <span class="badge bg-warning text-dark">
+                                    {{ product.stock }} Low Stock
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-success">
+                                    {{ product.stock }}
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-6">
+
+                        <small class="text-muted">
+                            Created Date
+                        </small>
+
+                        <div class="fw-semibold">
+                            {{ product.created_at|date:"d M Y" }}
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-12">
+
+                        <small class="text-muted">
+                            Description
+                        </small>
+
+                        <p class="mb-0">
+                            {{ product.description|default:"No description available." }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- SALES OVERVIEW -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+
+        <div class="card border-0 shadow-sm h-100">
+
+            <div class="card-body">
+
+                <div class="text-muted small">
+                    Total Quantity Used
+                </div>
+
+                <h3 class="fw-bold mb-0">
+                    {{ total_quantity }}
+                </h3>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card border-0 shadow-sm h-100">
+
+            <div class="card-body">
+
+                <div class="text-muted small">
+                    Total Orders
+                </div>
+
+                <h3 class="fw-bold mb-0">
+                    {{ total_orders }}
+                </h3>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card border-0 shadow-sm h-100">
+
+            <div class="card-body">
+
+                <div class="text-muted small">
+                    Total Revenue
+                </div>
+
+                <h3 class="fw-bold text-primary mb-0">
+                    ₹{{ total_revenue|floatformat:2 }}
+                </h3>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-3">
+
+        <div class="card border-0 shadow-sm h-100">
+
+            <div class="card-body">
+
+                <div class="text-muted small">
+                    Available Stock
+                </div>
+
+                <h3 class="fw-bold mb-0">
+                    {{ product.stock }}
+                </h3>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- PRODUCT ORDER HISTORY -->
+<div class="card border-0 shadow-sm">
+
+    <div class="card-header bg-white py-3">
+
+        <h5 class="fw-bold mb-0">
+            <i class="fa fa-history me-2 text-primary"></i>
+            Product Order History
+        </h5>
+
+    </div>
+
+
+    <div class="card-body">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+
+                    <tr>
+                        <th>#</th>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Total Amount</th>
+                        <th>Date</th>
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for charge in product_order_history %}
+
+                    <tr>
+
+                        <td>
+                            {{ forloop.counter }}
+                        </td>
+
+                        <td class="fw-semibold">
+                            {{ charge.order.order_id }}
+                        </td>
+
+                        <td>
+                            {{ charge.order.customer }}
+                        </td>
+
+                        <td>
+                            {{ charge.quantity }}
+                        </td>
+
+                        <td>
+                            ₹{{ charge.unit_price|floatformat:2 }}
+                        </td>
+
+                        <td class="fw-semibold">
+                            ₹{{ charge.amount|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            {{ charge.created_at|date:"d M Y, h:i A" }}
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7" class="text-center py-5">
+
+                            <i class="fa fa-box-open fa-3x text-muted mb-3"></i>
+
+                            <h5>
+                                No Order History
+                            </h5>
+
+                            <p class="text-muted mb-0">
+                                This product has not been added to any order yet.
+                            </p>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+{% endblock %}

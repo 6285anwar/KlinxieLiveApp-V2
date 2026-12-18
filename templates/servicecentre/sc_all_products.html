@@ -1,0 +1,453 @@
+
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}All Products{% endblock %}
+
+{% block content %}
+
+<div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item">MANAGEMENT</li>
+            <li class="breadcrumb-item active">ALL PRODUCTS</li>
+        </ul>
+        <h1 class="page-header mb-0">All Products</h1>
+        <p class="text-muted fw-semibold mb-0">Manage all your products</p>
+    </div>
+
+    <button type="button" class="btn btn-primary"
+            data-bs-toggle="modal"
+            data-bs-target="#productModal"
+            onclick="openAddProduct()">
+        <i class="fa fa-plus me-1"></i> Add Product
+    </button>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <div class="input-group mb-4">
+            <span class="input-group-text bg-white">
+                <i class="fa fa-search"></i>
+            </span>
+            <input type="text" class="form-control" id="tableSearch"
+                   placeholder="Search products...">
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" id="mainTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Image</th>
+                        <th>Product Name</th>
+                        <th>Category</th>
+                        <th>Color</th>
+                        <th>Size</th>
+                        <th>Stock</th>
+                        <th>Price</th>
+                        <th>Created Date</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+
+                        <td>
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}"
+                                     alt="{{ product.name }}"
+                                     style="width:50px;height:50px;object-fit:cover;border-radius:8px;">
+                            {% else %}
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                     style="width:50px;height:50px;">
+                                    <i class="fa fa-image text-muted"></i>
+                                </div>
+                            {% endif %}
+                        </td>
+
+                        <td class="fw-semibold">{{ product.name }}</td>
+                        <td>{{ product.category.category_name }}</td>
+                        <td>{{ product.color|default:"-" }}</td>
+                        <td>{{ product.size|default:"-" }}</td>
+
+                        <td>
+                            {% if product.stock == 0 %}
+                                <span class="badge bg-danger">Out of Stock</span>
+                            {% elif product.stock <= 5 %}
+                                <span class="badge bg-warning text-dark">
+                                    {{ product.stock }} Low Stock
+                                </span>
+                            {% else %}
+                                <span class="badge bg-success">{{ product.stock }}</span>
+                            {% endif %}
+                        </td>
+
+                        <td>₹{{ product.price }}</td>
+                        <td>{{ product.created_at|date:"d M Y" }}</td>
+
+                        <td class="text-center">
+                            <a href="{% url 'sc_product_detail' product.id %}"
+                                class="btn btn-sm btn-outline-info"
+                                title="View Product Details">
+                                    <i class="fa fa-eye"></i>
+                                </a>
+
+                            <!-- Edit Button -->
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary"
+                                    onclick="openEditProduct(
+                                        '{{ product.id }}',
+                                        '{{ product.name|escapejs }}',
+                                        '{{ product.description|default_if_none:''|escapejs }}',
+                                        '{{ product.color|default_if_none:''|escapejs }}',
+                                        '{{ product.size|default_if_none:''|escapejs }}',
+                                        '{{ product.stock }}',
+                                        '{{ product.price }}',
+                                        '{{ product.category_id }}'
+                                    )">
+                                <i class="fa fa-edit"></i>
+                            </button>
+
+                            <!-- Delete Button -->
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="openDeleteProduct(
+                                        '{{ product.id }}',
+                                        '{{ product.name|escapejs }}'
+                                    )">
+                                <i class="fa fa-trash"></i>
+                            </button>
+
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr id="emptyProductRow">
+                        <td colspan="10" class="text-center py-5">
+                            <i class="fa fa-box-open fa-3x text-muted mb-3"></i>
+                            <h5>No Products Found</h5>
+                            <p class="text-muted mb-0">
+                                Add your first product.
+                            </p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div id="noSearchResult" class="text-center text-muted py-4"
+                 style="display:none;">
+                No matching products found.
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Add / Edit Product Modal -->
+<div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="productModalTitle">
+                        Add Product
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="action"
+                           id="productAction" value="add">
+
+                    <input type="hidden" name="product_id"
+                           id="productId">
+
+                    <div class="row">
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">
+                                Product Name <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text" name="name"
+                                   id="productName"
+                                   class="form-control"
+                                   placeholder="Enter product name"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">
+                                Category <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="category"
+                                    id="productCategory"
+                                    class="form-select" required>
+
+                                <option value="">Select Category</option>
+
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}">
+                                        {{ category.category_name }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                        <div class="col-12 mb-3">
+                            <label class="form-label fw-semibold">
+                                Description
+                            </label>
+
+                            <textarea name="description"
+                                      id="productDescription"
+                                      class="form-control"
+                                      rows="3"
+                                      placeholder="Enter product description"></textarea>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">
+                                Product Image
+                            </label>
+
+                            <input type="file" name="image"
+                                   id="productImage"
+                                   class="form-control"
+                                   accept="image/*">
+
+                            <small class="text-muted">
+                                Leave empty while editing to keep the current image.
+                            </small>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Color</label>
+
+                            <input type="text" name="color"
+                                   id="productColor"
+                                   class="form-control"
+                                   placeholder="Enter color">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Size</label>
+
+                            <input type="text" name="size"
+                                   id="productSize"
+                                   class="form-control"
+                                   placeholder="Enter size">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">
+                                Stock <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="number" name="stock"
+                                   id="productStock"
+                                   class="form-control"
+                                   min="0" value="0" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">
+                                Price (₹) <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="number" name="price"
+                                   id="productPrice"
+                                   class="form-control"
+                                   min="0" step="0.01"
+                                   placeholder="Enter price" required>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-primary"
+                            id="productSubmitBtn">
+                        Save Product
+                    </button>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- Delete Product Confirmation Modal -->
+<div class="modal fade" id="deleteProductModal"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="modal-body text-center p-4">
+
+                    <div class="mb-3">
+                        <i class="fa fa-trash text-danger"
+                           style="font-size:45px;"></i>
+                    </div>
+
+                    <h5 class="fw-bold">Delete Product?</h5>
+
+                    <p class="text-muted mb-2">
+                        Are you sure you want to delete
+                        <strong id="deleteProductName"></strong>?
+                    </p>
+
+                    <p class="text-muted small mb-0">
+                        This action cannot be undone.
+                    </p>
+
+                    <input type="hidden" name="action" value="delete">
+
+                    <input type="hidden" name="product_id"
+                           id="deleteProductId">
+
+                </div>
+
+                <div class="modal-footer justify-content-center border-0 pt-0">
+
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fa fa-trash me-1"></i> Delete
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+<script>
+
+// ADD PRODUCT
+function openAddProduct() {
+
+    document.getElementById('productModalTitle').textContent = 'Add Product';
+    document.getElementById('productAction').value = 'add';
+    document.getElementById('productId').value = '';
+
+    document.getElementById('productName').value = '';
+    document.getElementById('productCategory').value = '';
+    document.getElementById('productDescription').value = '';
+    document.getElementById('productImage').value = '';
+    document.getElementById('productColor').value = '';
+    document.getElementById('productSize').value = '';
+    document.getElementById('productStock').value = '0';
+    document.getElementById('productPrice').value = '';
+
+    document.getElementById('productSubmitBtn').textContent = 'Save Product';
+}
+
+
+// EDIT PRODUCT
+function openEditProduct(id, name, description, color, size, stock, price, categoryId) {
+
+    document.getElementById('productModalTitle').textContent = 'Edit Product';
+    document.getElementById('productAction').value = 'edit';
+    document.getElementById('productId').value = id;
+
+    document.getElementById('productName').value = name;
+    document.getElementById('productDescription').value = description;
+    document.getElementById('productColor').value = color;
+    document.getElementById('productSize').value = size;
+    document.getElementById('productStock').value = stock;
+    document.getElementById('productPrice').value = price;
+    document.getElementById('productCategory').value = categoryId;
+    document.getElementById('productImage').value = '';
+
+    document.getElementById('productSubmitBtn').textContent = 'Update Product';
+
+    bootstrap.Modal.getOrCreateInstance(
+        document.getElementById('productModal')
+    ).show();
+}
+
+
+// DELETE PRODUCT
+function openDeleteProduct(id, name) {
+
+    document.getElementById('deleteProductId').value = id;
+    document.getElementById('deleteProductName').textContent = name;
+
+    bootstrap.Modal.getOrCreateInstance(
+        document.getElementById('deleteProductModal')
+    ).show();
+}
+
+
+// TABLE SEARCH
+document.getElementById('tableSearch').addEventListener('input', function () {
+
+    const search = this.value.toLowerCase();
+
+    const rows = document.querySelectorAll(
+        '#mainTable tbody tr:not(#emptyProductRow)'
+    );
+
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+
+        const match = row.innerText.toLowerCase().includes(search);
+
+        row.style.display = match ? '' : 'none';
+
+        if (match) {
+            visibleCount++;
+        }
+    });
+
+    document.getElementById('noSearchResult').style.display =
+        visibleCount === 0 && rows.length > 0 ? 'block' : 'none';
+
+});
+
+</script>
+
+{% endblock %}

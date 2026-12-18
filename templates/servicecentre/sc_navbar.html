@@ -29,10 +29,27 @@
         bottom: 0;
         height: calc(100vh - 60px) !important;
         z-index: 1020;
+        overflow: hidden !important;
     }
+
     .app-sidebar-content {
         height: 100%;
         overflow-y: auto !important;
+        overflow-x: hidden !important;
+    }
+    html,
+    body {
+        overflow-x: hidden !important;
+    }
+
+    #app {
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    #content {
+        min-width: 0;
+        overflow-x: hidden;
     }
 
     /* Spacer pushes bell+profile to the right */
@@ -85,6 +102,15 @@
     border: 1px solid #d1d9e7 !important;
     cursor: pointer;
     transition: 0.2s ease;
+}
+/* Hide sidebar scrollbar but keep scrolling */
+.app-sidebar-content {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+.app-sidebar-content::-webkit-scrollbar {
+    display: none !important;
 }
 </style>
 </head>
@@ -260,6 +286,35 @@
                         <a href="{% url 'sc_reviews' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-star"></i></span>
                             <span class="menu-text">Reviews</span>
+                        </a>
+                    </div>
+                    <!-- ECOMMERCE SECTION -->
+
+                    <div class="menu-header">Ecommerce</div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_categories' %}active{% endif %}">
+                        <a href="{% url 'sc_categories' %}" class="menu-link">
+                            <span class="menu-icon">
+                                <i class="fa fa-layer-group"></i>
+                            </span>
+                            <span class="menu-text">Categories</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_all_products' %}active{% endif %}">
+                        <a href="{% url 'sc_all_products' %}" class="menu-link">
+                            <span class="menu-icon">
+                                <i class="fa fa-box-open"></i>
+                            </span>
+                            <span class="menu-text">All Products</span>
+                        </a>
+                    </div>
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_product_reports' %}active{% endif %}">
+                        <a href="{% url 'sc_product_reports' %}" class="menu-link">
+                            <span class="menu-icon">
+                                <i class="fa fa-chart-bar"></i>
+                            </span>
+                            <span class="menu-text">Product Reports</span>
                         </a>
                     </div>
 

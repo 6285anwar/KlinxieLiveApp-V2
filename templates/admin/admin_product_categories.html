@@ -1,0 +1,454 @@
+
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="mb-5">
+    <h2 class="text-bold text-body-emphasis">
+        Product Categories
+    </h2>
+
+    <p class="text-body-tertiary">
+        Manage product categories created by Service Centres.
+    </p>
+</div>
+
+<div id="members"
+     data-list='{"valueNames":["category_name","category_code","description","status"],"page":10,"pagination":true}'>
+
+<!-- SEARCH + SERVICE CENTRE FILTER -->
+<div class="row align-items-end justify-content-between g-3 mb-4">
+
+    <!-- SEARCH - LEFT -->
+    <div class="col-md-6">
+        <div class="search-box">
+            <form class="position-relative" onsubmit="return false;">
+
+                <input
+                    class="form-control search-input search"
+                    type="search"
+                    placeholder="Search categories"
+                    aria-label="Search"
+                >
+
+                <span class="fas fa-search search-box-icon"></span>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- SERVICE CENTRE FILTER - RIGHT -->
+    <div class="col-md-2">
+        <form method="GET" id="serviceCentreFilterForm">
+
+            <select
+                name="service_centre"
+                class="form-select"
+                onchange="document.getElementById('serviceCentreFilterForm').submit()"
+            >
+                <option value="">All Service Centres</option>
+
+                {% for centre in service_centres %}
+                    <option
+                        value="{{ centre.id }}"
+                        {% if selected_service_centre == centre.id|stringformat:"s" %}selected{% endif %}
+                    >
+                        {{ centre.service_centre_name|default:centre.service_centre_code }}
+                    </option>
+                {% endfor %}
+
+            </select>
+
+        </form>
+    </div>
+
+</div>
+
+
+    <!-- CATEGORY TABLE -->
+    <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+
+        <div class="table-responsive scrollbar ms-n1 ps-1">
+
+            <table class="table table-sm fs-9 mb-0 align-middle">
+
+                <thead>
+                    <tr>
+
+                        <th class="sort align-middle ps-3"
+                            data-sort="category_name"
+                            style="min-width:200px">
+                            CATEGORY NAME
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="category_code"
+                            style="min-width:150px">
+                            CATEGORY CODE
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="description"
+                            style="min-width:200px">
+                            DESCRIPTION
+                        </th>
+
+                        <th class="sort align-middle"
+                            data-sort="status"
+                            style="min-width:100px">
+                            STATUS
+                        </th>
+
+                        <th class="align-middle"
+                            style="min-width:150px">
+                            CREATED ON
+                        </th>
+
+                        <th class="align-middle text-center pe-0"
+                            style="min-width:130px">
+                            ACTIONS
+                        </th>
+
+                    </tr>
+                </thead>
+
+                <tbody class="list">
+
+                    {% for category in categories %}
+
+                    <tr class="hover-actions-trigger position-static">
+
+                        <!-- CATEGORY NAME -->
+                        <td class="category_name align-middle white-space-nowrap ps-3 py-3">
+
+                            <div class="d-flex align-items-center">
+
+                                <div class="avatar avatar-m">
+                                    <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                                        <span>
+                                            {{ category.category_name|slice:":1" }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <p class="mb-0 ms-3 fw-bold text-body-emphasis">
+                                    {{ category.category_name }}
+                                </p>
+
+                            </div>
+
+                        </td>
+
+                        <!-- CATEGORY CODE -->
+                        <td class="category_code align-middle white-space-nowrap py-3">
+
+                            <span class="fw-semibold text-body-highlight">
+                                {{ category.category_code }}
+                            </span>
+
+                        </td>
+
+                        <!-- DESCRIPTION -->
+                        <td class="description align-middle py-3">
+
+                            <span class="text-body-tertiary">
+                                {{ category.description|default:"-"|truncatechars:60 }}
+                            </span>
+
+                        </td>
+
+                        <!-- STATUS -->
+                        <td class="status align-middle white-space-nowrap py-3">
+
+                            {% if category.status == 'active' %}
+
+                                <span class="badge badge-phoenix badge-phoenix-success">
+                                    Active
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge badge-phoenix badge-phoenix-danger">
+                                    Inactive
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <!-- CREATED DATE -->
+                        <td class="align-middle white-space-nowrap py-3">
+
+                            <span class="text-body-tertiary fw-semibold">
+                                {{ category.created_at|date:"M d, Y" }}
+                            </span>
+
+                        </td>
+
+                        <!-- ACTIONS -->
+                        <td class="align-middle text-center white-space-nowrap pe-0 py-3">
+
+                            <div class="d-flex justify-content-center gap-2">
+
+                                <!-- EDIT -->
+                                <button class="btn btn-sm btn-phoenix-warning px-2"
+                                        type="button"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editCategoryModal{{ category.id }}">
+
+                                    <span class="fas fa-edit"></span>
+
+                                </button>
+
+                                <!-- DELETE -->
+                                <button class="btn btn-sm btn-phoenix-danger px-2"
+                                        type="button"
+                                        onclick="confirmDelete('{{ category.id }}')">
+
+                                    <span class="fas fa-trash"></span>
+
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- EDIT CATEGORY MODAL -->
+                    <div class="modal fade"
+                         id="editCategoryModal{{ category.id }}"
+                         tabindex="-1"
+                         aria-hidden="true">
+
+                        <div class="modal-dialog modal-dialog-centered">
+
+                            <div class="modal-content">
+
+                                <form method="POST"
+                                      action="{% url 'admin_product_categories' %}">
+
+                                    {% csrf_token %}
+
+                                    <input type="hidden"
+                                           name="action"
+                                           value="edit">
+
+                                    <input type="hidden"
+                                           name="category_id"
+                                           value="{{ category.id }}">
+
+                                    <!-- Always Service Centre -->
+                                    <input type="hidden"
+                                           name="source"
+                                           value="service_centre">
+
+                                    <div class="modal-header border-0 px-4 pt-4">
+
+                                        <h4 class="mb-0">
+                                            Edit Category
+                                        </h4>
+
+                                        <button class="btn-close"
+                                                type="button"
+                                                data-bs-dismiss="modal">
+                                        </button>
+
+                                    </div>
+
+                                    <div class="modal-body px-4">
+
+                                        <div class="mb-3">
+
+                                            <label class="fw-bold mb-2">
+                                                Category Name
+                                            </label>
+
+                                            <input type="text"
+                                                   name="category_name"
+                                                   class="form-control"
+                                                   value="{{ category.category_name }}"
+                                                   required>
+
+                                        </div>
+
+                                        <div class="mb-3">
+
+                                            <label class="fw-bold mb-2">
+                                                Description
+                                            </label>
+
+                                            <textarea name="description"
+                                                      class="form-control"
+                                                      rows="3">{{ category.description|default:'' }}</textarea>
+
+                                        </div>
+
+                                        <div>
+
+                                            <label class="fw-bold mb-2">
+                                                Status
+                                            </label>
+
+                                            <select name="status"
+                                                    class="form-select"
+                                                    required>
+
+                                                <option value="active"
+                                                    {% if category.status == 'active' %}selected{% endif %}>
+                                                    Active
+                                                </option>
+
+                                                <option value="inactive"
+                                                    {% if category.status == 'inactive' %}selected{% endif %}>
+                                                    Inactive
+                                                </option>
+
+                                            </select>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="modal-footer border-0 px-4 pb-4">
+
+                                        <button class="btn btn-link text-danger"
+                                                type="button"
+                                                data-bs-dismiss="modal">
+                                            Cancel
+                                        </button>
+
+                                        <button class="btn btn-warning text-white"
+                                                type="submit">
+                                            Update Category
+                                        </button>
+
+                                    </div>
+
+                                </form>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+
+                            <div class="text-body-tertiary">
+
+                                <span class="fas fa-folder-open fs-3 mb-3 d-block"></span>
+
+                                <h5 class="mb-1">
+                                    No Product Categories Found
+                                </h5>
+
+                                <p class="mb-0">
+                                    No categories have been created by Service Centres yet.
+                                </p>
+
+                            </div>
+
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- DELETE CONFIRMATION FORM -->
+<form method="POST"
+      action="{% url 'admin_product_categories' %}"
+      id="deleteCategoryForm"
+      style="display:none;">
+
+    {% csrf_token %}
+
+    <input type="hidden"
+           name="action"
+           value="delete">
+
+    <input type="hidden"
+           name="category_id"
+           id="deleteCategoryId">
+
+    <!-- Always Service Centre -->
+    <input type="hidden"
+           name="source"
+           value="service_centre">
+
+</form>
+
+<!-- SWEETALERT MESSAGES -->
+{% if messages %}
+    {% for message in messages %}
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+                    title: "{{ message|escapejs }}",
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+
+            });
+        </script>
+
+    {% endfor %}
+{% endif %}
+
+<!-- DELETE CONFIRMATION -->
+<script>
+    function confirmDelete(categoryId) {
+
+        Swal.fire({
+            title: "Are you sure?",
+            text: "This category will be deleted permanently if no products are linked to it.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            confirmButtonText: "Yes, Delete",
+            cancelButtonText: "Cancel"
+
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+
+                document.getElementById('deleteCategoryId').value = categoryId;
+
+                document.getElementById('deleteCategoryForm').submit();
+
+            }
+
+        });
+
+    }
+</script>
+
+<!-- SIDEBAR ACTIVE -->
+<script>
+    var navLink = document.getElementById('nav26');
+
+    if (navLink) {
+        navLink.classList.add('active');
+    }
+</script>
+
+{% endblock %}

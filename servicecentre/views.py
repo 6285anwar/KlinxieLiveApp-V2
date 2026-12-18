@@ -4,7 +4,7 @@ from django.db.models.functions import Coalesce, TruncDay
 from django.utils import timezone
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse, HttpResponse , Http404
 from urllib.parse import urlparse, parse_qs
 from datetime import timedelta
 from decimal import Decimal
@@ -17,6 +17,8 @@ from django.views.decorators.http import require_POST
 from django.urls import reverse
 from urllib.parse import quote
 from django.core.files.storage import default_storage
+from urllib.parse import urlencode
+from django.db.models.deletion import ProtectedError
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -734,14 +736,8 @@ def sc_create_status_video_token(request, pk):
         'upload_url': upload_url,
         'qr_url': qr_url
     })
-from django.db import transaction
-from django.utils import timezone
-from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+
 from django.views.decorators.http import require_http_methods
-
-
 @require_http_methods(["GET", "POST"])
 def sc_status_video_upload(request, token):
 
@@ -988,16 +984,11 @@ def sc_delete_status_video(request, pk):
     )
 
     order = video_record.order
-
-    from django.db import transaction
-
     video_name = (
         video_record.video.name
         if video_record.video else None
     )
-
     with transaction.atomic():
-
         # Find matching status history
         status_update = SCStatusUpdate_db.objects.filter(
             order=order,
@@ -1502,11 +1493,10 @@ def sc_cp_orders(request):
 
 # ─── Order Detail ─────────────────────────────────────────────────────────────
 
+
 @sc_login_required
 def sc_order_detail(request, pk):
-
     sc = get_sc(request)
-
     if not sc:
         return redirect('sc_login')
 
@@ -1515,23 +1505,10 @@ def sc_order_detail(request, pk):
 
     order = (
         ServiceOrder_db.objects
-        .filter(
-            Q(store__in=stores) | Q(collection_point__in=cps)
-        )
+        .filter(Q(store__in=stores) | Q(collection_point__in=cps))
         .filter(pk=pk)
-        .select_related(
-            'customer',
-            'store',
-            'service',
-            'service__category'
-        )
-        .prefetch_related(
-            'items',
-            'transactions',
-            'status_logs',
-            'sc_status_updates',
-            'call_logs'
-        )
+        .select_related('customer', 'store', 'service', 'service__category')
+        .prefetch_related('items', 'transactions', 'status_logs', 'sc_status_updates', 'call_logs')
         .first()
     )
 
@@ -1539,54 +1516,29 @@ def sc_order_detail(request, pk):
         messages.error(request, 'Order not found.')
         return redirect('sc_orders')
 
-    scanner = Scanner_db.objects.filter(
-        current_order=order
-    ).first()
+    scanner = Scanner_db.objects.filter(current_order=order).first()
 
-    # ==============================================================
     # PAYMENT / APPROVAL STATE
-    # ==============================================================
-
     amount_paid = order.amount_paid or Decimal('0')
     balance_due = order.balance_due or Decimal('0')
     grand_total = order.grand_total or Decimal('0')
 
-    is_fully_paid = (
-        order.payment_status == 'Paid'
-        and amount_paid >= grand_total
-    )
-
-    payment_method = (
-        order.payment_method or ''
-    ).strip().lower()
-
+    is_fully_paid = order.payment_status == 'Paid' and amount_paid >= grand_total
+    payment_method = (order.payment_method or '').strip().lower()
     is_online_order = payment_method == 'online'
-
-    is_offline_order = payment_method in (
-        'cash_on_hand',
-        'cash_on_delivery'
-    )
+    is_offline_order = payment_method in ('cash_on_hand', 'cash_on_delivery')
 
     admin_approval_exists = order.status_logs.filter(
-        note__startswith=(
-            'Order approved by Admin after payment verification.'
-        )
+        note__startswith='Order approved by Admin after payment verification.'
     ).exists()
 
-    is_admin_verified = (
-        order.order_status == 'verified'
-        or admin_approval_exists
-    )
+    is_admin_verified = order.order_status == 'verified' or admin_approval_exists
 
     can_start_service = (
         order.order_status != 'Cancelled'
         and (
             (is_online_order and is_fully_paid)
-            or (
-                is_offline_order
-                and is_admin_verified
-                and amount_paid > 0
-            )
+            or (is_offline_order and is_admin_verified and amount_paid > 0)
             or (
                 not is_online_order
                 and not is_offline_order
@@ -1596,309 +1548,129 @@ def sc_order_detail(request, pk):
         )
     )
 
-    # ==============================================================
     # FINAL PAYMENT REQUEST
-    # ==============================================================
-
     final_payment_request_note = 'SC_FINAL_PAYMENT_REQUEST'
-
     final_payment_request_exists = order.status_logs.filter(
         note__startswith=final_payment_request_note
     ).exists()
-
     final_payment_requested = final_payment_request_exists
 
-    # ==============================================================
     # POST ACTIONS
-    # ==============================================================
-
     if request.method == 'POST':
-
         action = request.POST.get('action', '').strip()
 
-        # ==========================================================
         # CANCEL ORDER
-        # ==========================================================
-
         if action == 'cancel_order':
-
-            if order.order_status in (
-                'Delivered',
-                'Cancelled',
-                'Shipped'
-            ):
-                messages.error(
-                    request,
-                    'This order cannot be cancelled.'
-                )
+            if order.order_status in ('Delivered', 'Cancelled', 'Shipped'):
+                messages.error(request, 'This order cannot be cancelled.')
                 return redirect('sc_order_detail', pk=pk)
 
-            cancellation_reason = request.POST.get(
-                'cancellation_reason',
-                ''
-            ).strip()
-
+            cancellation_reason = request.POST.get('cancellation_reason', '').strip()
             if not cancellation_reason:
-                messages.error(
-                    request,
-                    'Please enter a cancellation reason.'
-                )
+                messages.error(request, 'Please enter a cancellation reason.')
                 return redirect('sc_order_detail', pk=pk)
-
-            from django.db import transaction
 
             with transaction.atomic():
-
                 order.order_status = 'Cancelled'
                 order.cancellation_reason = cancellation_reason
-
-                order.save(
-                    update_fields=[
-                        'order_status',
-                        'cancellation_reason'
-                    ]
-                )
+                order.save(update_fields=['order_status', 'cancellation_reason'])
 
                 OrderStatusLog_db.objects.create(
                     order=order,
                     order_status='Cancelled',
                     payment_status=order.payment_status,
                     note=f'SC_ORDER_CANCELLED: {cancellation_reason}',
-                    updated_by=request.session.get(
-                        'sc_name',
-                        'Service Centre'
-                    )
+                    updated_by=request.session.get('sc_name', 'Service Centre')
                 )
 
             log_activity(
-                actor_name=request.session.get(
-                    'sc_name',
-                    'Service Centre'
-                ),
+                actor_name=request.session.get('sc_name', 'Service Centre'),
                 action="UPDATE",
                 module="Orders",
                 source="SC",
-                comment=(
-                    f"Order {order.order_id} cancelled. "
-                    f"Reason: {cancellation_reason}"
-                )
+                comment=f"Order {order.order_id} cancelled. Reason: {cancellation_reason}"
             )
+            messages.success(request, 'Order cancelled successfully.')
 
-            messages.success(
-                request,
-                'Order cancelled successfully.'
-            )
-
-        # ==========================================================
         # SERVICE CENTRE STATUS UPDATE
-        # ==========================================================
-
         elif action == 'sc_status_update':
-
             if order.order_status == 'Cancelled':
-                messages.error(
-                    request,
-                    'This order has been cancelled. Status updates are not allowed.'
-                )
+                messages.error(request, 'This order has been cancelled. Status updates are not allowed.')
                 return redirect('sc_order_detail', pk=pk)
 
             if final_payment_request_exists:
-                messages.info(
-                    request,
-                    'The service is completed and the final-payment request is already with Admin. No further Service Centre stage updates are allowed.'
-                )
+                messages.info(request, 'The service is completed and the final-payment request is already with Admin. No further Service Centre stage updates are allowed.')
                 return redirect('sc_order_detail', pk=pk)
 
-            sc_status = request.POST.get(
-                'sc_status',
-                ''
-            ).strip()
-
-            note = request.POST.get(
-                'sc_note',
-                ''
-            ).strip()
-
-            valid_statuses = dict(
-                SCStatusUpdate_db.SC_STATUS_CHOICES
-            ).keys()
+            sc_status = request.POST.get('sc_status', '').strip()
+            note = request.POST.get('sc_note', '').strip()
+            valid_statuses = dict(SCStatusUpdate_db.SC_STATUS_CHOICES).keys()
 
             service_stage_values = {
-                'order_received',
-                'pickup_scheduled',
-                'item_collected',
-                'inspection',
-                'work_in_progress',
-                'finishing_polishing',
-                'quality_check',
-                'ready_for_delivery',
-                'other',
+                'order_received', 'pickup_scheduled', 'item_collected',
+                'inspection', 'work_in_progress', 'finishing_polishing',
+                'quality_check', 'ready_for_delivery', 'other'
             }
 
-            if (
-                sc_status not in valid_statuses
-                or sc_status not in service_stage_values
-            ):
-                messages.error(
-                    request,
-                    'Invalid status selected.'
-                )
+            if sc_status not in valid_statuses or sc_status not in service_stage_values:
+                messages.error(request, 'Invalid status selected.')
                 return redirect('sc_order_detail', pk=pk)
 
             if sc_status == 'other' and not note:
-                messages.error(
-                    request,
-                    'Please add a note when selecting "Other".'
-                )
+                messages.error(request, 'Please add a note when selecting "Other".')
                 return redirect('sc_order_detail', pk=pk)
 
             normalized_status = sc_status.lower().strip()
 
-            # ======================================================
-            # VIDEO REQUIRED STATUSES
-            # ======================================================
-
-            if normalized_status in (
-                'order_received',
-                'ready_for_delivery'
-            ):
-
+            if normalized_status in ('order_received', 'ready_for_delivery'):
                 if normalized_status == 'ready_for_delivery':
-
                     if not can_start_service:
-                        messages.error(
-                            request,
-                            'This order is not approved for processing yet.'
-                        )
-                        return redirect(
-                            'sc_order_detail',
-                            pk=pk
-                        )
+                        messages.error(request, 'This order is not approved for processing yet.')
+                        return redirect('sc_order_detail', pk=pk)
 
                     if final_payment_request_exists:
-                        messages.info(
-                            request,
-                            'Admin final-payment request has already been sent for this order.'
-                        )
-                        return redirect(
-                            'sc_order_detail',
-                            pk=pk
-                        )
+                        messages.info(request, 'Admin final-payment request has already been sent for this order.')
+                        return redirect('sc_order_detail', pk=pk)
 
-                # Video upload view creates status history
-                # after successful upload.
-
-                from django.urls import reverse
-                from urllib.parse import urlencode
-
-                detail_url = reverse(
-                    'sc_order_detail',
-                    kwargs={'pk': pk}
-                )
-
+                detail_url = reverse('sc_order_detail', kwargs={'pk': pk})
                 query = urlencode({
                     'open_video_modal': normalized_status,
                     'video_note': note
                 })
-
-                return redirect(
-                    f'{detail_url}?{query}'
-                )
-
-            # ======================================================
-            # PAYMENT / ADMIN APPROVAL GATE
-            # ==============================================================
+                return redirect(f'{detail_url}?{query}')
 
             processing_statuses = {
-                'processing',
-                'inspection',
-                'work_in_progress',
-                'finishing_polishing',
-                'quality_check',
-                'received',
+                'processing', 'inspection', 'work_in_progress',
+                'finishing_polishing', 'quality_check', 'received'
             }
 
-            if (
-                normalized_status in processing_statuses
-                and not can_start_service
-            ):
-
+            if normalized_status in processing_statuses and not can_start_service:
                 if is_offline_order:
-                    messages.error(
-                        request,
-                        'Admin payment approval is required before the Service Centre can start this order.'
-                    )
-
+                    messages.error(request, 'Admin payment approval is required before the Service Centre can start this order.')
                 elif is_online_order and not is_fully_paid:
-                    messages.error(
-                        request,
-                        'Online payment is not completed. The Service Centre cannot start this order.'
-                    )
-
+                    messages.error(request, 'Online payment is not completed. The Service Centre cannot start this order.')
                 else:
-                    messages.error(
-                        request,
-                        'Payment/approval is required before the Service Centre can start this order.'
-                    )
+                    messages.error(request, 'Payment/approval is required before the Service Centre can start this order.')
+                return redirect('sc_order_detail', pk=pk)
 
-                return redirect(
-                    'sc_order_detail',
-                    pk=pk
-                )
-
-            # ======================================================
-            # SERVICE CENTRE CANNOT FINALIZE DIRECTLY
-            # ==============================================================
-
-            if normalized_status in {
-                'delivered',
-                'completed'
-            }:
-                messages.error(
-                    request,
-                    'Final completion is handled by Admin after the remaining payment is settled.'
-                )
-                return redirect(
-                    'sc_order_detail',
-                    pk=pk
-                )
-
-            # ======================================================
-            # CREATE NORMAL STATUS HISTORY
-            # ==============================================================
+            if normalized_status in {'delivered', 'completed'}:
+                messages.error(request, 'Final completion is handled by Admin after the remaining payment is settled.')
+                return redirect('sc_order_detail', pk=pk)
 
             SCStatusUpdate_db.objects.create(
                 order=order,
                 status=sc_status,
                 note=note or None,
-                updated_by=request.session.get(
-                    'sc_name',
-                    'Service Centre'
-                ),
+                updated_by=request.session.get('sc_name', 'Service Centre')
             )
 
-            # ======================================================
-            # ACTIVITY LOG
-            # ==============================================================
-
             log_activity(
-                actor_name=request.session.get(
-                    'sc_name',
-                    'Service Centre'
-                ),
+                actor_name=request.session.get('sc_name', 'Service Centre'),
                 action="UPDATE",
                 module="Orders",
                 source="SC",
-                comment=(
-                    f"Service Centre updated Order {order.order_id}. "
-                    f"Service Stage: {sc_status}. "
-                    f"Note: {note or 'No additional note'}."
-                )
+                comment=f"Service Centre updated Order {order.order_id}. Service Stage: {sc_status}. Note: {note or 'No additional note'}."
             )
-
-            # ======================================================
-            # MAIN ORDER STATUS MAPPING
-            # ==============================================================
 
             status_map = {
                 'pending': 'Pending',
@@ -1909,88 +1681,42 @@ def sc_order_detail(request, pk):
                 'finishing_polishing': 'Processing',
                 'quality_check': 'Processing',
                 'shipped': 'Shipped',
-                'cancelled': 'Cancelled',
+                'cancelled': 'Cancelled'
             }
 
-            new_order_status = status_map.get(
-                normalized_status
-            )
-
+            new_order_status = status_map.get(normalized_status)
             if new_order_status:
-
                 old_order_status = order.order_status
-
                 if old_order_status != new_order_status:
-
                     order.order_status = new_order_status
+                    order.save(update_fields=['order_status'])
 
-                    order.save(
-                        update_fields=['order_status']
-                    )
+            messages.success(request, 'Order status updated successfully.')
 
-            messages.success(
-                request,
-                'Order status updated successfully.'
-            )
-
-        # ==========================================================
-        # ADD EXTRA CHARGE
-        # ==============================================================
-
+        # ADD MANUAL EXTRA CHARGE
         elif action == 'add_extra_charge':
-
-            amount = request.POST.get(
-                'extra_amount',
-                ''
-            ).strip()
-
-            note = request.POST.get(
-                'extra_note',
-                ''
-            ).strip()
+            amount = request.POST.get('extra_amount', '').strip()
+            note = request.POST.get('extra_note', '').strip()
 
             try:
-
                 extra_amount = Decimal(amount)
-
                 if extra_amount <= 0:
                     raise ValueError
-
             except Exception:
-
-                messages.error(
-                    request,
-                    'Enter a valid extra charge amount.'
-                )
-
-                return redirect(
-                    'sc_order_detail',
-                    pk=pk
-                )
+                messages.error(request, 'Enter a valid extra charge amount.')
+                return redirect('sc_order_detail', pk=pk)
 
             if not note:
-
-                messages.error(
-                    request,
-                    'Please enter the reason for extra charge.'
-                )
-
-                return redirect(
-                    'sc_order_detail',
-                    pk=pk
-                )
-
-            from django.db import transaction
+                messages.error(request, 'Please enter the reason for extra charge.')
+                return redirect('sc_order_detail', pk=pk)
 
             with transaction.atomic():
-
                 ExtraCharge_db.objects.create(
                     order=order,
                     amount=extra_amount,
                     reason=note,
                     payment_status='Pending'
                 )
-
                 order.total_amount += extra_amount
                 order.save()
 
@@ -1998,14 +1724,242 @@ def sc_order_detail(request, pk):
                     order=order,
                     order_status=order.order_status,
                     payment_status=order.payment_status,
+                    note=f'SC_EXTRA_CHARGE: Amount={extra_amount}; Reason={note}',
+                    updated_by=request.session.get('sc_name', 'Service Centre')
+                )
+
+            log_activity(
+                actor_name=request.session.get('sc_name', 'Service Centre'),
+                action="CREATE",
+                module="Orders",
+                source="SC",
+                comment=f"Extra charge of ₹{extra_amount} added for Order {order.order_id}. Reason: {note}"
+            )
+            messages.success(request, 'Extra charge added successfully.')
+
+        # ADD PRODUCT EXTRA CHARGE AS DRAFT
+        elif action == 'add_product_extra_charge':
+            product_id = request.POST.get('product_id', '').strip()
+            quantity_value = request.POST.get('quantity', '1').strip()
+
+            try:
+                quantity = int(quantity_value)
+                if quantity <= 0:
+                    raise ValueError
+            except (ValueError, TypeError):
+                messages.error(request, 'Please enter a valid product quantity.')
+                return redirect('sc_order_detail', pk=pk)
+
+            product = Product_db.objects.filter(
+                pk=product_id,
+                category__status='active'
+            ).select_related('category').first()
+
+            if not product:
+                messages.error(request, 'Selected product is not available.')
+                return redirect('sc_order_detail', pk=pk)
+
+            unit_price = product.price or Decimal('0.00')
+            if unit_price <= 0:
+                messages.error(request, 'Selected product has an invalid price.')
+                return redirect('sc_order_detail', pk=pk)
+
+            total_amount = unit_price * quantity
+            product_note = f'{product.name} × {quantity}'
+
+            with transaction.atomic():
+                ExtraCharge_db.objects.create(
+                    order=order,
+                    product=product,
+                    product_name=product.name,
+                    quantity=quantity,
+                    unit_price=unit_price,
+                    amount=total_amount,
+                    reason=product_note,
+                    payment_status='Pending',
+                    is_sent_to_customer=False
+                )
+
+                OrderStatusLog_db.objects.create(
+                    order=order,
+                    order_status=order.order_status,
+                    payment_status=order.payment_status,
                     note=(
-                        f'SC_EXTRA_CHARGE: Amount={extra_amount}; '
-                        f'Reason={note}'
+                        f'SC_PRODUCT_EXTRA_CHARGE_DRAFT: Product={product.name}; '
+                        f'Quantity={quantity}; Unit Price={unit_price}; Total={total_amount}'
                     ),
+                    updated_by=request.session.get('sc_name', 'Service Centre')
+                )
+
+            log_activity(
+                actor_name=request.session.get('sc_name', 'Service Centre'),
+                action="CREATE",
+                module="Orders",
+                source="SC",
+                comment=f"Product {product.name} added as draft for Order {order.order_id}. Quantity: {quantity}."
+            )
+            messages.success(request, f'{product.name} added to the product list. Click Send to Pay when ready.')
+
+        # EDIT DRAFT PRODUCT QUANTITY
+        elif action == 'edit_product_extra_charge':
+            charge_id = request.POST.get('charge_id', '')
+            quantity_value = request.POST.get('quantity', '1').strip()
+
+            charge = get_object_or_404(
+                ExtraCharge_db,
+                pk=charge_id,
+                order=order,
+                product__isnull=False,
+                is_sent_to_customer=False
+            )
+
+            try:
+                quantity = int(quantity_value)
+                if quantity <= 0:
+                    raise ValueError
+            except (ValueError, TypeError):
+                messages.error(request, 'Please enter a valid quantity.')
+                return redirect('sc_order_detail', pk=pk)
+
+            unit_price = charge.unit_price or Decimal('0.00')
+            total_amount = unit_price * quantity
+
+            charge.quantity = quantity
+            charge.amount = total_amount
+            charge.reason = f'{charge.product_name} × {quantity}'
+            charge.save(update_fields=['quantity', 'amount', 'reason'])
+
+            messages.success(request, 'Product quantity updated successfully.')
+
+        # DELETE DRAFT PRODUCT
+        elif action == 'delete_product_extra_charge':
+            charge_id = request.POST.get('charge_id', '')
+
+            charge = get_object_or_404(
+                ExtraCharge_db,
+                pk=charge_id,
+                order=order,
+                product__isnull=False,
+                is_sent_to_customer=False
+            )
+
+            product_name = charge.product_name
+            charge.delete()
+            messages.success(request, f'{product_name} removed from the product list.')
+
+                # SEND DRAFT PRODUCTS TO CUSTOMER
+        elif action == 'send_product_extra_charges':
+
+            with transaction.atomic():
+
+                # Lock all unsent draft charges
+                draft_charges = list(
+                    ExtraCharge_db.objects
+                    .select_for_update()
+                    .filter(
+                        order=order,
+                        product__isnull=False,
+                        is_sent_to_customer=False
+                    )
+                    .order_by('product_id')
+                )
+
+                if not draft_charges:
+                    messages.error(request, 'No pending products to send.')
+                    return redirect('sc_order_detail', pk=pk)
+
+                # Calculate total quantity per product
+                product_quantities = {}
+
+                for charge in draft_charges:
+                    product_id = charge.product_id
+
+                    product_quantities[product_id] = (
+                        product_quantities.get(product_id, 0)
+                        + charge.quantity
+                    )
+
+                # Lock products and check available stock
+                locked_products = {}
+                insufficient_products = []
+
+                for product_id, required_quantity in product_quantities.items():
+
+                    product = (
+                        Product_db.objects
+                        .select_for_update()
+                        .select_related('category')
+                        .filter(
+                            pk=product_id,
+                            category__status='active'
+                        )
+                        .first()
+                    )
+
+                    if not product:
+                        insufficient_products.append(
+                            f'Product ID {product_id} is unavailable.'
+                        )
+                        continue
+
+                    locked_products[product_id] = product
+
+                    if product.stock < required_quantity:
+                        insufficient_products.append(
+                            f'{product.name}: Available stock {product.stock}, '
+                            f'Required {required_quantity}.'
+                        )
+
+                # Do not send if any product has insufficient stock
+                if insufficient_products:
+                    messages.error(
+                        request,
+                        'Unable to send products. Stock is insufficient: '
+                        + ' '.join(insufficient_products)
+                    )
+                    return redirect('sc_order_detail', pk=pk)
+
+                # Calculate total amount
+                total_to_send = sum(
+                    (charge.amount for charge in draft_charges),
+                    Decimal('0.00')
+                )
+
+                if total_to_send <= 0:
+                    messages.error(request, 'Invalid product charge amount.')
+                    return redirect('sc_order_detail', pk=pk)
+
+                # REDUCE PRODUCT STOCK
+                for product_id, required_quantity in product_quantities.items():
+
+                    product = locked_products[product_id]
+
+                    product.stock -= required_quantity
+
+                    product.save(update_fields=['stock'])
+
+                # Mark products as sent
+                ExtraCharge_db.objects.filter(
+                    pk__in=[charge.pk for charge in draft_charges]
+                ).update(is_sent_to_customer=True)
+
+                # Update order total
+                order.total_amount = (
+                    order.total_amount or Decimal('0.00')
+                ) + total_to_send
+
+                order.save(update_fields=['total_amount'])
+
+                # Activity log
+                OrderStatusLog_db.objects.create(
+                    order=order,
+                    order_status=order.order_status,
+                    payment_status=order.payment_status,
+                    note=f'SC_PRODUCT_EXTRA_CHARGES_SENT: Total={total_to_send}',
                     updated_by=request.session.get(
                         'sc_name',
                         'Service Centre'
-                    ),
+                    )
                 )
 
             log_activity(
@@ -2013,133 +1967,72 @@ def sc_order_detail(request, pk):
                     'sc_name',
                     'Service Centre'
                 ),
-                action="CREATE",
+                action="UPDATE",
                 module="Orders",
                 source="SC",
                 comment=(
-                    f"Extra charge of ₹{extra_amount} added "
-                    f"for Order {order.order_id}. Reason: {note}"
+                    f"Product extra charges of ₹{total_to_send} sent "
+                    f"to customer for Order {order.order_id}. "
+                    f"Product stock updated."
                 )
             )
 
             messages.success(
                 request,
-                'Extra charge added successfully.'
+                f'Product charges of ₹{total_to_send} sent to customer. Stock updated successfully.'
             )
 
-        # ==========================================================
         # RESET SCANNER
-        # ==============================================================
-
         elif action == 'reset_scanner':
-
-            linked_scanner = Scanner_db.objects.filter(
-                current_order=order
-            ).first()
+            linked_scanner = Scanner_db.objects.filter(current_order=order).first()
 
             if linked_scanner:
-
                 label = linked_scanner.scanner_label
-
                 linked_scanner.reset()
 
                 OrderStatusLog_db.objects.create(
                     order=order,
                     order_status=order.order_status,
                     payment_status=order.payment_status,
-                    note=(
-                        f'Scanner tag {label} reset — '
-                        f'now available for reuse.'
-                    ),
-                    updated_by=request.session.get(
-                        'sc_name',
-                        'Service Centre'
-                    ),
+                    note=f'Scanner tag {label} reset — now available for reuse.',
+                    updated_by=request.session.get('sc_name', 'Service Centre')
                 )
 
                 log_activity(
-                    actor_name=request.session.get(
-                        'sc_name',
-                        'Service Centre'
-                    ),
+                    actor_name=request.session.get('sc_name', 'Service Centre'),
                     action="UPDATE",
                     module="Orders",
                     source="SC",
-                    comment=(
-                        f"Scanner tag {label} reset for "
-                        f"Order {order.order_id}. "
-                        f"Scanner is now available for reuse."
-                    )
+                    comment=f"Scanner tag {label} reset for Order {order.order_id}. Scanner is now available for reuse."
                 )
-
-                messages.success(
-                    request,
-                    'Scanner tag reset successfully.'
-                )
-
+                messages.success(request, 'Scanner tag reset successfully.')
             else:
+                messages.info(request, 'No active scanner tag is linked to this order.')
 
-                messages.info(
-                    request,
-                    'No active scanner tag is linked to this order.'
-                )
-
-        # ==========================================================
         # CALL LOG
-        # ==============================================================
-
         elif action == 'log_call':
+            call_status = request.POST.get('call_status', '').strip()
 
-            call_status = request.POST.get(
-                'call_status',
-                ''
-            ).strip()
-
-            if call_status in dict(
-                CallLog_db.CALL_STATUS_CHOICES
-            ):
-
+            if call_status in dict(CallLog_db.CALL_STATUS_CHOICES):
                 CallLog_db.objects.create(
                     order=order,
                     call_status=call_status,
-                    called_by=request.session.get(
-                        'sc_name',
-                        'Service Centre'
-                    ),
+                    called_by=request.session.get('sc_name', 'Service Centre')
                 )
 
                 log_activity(
-                    actor_name=request.session.get(
-                        'sc_name',
-                        'Service Centre'
-                    ),
+                    actor_name=request.session.get('sc_name', 'Service Centre'),
                     action="CREATE",
                     module="Orders",
                     source="SC",
-                    comment=(
-                        f"Call status '{call_status}' logged for "
-                        f"Order {order.order_id} by Service Centre."
-                    )
+                    comment=f"Call status '{call_status}' logged for Order {order.order_id} by Service Centre."
                 )
-
-                messages.success(
-                    request,
-                    'Call status logged successfully.'
-                )
-
+                messages.success(request, 'Call status logged successfully.')
             else:
+                messages.error(request, 'Invalid call status.')
 
-                messages.error(
-                    request,
-                    'Invalid call status.'
-                )
-
-        # ==========================================================
         # UPDATE TRACKING DETAILS
-        # ==============================================================
-
         elif action == 'update_tracking_details':
-
             latest_status = (
                 order.sc_status_updates
                 .order_by('-created_at')
@@ -2153,27 +2046,14 @@ def sc_order_detail(request, pk):
             )
 
             if not is_ready_for_delivery:
-                messages.error(
-                    request,
-                    'Tracking details can be added only after the order is Ready for Delivery.'
-                )
+                messages.error(request, 'Tracking details can be added only after the order is Ready for Delivery.')
                 return redirect('sc_order_detail', pk=pk)
 
-            tracking_id = request.POST.get(
-                'tracking_id',
-                ''
-            ).strip()
-
-            tracking_url = request.POST.get(
-                'tracking_url',
-                ''
-            ).strip()
+            tracking_id = request.POST.get('tracking_id', '').strip()
+            tracking_url = request.POST.get('tracking_url', '').strip()
 
             if not tracking_id or not tracking_url:
-                messages.error(
-                    request,
-                    'Please enter both Tracking ID and Tracking URL.'
-                )
+                messages.error(request, 'Please enter both Tracking ID and Tracking URL.')
                 return redirect('sc_order_detail', pk=pk)
 
             from django.core.validators import URLValidator
@@ -2181,64 +2061,30 @@ def sc_order_detail(request, pk):
 
             try:
                 URLValidator()(tracking_url)
-
             except ValidationError:
-                messages.error(
-                    request,
-                    'Please enter a valid Tracking URL.'
-                )
+                messages.error(request, 'Please enter a valid Tracking URL.')
                 return redirect('sc_order_detail', pk=pk)
 
-            # Save tracking details
             order.tracking_id = tracking_id
             order.tracking_url = tracking_url
-
-            order.save(
-                update_fields=[
-                    'tracking_id',
-                    'tracking_url'
-                ]
-            )
+            order.save(update_fields=['tracking_id', 'tracking_url'])
 
             log_activity(
-                actor_name=request.session.get(
-                    'sc_name',
-                    'Service Centre'
-                ),
+                actor_name=request.session.get('sc_name', 'Service Centre'),
                 action="UPDATE",
                 module="Orders",
                 source="SC",
-                comment=(
-                    f"Tracking details updated for Order "
-                    f"{order.order_id}. Tracking ID: {tracking_id}."
-                )
+                comment=f"Tracking details updated for Order {order.order_id}. Tracking ID: {tracking_id}."
             )
+            messages.success(request, 'Tracking details saved successfully.')
 
-            messages.success(
-                request,
-                'Tracking details saved successfully.'
-            )
+        return redirect('sc_order_detail', pk=pk)
 
-        return redirect(
-            'sc_order_detail',
-            pk=pk
-        )
-
-    # ==============================================================
     # ORDER DISPLAY DATA
-    # ==============================================================
-
-    order_items = list(
-        order.items.select_related(
-            'service',
-            'service__category'
-        )
-    )
+    order_items = list(order.items.select_related('service', 'service__category'))
 
     if not order_items:
-
         class _Item:
-
             def __init__(self, o):
                 self.service = o.service
                 self.price = o.total_amount
@@ -2248,92 +2094,41 @@ def sc_order_detail(request, pk):
 
         order_items = [_Item(order)]
 
-    # ==============================================================
     # TRANSACTIONS
-    # ==============================================================
+    total_paid_txn = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    last_txn = order.transactions.order_by('transaction_no').last()
 
-    total_paid_txn = (
-        order.transactions.aggregate(
-            t=Sum('amount')
-        )['t']
-        or Decimal('0')
-    )
-
-    last_txn = (
-        order.transactions
-        .order_by('transaction_no')
-        .last()
-    )
-
-    # ==============================================================
     # SERVICE CENTRE STATUS HISTORY
-    # ==============================================================
-
-    sc_status_updates = (
-        order.sc_status_updates
-        .order_by('-created_at')
-    )
-
+    sc_status_updates = order.sc_status_updates.order_by('-created_at')
     latest_sc_status = sc_status_updates.first()
 
-    # ==============================================================
     # READY FOR DELIVERY CHECK
-    # ==============================================================
-
     is_ready_for_delivery = (
         order.order_status == 'Shipped'
-        or (
-            latest_sc_status
-            and latest_sc_status.status == 'ready_for_delivery'
-        )
+        or (latest_sc_status and latest_sc_status.status == 'ready_for_delivery')
     )
 
-    # ==============================================================
     # REFRESH PAYMENT VALUES
-    # ==============================================================
-
     amount_paid = order.amount_paid or Decimal('0')
     balance_due = order.balance_due or Decimal('0')
     grand_total = order.grand_total or Decimal('0')
 
-    is_fully_paid = (
-        order.payment_status == 'Paid'
-        and amount_paid >= grand_total
-    )
+    is_fully_paid = order.payment_status == 'Paid' and amount_paid >= grand_total
+    is_online_order = (order.payment_method or '').strip().lower() == 'online'
+    is_offline_order = (order.payment_method or '').strip().lower() in ('cash_on_hand', 'cash_on_delivery')
 
-    is_online_order = (
-        (order.payment_method or '').strip().lower() == 'online'
-    )
-
-    is_offline_order = (
-        (order.payment_method or '').strip().lower()
-        in ('cash_on_hand', 'cash_on_delivery')
-    )
-
-    # ==============================================================
     # ADMIN APPROVAL
-    # ==============================================================
-
     admin_approval_exists = order.status_logs.filter(
-        note__startswith=(
-            'Order approved by Admin after payment verification.'
-        )
+        note__startswith='Order approved by Admin after payment verification.'
     ).exists()
 
-    is_admin_verified = (
-        order.order_status == 'verified'
-        or admin_approval_exists
-    )
+    is_admin_verified = order.order_status == 'verified' or admin_approval_exists
 
     can_start_service = (
         order.order_status != 'Cancelled'
         and (
             (is_online_order and is_fully_paid)
-            or (
-                is_offline_order
-                and is_admin_verified
-                and amount_paid > 0
-            )
+            or (is_offline_order and is_admin_verified and amount_paid > 0)
             or (
                 not is_online_order
                 and not is_offline_order
@@ -2343,120 +2138,92 @@ def sc_order_detail(request, pk):
         )
     )
 
-    # ==============================================================
-    # FINAL PAYMENT REQUEST
-    # ==============================================================
-
-    # final_payment_request_exists = order.status_logs.filter(
-    #     note__startswith=final_payment_request_note
-    # ).exists()
-
-    # final_payment_requested = final_payment_request_exists
-
-    # ==============================================================
     # EXTRA CHARGE HISTORY
-    # ==============================================================
-
     extra_charge_logs = order.status_logs.filter(
         note__startswith='SC_EXTRA_CHARGE:'
     ).order_by('-created_at')
 
     extra_charges = ExtraCharge_db.objects.filter(
         order=order
-    ).order_by('-created_at')
+    ).filter(
+        Q(product__isnull=True) |
+        Q(product__isnull=False, is_sent_to_customer=True)
+    ).select_related('product').order_by('-created_at')
 
-    # ==============================================================
+    # All product charges: Draft + Sent
+    product_extra_charges = ExtraCharge_db.objects.filter(
+        order=order,
+        product__isnull=False
+    ).select_related('product').order_by('-created_at')
+
+    # Draft products waiting to be sent
+    draft_product_charges = product_extra_charges.filter(
+        is_sent_to_customer=False
+    )
+
+    product_extra_total = sum(
+        (charge.amount for charge in product_extra_charges),
+        Decimal('0.00')
+    )
+
+    draft_product_total = sum(
+        (charge.amount for charge in draft_product_charges),
+        Decimal('0.00')
+    )
+
+    active_products = Product_db.objects.filter(
+        category__status='active'
+    ).select_related('category').order_by('name')
+
     # UPLOADED STATUS VIDEOS
-    # ==============================================================
-
     status_videos = SCStatusVideo_db.objects.filter(
         order=order,
         video__isnull=False
     ).order_by('-uploaded_at')
 
-    # ==============================================================
     # RENDER DETAIL PAGE
-    # ==============================================================
-
     return render(
         request,
         'servicecentre/sc_order_detail.html',
         {
             'sc': sc,
             'order': order,
-
-            'open_video_modal': request.GET.get(
-                'open_video_modal',
-                ''
-            ),
-
-            'video_note': request.GET.get(
-                'video_note',
-                ''
-            ),
-
+            'open_video_modal': request.GET.get('open_video_modal', ''),
+            'video_note': request.GET.get('video_note', ''),
             'order_items': order_items,
             'scanner': scanner,
             'status_videos': status_videos,
             'extra_charge_logs': extra_charge_logs,
             'extra_charges': extra_charges,
-
-            'status_logs': order.status_logs.order_by(
-                '-created_at'
-            ),
-
-            'call_logs': order.call_logs.order_by(
-                '-called_at'
-            ),
-
-            'call_status_choices': (
-                CallLog_db.CALL_STATUS_CHOICES
-            ),
-
-            'subtotal': sum(
-                i.total_price for i in order_items
-            ),
-
+            'status_logs': order.status_logs.order_by('-created_at'),
+            'call_logs': order.call_logs.order_by('-called_at'),
+            'call_status_choices': CallLog_db.CALL_STATUS_CHOICES,
+            'subtotal': sum(i.total_price for i in order_items),
             'delivery_charge': order.delivery_charge,
             'grand_total': grand_total,
             'amount_paid': amount_paid,
             'balance_due': balance_due,
             'total_paid_txn': total_paid_txn,
             'last_txn': last_txn,
-
             'sc_status_updates': sc_status_updates,
             'latest_sc_status': latest_sc_status,
-
-            'sc_status_choices': (
-                SCStatusUpdate_db.SC_STATUS_CHOICES
-            ),
-
-            # Payment / approval state
+            'sc_status_choices': SCStatusUpdate_db.SC_STATUS_CHOICES,
             'is_online_order': is_online_order,
             'is_offline_order': is_offline_order,
             'is_fully_paid': is_fully_paid,
             'is_admin_verified': is_admin_verified,
             'admin_approval_exists': admin_approval_exists,
             'can_start_service': can_start_service,
-
-            # Final payment workflow
-            'final_payment_request_exists': (
-                final_payment_request_exists
-            ),
-
-            'final_payment_requested': (
-                final_payment_requested
-            ),
-
-            # Ready for Delivery / Tracking
+            'final_payment_request_exists': final_payment_request_exists,
+            'final_payment_requested': final_payment_requested,
             'is_ready_for_delivery': is_ready_for_delivery,
-
-            # Extra charges
-            'extra_charge_logs': extra_charge_logs,
+            'active_products': active_products,
+            'product_extra_charges': product_extra_charges,
+            'product_extra_total': product_extra_total,
+            'draft_product_charges': draft_product_charges,
+            'draft_product_total': draft_product_total,
         }
     )
-
-
 
 @sc_login_required
 def sc_order_status_check(request, pk):
@@ -3121,3 +2888,409 @@ def delivery_indiapost(request, order_id):
         'delivery_indiapost.html',
         context
     )    
+
+
+
+# Category
+@sc_login_required
+def sc_categories(request):
+    sc = get_sc(request)
+
+    if not sc:
+        return redirect('sc_login')
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+
+        # ADD CATEGORY
+        if action == 'add':
+            category_name = request.POST.get('category_name', '').strip()
+            description = request.POST.get('description', '').strip()
+            status = request.POST.get('status', 'active')
+
+            if not category_name:
+                messages.error(request, 'Category name is required.')
+            else:
+                import uuid
+
+                category = ProductCategory_db.objects.create(
+                    category_name=category_name,
+                    category_code=f'TEMP-{uuid.uuid4().hex}',
+                    description=description,
+                    status=status,
+                    created_by='service_centre'
+                )
+
+                category.category_code = f'C{category.id:03d}S{sc.id}'
+                category.save(update_fields=['category_code'])
+
+                messages.success(request, 'Category added successfully.')
+
+        # EDIT CATEGORY
+        elif action == 'edit':
+            category_id = request.POST.get('category_id')
+
+            category = get_object_or_404(
+                ProductCategory_db,
+                id=category_id,
+                created_by='service_centre'
+            )
+
+            category_name = request.POST.get('category_name', '').strip()
+            description = request.POST.get('description', '').strip()
+            status = request.POST.get('status', 'active')
+
+            if not category_name:
+                messages.error(request, 'Category name is required.')
+            else:
+                category.category_name = category_name
+                category.description = description
+                category.status = status
+                category.save()
+
+                messages.success(request, 'Category updated successfully.')
+
+        # DELETE CATEGORY
+        elif action == 'delete':
+            category_id = request.POST.get('category_id')
+
+            category = get_object_or_404(
+                ProductCategory_db,
+                id=category_id,
+                created_by='service_centre'
+            )
+
+            try:
+                category.delete()
+                messages.success(request, 'Category deleted successfully.')
+            except ProtectedError:
+                messages.error(
+                    request,
+                    'This category cannot be deleted because products are linked to it.'
+                )
+
+        return redirect('sc_categories')
+
+    # CATEGORY LIST - SERVICE CENTRE ONLY
+    categories = ProductCategory_db.objects.filter(
+        created_by='service_centre'
+    ).order_by('-created_at')
+
+    return render(request, 'servicecentre/sc_categories.html', {
+        'sc': sc,
+        'categories': categories,
+    })
+
+
+# Products
+
+# Products
+@sc_login_required
+def sc_all_products(request):
+    from decimal import Decimal, InvalidOperation
+
+    sc = get_sc(request)
+
+    if not sc:
+        return redirect('sc_login')
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+
+        # ADD PRODUCT
+        if action == 'add':
+            name = request.POST.get('name', '').strip()
+            description = request.POST.get('description', '').strip()
+            color = request.POST.get('color', '').strip()
+            size = request.POST.get('size', '').strip()
+            stock_value = request.POST.get('stock', '0').strip()
+            price_value = request.POST.get('price', '0').strip()
+            category_id = request.POST.get('category')
+
+            category = ProductCategory_db.objects.filter(
+                id=category_id,
+                status='active',
+                created_by='service_centre'
+            ).first()
+
+            try:
+                stock = int(stock_value)
+                price = Decimal(price_value)
+
+                if stock < 0 or price < 0:
+                    raise ValueError
+
+                if not name or not category:
+                    messages.error(
+                        request,
+                        'Product name and category are required.'
+                    )
+                else:
+                    Product_db.objects.create(
+                        name=name,
+                        description=description,
+                        image=request.FILES.get('image'),
+                        color=color,
+                        size=size,
+                        stock=stock,
+                        price=price,
+                        category=category,
+                        created_by='service_centre'
+                    )
+
+                    messages.success(request, 'Product added successfully.')
+
+            except (ValueError, InvalidOperation):
+                messages.error(
+                    request,
+                    'Please enter a valid stock and price.'
+                )
+
+        # EDIT PRODUCT
+        elif action == 'edit':
+            product_id = request.POST.get('product_id')
+
+            product = get_object_or_404(
+                Product_db,
+                id=product_id,
+                created_by='service_centre'
+            )
+
+            name = request.POST.get('name', '').strip()
+            description = request.POST.get('description', '').strip()
+            color = request.POST.get('color', '').strip()
+            size = request.POST.get('size', '').strip()
+            stock_value = request.POST.get('stock', '0').strip()
+            price_value = request.POST.get('price', '0').strip()
+            category_id = request.POST.get('category')
+
+            category = ProductCategory_db.objects.filter(
+                id=category_id,
+                status='active',
+                created_by='service_centre'
+            ).first()
+
+            try:
+                stock = int(stock_value)
+                price = Decimal(price_value)
+
+                if stock < 0 or price < 0:
+                    raise ValueError
+
+                if not name or not category:
+                    messages.error(
+                        request,
+                        'Product name and category are required.'
+                    )
+                else:
+                    product.name = name
+                    product.description = description
+                    product.color = color
+                    product.size = size
+                    product.stock = stock
+                    product.price = price
+                    product.category = category
+
+                    if request.FILES.get('image'):
+                        product.image = request.FILES['image']
+
+                    product.save()
+
+                    messages.success(request, 'Product updated successfully.')
+
+            except (ValueError, InvalidOperation):
+                messages.error(
+                    request,
+                    'Please enter a valid stock and price.'
+                )
+
+        # DELETE PRODUCT
+        elif action == 'delete':
+            product_id = request.POST.get('product_id')
+
+            product = get_object_or_404(
+                Product_db,
+                id=product_id,
+                created_by='service_centre'
+            )
+
+            product.delete()
+            messages.success(request, 'Product deleted successfully.')
+
+        return redirect('sc_all_products')
+
+    # PRODUCTS - SERVICE CENTRE ONLY
+    products = Product_db.objects.select_related(
+        'category'
+    ).filter(
+        created_by='service_centre'
+    ).order_by('-created_at')
+
+    categories = ProductCategory_db.objects.filter(
+        status='active',
+        created_by='service_centre'
+    ).order_by('category_name')
+
+    return render(request, 'servicecentre/sc_all_products.html', {
+        'sc': sc,
+        'products': products,
+        'categories': categories,
+    })
+
+
+# Product detail
+@sc_login_required
+def sc_product_detail(request, pk):
+
+    sc = get_sc(request)
+
+    if not sc:
+        return redirect('sc_login')
+
+    product = get_object_or_404(
+        Product_db.objects.select_related('category'),
+        pk=pk
+    )
+
+    # All orders where this product was added
+    product_order_history = (
+        ExtraCharge_db.objects
+        .filter(
+            product=product,
+            order__isnull=False
+        )
+        .select_related(
+            'order',
+            'order__customer'
+        )
+        .order_by('-created_at')
+    )
+
+    # Product usage summary
+    from django.db.models import Sum, Count
+
+    product_summary = product_order_history.aggregate(
+        total_quantity=Sum('quantity'),
+        total_revenue=Sum('amount'),
+        total_orders=Count('order', distinct=True)
+    )
+
+    total_quantity = product_summary['total_quantity'] or 0
+    total_revenue = product_summary['total_revenue'] or Decimal('0.00')
+    total_orders = product_summary['total_orders'] or 0
+
+    return render(
+        request,
+        'servicecentre/sc_product_detail.html',
+        {
+            'sc': sc,
+            'product': product,
+            'product_order_history': product_order_history,
+            'total_quantity': total_quantity,
+            'total_revenue': total_revenue,
+            'total_orders': total_orders,
+        }
+    ) 
+
+@sc_login_required
+def sc_product_reports(request):
+
+    sc = get_sc(request)
+    if not sc:
+        return redirect('sc_login')
+
+    stores = _sc_stores(sc)
+    cps = _sc_collection_points(sc)
+
+    search = request.GET.get('search', '').strip()
+    date_from = request.GET.get('date_from', '').strip()
+    date_to = request.GET.get('date_to', '').strip()
+    order_type = request.GET.get('order_type', '').strip()
+
+    # SERVICE CENTRE STORE AND CP PRODUCT EXTRA CHARGES
+    product_charges = ExtraCharge_db.objects.filter(
+        Q(order__store__in=stores) |
+        Q(order__collection_point__in=cps),
+        product__isnull=False
+    ).exclude(
+        order__payment_status='Refunded'
+    ).exclude(
+        order__order_status='Cancelled'
+    ).select_related(
+        'product',
+        'order',
+        'order__store',
+        'order__collection_point'
+    ).distinct()
+
+    # DATE FILTER
+    if date_from:
+        product_charges = product_charges.filter(
+            created_at__date__gte=date_from
+        )
+
+    if date_to:
+        product_charges = product_charges.filter(
+            created_at__date__lte=date_to
+        )
+
+    # STORE / COLLECTION POINT FILTER
+    if order_type in ['store', 'collection_point']:
+        product_charges = product_charges.filter(
+            order__order_type=order_type
+        )
+
+    # SEARCH FILTER
+    if search:
+        product_charges = product_charges.filter(
+            Q(product_name__icontains=search) |
+            Q(product__name__icontains=search) |
+            Q(order__order_id__icontains=search)
+        )
+
+    # KPI CALCULATIONS
+    summary = product_charges.aggregate(
+        total_products_sold=Sum('quantity'),
+        total_product_orders=Count('order', distinct=True),
+        total_revenue_collected=Sum(
+            'amount',
+            filter=Q(payment_status='Paid')
+        ),
+        pending_amount=Sum(
+            'amount',
+            filter=Q(payment_status='Pending')
+        )
+    )
+
+    total_products_sold = summary['total_products_sold'] or 0
+    total_product_orders = summary['total_product_orders'] or 0
+
+    total_revenue_collected = (
+        summary['total_revenue_collected'] or Decimal('0.00')
+    )
+
+    pending_amount = (
+        summary['pending_amount'] or Decimal('0.00')
+    )
+
+    # TABLE DATA
+    items = product_charges.order_by('-created_at')
+
+    return render(
+        request,
+        'servicecentre/sc_product_reports.html',
+        {
+            'sc': sc,
+            'items': items,
+
+            'total_products_sold': total_products_sold,
+            'total_product_orders': total_product_orders,
+            'total_revenue_collected': total_revenue_collected,
+            'pending_amount': pending_amount,
+
+            'date_from': date_from,
+            'date_to': date_to,
+            'search': search,
+            'order_type': order_type,
+        }
+    )

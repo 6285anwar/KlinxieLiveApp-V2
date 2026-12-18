@@ -464,6 +464,9 @@
                 </div>
             </div>
 
+
+
+
             <!-- SC STATUS HISTORY TIMELINE -->
             <div class="card shadow-sm border-0 mb-4" id="scStatusTimeline">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
@@ -530,6 +533,259 @@
                     {% endif %}
                 </div>
             </div>
+
+        
+
+<!-- PRODUCT EXTRA CHARGES -->
+<div class="card mb-4 shadow-sm border-0">
+    <div class="card-header bg-white border-bottom py-3">
+        <h5 class="mb-0 fw-bold">
+            <i class="fa fa-box-open me-2 text-primary"></i>
+            Product Extra Charges
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        <!-- ADD PRODUCT FORM -->
+        <form method="POST" id="productExtraChargeForm">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_product_extra_charge">
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Select Product</label>
+                <select name="product_id" id="extraProductSelect" class="form-select" required>
+                    <option value="">Select Product</option>
+                    {% for product in active_products %}
+                    <option value="{{ product.id }}" data-price="{{ product.price }}">
+                        {{ product.name }} — ₹{{ product.price|floatformat:2 }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Quantity</label>
+                    <input type="number" name="quantity" id="extraProductQuantity" class="form-control" value="1" min="1" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Unit Price</label>
+                    <input type="text" id="extraProductPrice" class="form-control" value="₹0.00" readonly>
+                </div>
+            </div>
+
+            <div class="rounded-3 p-3 mt-3 mb-3" style="background:#f8fafc;border:1px solid #e2e8f0;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Total Amount</span>
+                    <strong class="text-primary fs-5" id="extraProductTotal">₹0.00</strong>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fa fa-plus me-1"></i> Add Product
+            </button>
+        </form>
+
+        <hr class="my-4">
+
+        <!-- DRAFT PRODUCTS TABLE -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0">Added Products</h6>
+            <span class="badge bg-warning text-dark">
+                {{ draft_product_charges.count }} Pending
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Product</th>
+                        <th class="text-center">Quantity</th>
+                        <th class="text-end">Unit Price</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for charge in draft_product_charges %}
+                    <tr>
+                        <td class="fw-semibold">
+                            {{ charge.product_name }}
+                        </td>
+
+                        <td class="text-center">
+                            <form method="POST" class="d-flex align-items-center justify-content-center gap-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="edit_product_extra_charge">
+                                <input type="hidden" name="charge_id" value="{{ charge.id }}">
+
+                                <button type="button" class="btn btn-sm btn-outline-secondary qty-minus" aria-label="Decrease quantity">−</button>
+
+                                <input type="number" name="quantity" value="{{ charge.quantity }}" min="1" class="form-control form-control-sm text-center qty-input" style="width:65px;" required>
+
+                                <button type="button" class="btn btn-sm btn-outline-secondary qty-plus" aria-label="Increase quantity">+</button>
+
+                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Update quantity">
+                                    <i class="fa fa-check"></i>
+                                </button>
+                            </form>
+                        </td>
+
+                        <td class="text-end">
+                            ₹{{ charge.unit_price|floatformat:2 }}
+                        </td>
+
+                        <td class="text-end fw-semibold">
+                            ₹{{ charge.amount|floatformat:2 }}
+                        </td>
+
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteProductChargeModal{{ charge.id }}"
+                                title="Delete">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-3">
+                            No draft products added yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+                {% if draft_product_charges %}
+                <tfoot>
+                    <tr>
+                        <th colspan="3" class="text-end">Draft Total</th>
+                        <th class="text-end text-primary">
+                            ₹{{ draft_product_total|floatformat:2 }}
+                        </th>
+                        <th></th>
+                    </tr>
+                </tfoot>
+                {% endif %}
+            </table>
+        </div>
+
+        <!-- DELETE CONFIRMATION MODALS -->
+        {% for charge in draft_product_charges %}
+        <div class="modal fade" id="deleteProductChargeModal{{ charge.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Delete Product</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        Are you sure you want to remove
+                        <strong>{{ charge.product_name }}</strong> from this order?
+
+                        <p class="text-muted small mb-0 mt-2">
+                            ₹{{ charge.amount|floatformat:2 }} will be removed from the draft total.
+                        </p>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_product_extra_charge">
+                            <input type="hidden" name="charge_id" value="{{ charge.id }}">
+
+                            <button type="submit" class="btn btn-danger">
+                                Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+       
+<!-- SEND TO PAY -->
+{% if draft_product_charges %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3 p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0;">
+    <div>
+        <div class="fw-semibold">Ready to send to customer?</div>
+        <small class="text-muted">Customer will see these products after sending.</small>
+        <div class="fw-bold text-primary mt-1">
+            ₹{{ draft_product_total|floatformat:2 }}
+        </div>
+    </div>
+
+    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#sendProductChargesModal">
+        <i class="fa fa-paper-plane me-1"></i> Send to Pay
+    </button>
+</div>
+{% endif %}
+
+<!-- SEND CONFIRMATION MODAL -->
+<div class="modal fade" id="sendProductChargesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa fa-paper-plane text-success me-2"></i>
+                    Send Product Charges
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <p>Are you sure you want to send these product charges to the customer?</p>
+
+                <div class="rounded-3 p-3 mb-3" style="background:#f8fafc;">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Products</span>
+                        <strong>{{ draft_product_charges.count }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2">
+                        <span class="text-muted">Total Amount</span>
+                        <strong class="text-primary">₹{{ draft_product_total|floatformat:2 }}</strong>
+                    </div>
+                </div>
+
+            
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="send_product_extra_charges">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fa fa-paper-plane me-1"></i> Yes, Send to Customer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    </div>
+</div>
+
+
+
+
 
             <!-- ORDER ITEMS -->
             <div class="card shadow-sm border-0 mb-4">
@@ -1112,48 +1368,57 @@
 </div>
 
 
+
 <!-- EXISTING EXTRA CHARGES -->
 <div class="card mb-4 shadow-sm border-0">
-
     <div class="card-header bg-white border-bottom py-3">
         <h5 class="mb-0 fw-bold">
             <i class="fa fa-receipt me-2 text-primary"></i>
             Added Extra Charges
-            <span class="badge bg-primary ms-2">
-                {{ extra_charges|length }}
-            </span>
+            <span class="badge bg-primary ms-2">{{ extra_charges|length }}</span>
         </h5>
     </div>
-
     <div class="card-body">
-
         {% for charge in extra_charges %}
-
         <div class="border rounded-3 p-3 mb-3">
-
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-
                 <h6 class="text-primary fw-bold mb-0">
                     <i class="fa fa-plus-circle me-1"></i>
-                    Extra Charge
-                </h6>
-
-                <span class="badge
-                    {% if charge.payment_status == 'Paid' %}
-                        bg-success
-                    {% elif charge.payment_status == 'Pending' %}
-                        bg-warning text-dark
+                    {% if charge.product_id or charge.product_name %}
+                        Product Extra Charge
                     {% else %}
-                        bg-secondary
-                    {% endif %}">
+                        Extra Charge
+                    {% endif %}
+                </h6>
+                <span class="badge {% if charge.payment_status == 'Paid' %}bg-success{% elif charge.payment_status == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
                     {{ charge.payment_status|default:"Pending" }}
                 </span>
-
             </div>
 
+            {% if charge.product_id or charge.product_name %}
+            <h6 class="fw-bold mt-3 mb-2">
+                <i class="fa fa-box me-1"></i>
+                {{ charge.product_name|default:charge.product.name }}
+            </h6>
+            <div class="row g-2 mb-2">
+                <div class="col-4">
+                    <small class="text-muted d-block">Quantity</small>
+                    <strong>{{ charge.quantity }}</strong>
+                </div>
+                <div class="col-4">
+                    <small class="text-muted d-block">Unit Price</small>
+                    <strong>₹{{ charge.unit_price|floatformat:2 }}</strong>
+                </div>
+                <div class="col-4">
+                    <small class="text-muted d-block">Total</small>
+                    <strong>₹{{ charge.amount|floatformat:2 }}</strong>
+                </div>
+            </div>
+            {% else %}
             <h5 class="fw-bold mt-3 mb-2">
                 ₹{{ charge.amount|floatformat:2 }}
             </h5>
+            {% endif %}
 
             {% if charge.reason %}
             <p class="text-muted small mb-2">
@@ -1166,20 +1431,16 @@
                 <i class="fa fa-calendar me-1"></i>
                 {{ charge.created_at|date:"d M Y, h:i A" }}
             </small>
-
         </div>
-
         {% empty %}
-
         <div class="text-center py-4 text-muted">
             <i class="fa fa-receipt fa-2x mb-2 d-block opacity-25"></i>
             <p class="mb-0">No extra charges added.</p>
         </div>
-
         {% endfor %}
-
     </div>
 </div>
+
 {% if order.tracking_id or order.tracking_url %}
 <!-- ── TRACKING DETAILS CARD ── -->
 <div class="col-12">
@@ -2254,6 +2515,16 @@ if (scForm && scStatusSelect) {
                 body: body
             });
 
+            const contentType = response.headers.get('content-type') || '';
+
+            if (!contentType.includes('application/json')) {
+                const responseText = await response.text();
+                console.error('QR API response:', response.status, responseText);
+                throw new Error(
+                    `QR request failed (${response.status}). Check Console for server response.`
+                );
+            }
+
             const data = await response.json();
 
             if (!response.ok || !data.upload_url || !data.qr_url) {
@@ -2381,32 +2652,26 @@ function closeStatusVideoModal() {
     }
 }
 function printScannerQR() {
-
     {% if scanner and scanner.id %}
         const imageUrl = "{% url 'sc_download_scanner_qr' scanner.id %}?print=1";
     {% else %}
         alert("Scanner QR is not available for this order.");
         return;
     {% endif %}
-
     const printWindow = window.open('', '_blank');
-
     if (!printWindow) {
         alert("Please allow pop-ups to print.");
         return;
     }
-
     printWindow.document.write(`
         <!DOCTYPE html>
         <html>
         <head>
             <title>Print QR Code</title>
-
             <style>
                 @page {
                     margin: 0;
                 }
-
                 html, body {
                     margin: 0;
                     padding: 0;
@@ -2414,7 +2679,6 @@ function printScannerQR() {
                     height: 100%;
                     background: white;
                 }
-
                 body {
                     display: flex;
                     justify-content: center;
@@ -2422,7 +2686,6 @@ function printScannerQR() {
                     padding: 5mm;
                     box-sizing: border-box;
                 }
-
                 img {
                     width: 100%;
                     height: 100%;
@@ -2433,18 +2696,14 @@ function printScannerQR() {
                 }
             </style>
         </head>
-
         <body>
             <img id="qrImage" src="${imageUrl}" alt="Scanner QR Code">
-
             <script>
                 const img = document.getElementById('qrImage');
-
                 img.onload = function() {
                     window.print();
                     window.close();
                 };
-
                 img.onerror = function() {
                     alert('QR image loading failed.');
                     window.close();
@@ -2461,7 +2720,6 @@ function copyStatusVideoLink() {
         alert('Upload URL is not ready yet.');
         return;
     }
-
     if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(currentStatusVideoUploadUrl)
             .then(() => alert('One-time upload URL copied.'))
@@ -2470,7 +2728,6 @@ function copyStatusVideoLink() {
         fallbackCopyStatusVideoLink();
     }
 }
-
 function fallbackCopyStatusVideoLink() {
     const temp = document.createElement('textarea');
     temp.value = currentStatusVideoUploadUrl;
@@ -2478,17 +2735,14 @@ function fallbackCopyStatusVideoLink() {
     temp.style.opacity = '0';
     document.body.appendChild(temp);
     temp.select();
-
     try {
         document.execCommand('copy');
         alert('One-time upload URL copied.');
     } catch (err) {
         alert('Could not copy the URL. Please try again.');
     }
-
     temp.remove();
 }
-
 /* ── Media lightbox ── */
 const scMediaItems = Array.from(
     document.querySelectorAll('.sc-media-thumb')
@@ -2533,23 +2787,15 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') scShiftLightbox(1);
     if (e.key === 'Escape')     scCloseLightbox();
 });
-
-
 /* ==========================================
    AUTO REFRESH AFTER STATUS VIDEO UPLOAD
 ========================================== */
-
 (function () {
-
     const statusCard = document.getElementById('scStatusCard');
-
     if (!statusCard) return;
-
     const initialOrderStatus = statusCard.dataset.orderStatus;
     const initialStatusId = statusCard.dataset.latestScStatusId || '';
-
     const statusCheckUrl = "{% url 'sc_order_status_check' order.pk %}";
-
     let checkingStatus = false;
     let pageReloading = false;
 
@@ -2584,31 +2830,60 @@ document.addEventListener('keydown', (e) => {
                 latestStatusId !== initialStatusId;
 
             if (statusChanged) {
-
                 pageReloading = true;
-
                 // Automatically load the latest status and timeline.
                 window.location.reload();
             }
-
         } catch (error) {
-
             console.error('Status check failed:', error);
-
         } finally {
 
             checkingStatus = false;
         }
     }
-
     // Check every 3 seconds.
     setInterval(checkServiceOrderStatus, 3000);
-
 })();
-
-
-
-
 </script>
+<!-- PRODUCT PRICE CALCULATION -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const productSelect = document.getElementById("extraProductSelect");
+    const quantityInput = document.getElementById("extraProductQuantity");
+    const priceInput = document.getElementById("extraProductPrice");
+    const totalDisplay = document.getElementById("extraProductTotal");
 
+    function calculateProductTotal() {
+        const selectedOption = productSelect.options[productSelect.selectedIndex];
+        const price = parseFloat(selectedOption?.dataset.price || 0);
+        const quantity = parseInt(quantityInput.value || 1);
+
+        priceInput.value = "₹" + price.toFixed(2);
+        totalDisplay.textContent = "₹" + (price * quantity).toFixed(2);
+    }
+
+    productSelect.addEventListener("change", calculateProductTotal);
+    quantityInput.addEventListener("input", calculateProductTotal);
+
+    calculateProductTotal();
+
+    document.querySelectorAll(".qty-minus").forEach(button => {
+        button.addEventListener("click", function () {
+            const input = this.parentElement.querySelector(".qty-input");
+            const currentValue = parseInt(input.value || 1);
+
+            if (currentValue > 1) {
+                input.value = currentValue - 1;
+            }
+        });
+    });
+
+    document.querySelectorAll(".qty-plus").forEach(button => {
+        button.addEventListener("click", function () {
+            const input = this.parentElement.querySelector(".qty-input");
+            input.value = parseInt(input.value || 1) + 1;
+        });
+    });
+});
+</script>
 {% endblock %}

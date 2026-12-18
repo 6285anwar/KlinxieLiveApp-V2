@@ -1,0 +1,603 @@
+
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+
+{% block title %}Product Reports{% endblock %}
+
+{% block content %}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/2.3.7/css/dataTables.dataTables.css" rel="stylesheet">
+
+<!-- BREADCRUMB & TITLE -->
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+    <div>
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item">REPORTS</li>
+            <li class="breadcrumb-item active">PRODUCT REPORTS</li>
+        </ul>
+        <h1 class="page-header mb-0">Product Reports</h1>
+    </div>
+
+    <div id="exportButtons" class="d-flex"></div>
+</div>
+
+
+<!-- KPI CARDS -->
+<div class="row g-3 mb-4">
+<!-- TOTAL PRODUCTS USED -->
+<div class="col-md-3">
+    <div class="card shadow-sm h-100 position-relative">
+        <div class="card-body">
+            <div class="mb-2 fw-semibold">Total Products Used</div>
+
+            <h1 class="mb-0 text-primary">
+                {{ total_products_sold|default:0 }}
+            </h1>
+
+            <div class="fs-13px mt-1">
+                <span class="badge bg-primary bg-opacity-10 text-primary me-1">
+                    Products
+                </span>
+                Total quantity used for services
+            </div>
+
+            <i class="bi bi-box-seam display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+
+            <div class="mt-3 fs-11px text-muted">
+                Selected period
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <!-- TOTAL REVENUE COLLECTED -->
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold">Total Revenue Collected</div>
+
+                <h1 class="mb-0 text-success">
+                    ₹{{ total_revenue_collected|default:0|floatformat:2 }}
+                </h1>
+
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-success bg-opacity-10 text-success me-1">
+                        Collected
+                    </span>
+                    Paid product charges
+                </div>
+
+                <i class="bi bi-cash-stack display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+
+                <div class="mt-3 fs-11px text-muted">
+                    Selected period
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- TOTAL PRODUCT ORDERS -->
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold">Total Product Orders</div>
+
+                <h1 class="mb-0 text-dark">
+                    {{ total_product_orders|default:0 }}
+                </h1>
+
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-dark bg-opacity-10 text-dark me-1">
+                        Orders
+                    </span>
+                    Unique product orders
+                </div>
+
+                <i class="bi bi-bag-check display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+
+                <div class="mt-3 fs-11px text-muted">
+                    Selected period
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- PENDING AMOUNT -->
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold">Pending Amount to Collect</div>
+
+                <h1 class="mb-0 text-warning">
+                    ₹{{ pending_amount|default:0|floatformat:2 }}
+                </h1>
+
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-warning bg-opacity-10 text-warning me-1">
+                        Pending
+                    </span>
+                    Awaiting payment
+                </div>
+
+                <i class="bi bi-clock-history display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+
+                <div class="mt-3 fs-11px text-muted">
+                    Selected period
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- TABLE CARD -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <!-- FILTERS -->
+        <form method="get" class="row g-2 align-items-end mb-4">
+
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">
+                    Search
+                </label>
+
+                <div class="position-relative">
+               <input type="text"
+       id="productReportSearch"
+       name="search"
+       value="{{ search }}"
+       class="form-control ps-35px"
+       placeholder="Search product name or order ID...">
+
+                    <span class="position-absolute top-50 start-0 translate-middle-y ms-3 opacity-50">
+                        <i class="fa fa-search"></i>
+                    </span>
+                </div>
+            </div>
+
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">
+                    Order Type
+                </label>
+
+                <select name="order_type" class="form-select">
+                    <option value="">All Orders</option>
+
+                    <option value="store"
+                        {% if order_type == 'store' %}selected{% endif %}>
+                        Store Order
+                    </option>
+
+                    <option value="collection_point"
+                        {% if order_type == 'collection_point' %}selected{% endif %}>
+                        CP Order
+                    </option>
+                </select>
+            </div>
+
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">
+                    From Date
+                </label>
+
+                <input type="date"
+                       name="date_from"
+                       value="{{ date_from }}"
+                       class="form-control">
+            </div>
+
+
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">
+                    To Date
+                </label>
+
+                <input type="date"
+                       name="date_to"
+                       value="{{ date_to }}"
+                       class="form-control">
+            </div>
+
+
+            <div class="col-md-1">
+                <label class="form-label small text-muted mb-1">&nbsp;</label>
+                <button type="submit" class="btn btn-primary w-100">
+                    Filter
+                </button>
+            </div>
+
+
+            <div class="col-md-1">
+                <label class="form-label small text-muted mb-1">&nbsp;</label>
+                <a href="{% url 'sc_product_reports' %}"
+                   class="btn btn-outline-secondary w-100">
+                    Reset
+                </a>
+            </div>
+
+        </form>
+
+
+        <!-- HIDDEN EXPORT TABLE -->
+        <table id="exportTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Order ID</th>
+                    <th>Order Type</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Total Amount</th>
+                    <th>Amount Received</th>
+                    <th>Pending Amount</th>
+                    <th>Payment Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for charge in items %}
+                <tr>
+                    <td>{{ charge.product_name|default:charge.product.name|default:"—" }}</td>
+                    <td>{{ charge.order.order_id }}</td>
+                    <td>{{ charge.order.get_order_type_display }}</td>
+                    <td>{{ charge.quantity }}</td>
+                    <td>{{ charge.unit_price|default:0|floatformat:2 }}</td>
+                    <td>{{ charge.amount|floatformat:2 }}</td>
+
+                    <td>
+                        {% if charge.payment_status == 'Paid' %}
+                            {{ charge.amount|floatformat:2 }}
+                        {% else %}
+                            0.00
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if charge.payment_status == 'Pending' %}
+                            {{ charge.amount|floatformat:2 }}
+                        {% else %}
+                            0.00
+                        {% endif %}
+                    </td>
+
+                    <td>{{ charge.payment_status }}</td>
+                    <td>{{ charge.created_at|date:"d M Y h:i A" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+
+        <!-- VISIBLE REPORT TABLE -->
+        <div class="table-responsive">
+            <table id="productReportTable"
+       class="table table-hover align-middle"
+       style="width:100%;">
+
+                <thead>
+                    <tr>
+                        <th class="border-top-0 pt-0 pb-2">Product</th>
+                        <th class="border-top-0 pt-0 pb-2">Order ID</th>
+                        <th class="border-top-0 pt-0 pb-2">Order Type</th>
+                        <th class="border-top-0 pt-0 pb-2 text-center">Qty</th>
+                        <th class="border-top-0 pt-0 pb-2 text-end">Unit Price</th>
+                        <th class="border-top-0 pt-0 pb-2 text-end">Total</th>
+                        <th class="border-top-0 pt-0 pb-2 text-end">Received</th>
+                        <th class="border-top-0 pt-0 pb-2 text-end">Pending</th>
+                        <th class="border-top-0 pt-0 pb-2 text-center">Payment</th>
+                        <th class="border-top-0 pt-0 pb-2">Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for charge in items %}
+                    <tr>
+
+                        <!-- PRODUCT -->
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="w-35px h-35px d-flex align-items-center justify-content-center bg-light rounded me-2 flex-shrink-0">
+                                    <i class="fa fa-box text-muted small"></i>
+                                </div>
+
+                                <div>
+                                    <span class="fw-semibold text-dark">
+                                        {{ charge.product_name|default:charge.product.name|default:"—" }}
+                                    </span>
+
+                                    <div class="small text-muted">
+                                        Product Charge
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+
+
+                        <!-- ORDER ID -->
+                        <!-- ORDER ID -->
+<td>
+    <a href="{% url 'sc_order_detail' charge.order.pk %}"
+       class="fw-semibold text-primary text-decoration-none">
+        #{{ charge.order.order_id }}
+    </a>
+</td>
+
+
+                        <!-- ORDER TYPE -->
+                        <td>
+                            {% if charge.order.order_type == 'collection_point' %}
+                                <span class="badge bg-info bg-opacity-10 text-info">
+                                    CP Order
+                                </span>
+                            {% else %}
+                                <span class="badge bg-primary bg-opacity-10 text-primary">
+                                    Store Order
+                                </span>
+                            {% endif %}
+                        </td>
+
+
+                        <!-- QUANTITY -->
+                        <td class="text-center">
+                            <span class="badge bg-light text-dark border">
+                                {{ charge.quantity }}
+                            </span>
+                        </td>
+
+
+                        <!-- UNIT PRICE -->
+                        <td class="text-end text-nowrap small text-muted">
+                            ₹{{ charge.unit_price|default:0|floatformat:2 }}
+                        </td>
+
+
+                        <!-- TOTAL -->
+                        <td class="text-end text-nowrap fw-semibold">
+                            ₹{{ charge.amount|floatformat:2 }}
+                        </td>
+
+
+                        <!-- RECEIVED -->
+                        <td class="text-end text-nowrap text-success fw-semibold">
+                            {% if charge.payment_status == 'Paid' %}
+                                ₹{{ charge.amount|floatformat:2 }}
+                            {% else %}
+                                ₹0.00
+                            {% endif %}
+                        </td>
+
+
+                        <!-- PENDING -->
+                        <td class="text-end text-nowrap text-warning fw-semibold">
+                            {% if charge.payment_status == 'Pending' %}
+                                ₹{{ charge.amount|floatformat:2 }}
+                            {% else %}
+                                ₹0.00
+                            {% endif %}
+                        </td>
+
+
+                        <!-- PAYMENT STATUS -->
+                        <td class="text-center">
+                            {% if charge.payment_status == 'Paid' %}
+                                <span class="badge rounded-pill bg-success bg-opacity-10 text-success px-3 py-2">
+                                    <i class="fas fa-check-circle me-1"></i>
+                                    Paid
+                                </span>
+                            {% else %}
+                                <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning px-3 py-2">
+                                    <i class="fas fa-clock me-1"></i>
+                                    Pending
+                                </span>
+                            {% endif %}
+                        </td>
+
+
+                        <!-- DATE -->
+                        <td class="text-nowrap">
+                            <div class="small text-dark">
+                                {{ charge.created_at|date:"d M Y" }}
+                            </div>
+
+                            <small class="text-muted">
+                                {{ charge.created_at|date:"h:i A" }}
+                            </small>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-5">
+                            <div class="text-muted mb-2">
+                                <i class="fa fa-box-open fa-2x opacity-25"></i>
+                            </div>
+
+                            <p class="text-muted mb-0">
+                                No product report data for the selected period.
+                            </p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
+
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
+
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.min.js"></script>
+
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+
+<style>
+#exportButtons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+#exportButtons .dt-button {
+    background: transparent;
+    color: #0d6efd !important;
+    border: 1.5px solid #0d6efd;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+}
+
+#exportButtons .dt-button:hover {
+    background-color: #0d6efd;
+    color: #fff !important;
+}
+</style>
+
+
+<script>
+
+$(document).ready(function () {
+
+    var dateFrom = "{{ date_from|default:''|escapejs }}";
+    var dateTo = "{{ date_to|default:''|escapejs }}";
+    var search = "{{ search|default:''|escapejs }}";
+    var orderType = "{{ order_type|default:''|escapejs }}";
+
+    // EXPORT TITLE
+    var filterParts = [];
+
+    if (dateFrom) filterParts.push("From: " + dateFrom);
+    if (dateTo) filterParts.push("To: " + dateTo);
+    if (search) filterParts.push("Search: " + search);
+
+    if (orderType === "store") {
+        filterParts.push("Store Orders");
+    } else if (orderType === "collection_point") {
+        filterParts.push("CP Orders");
+    }
+
+    var filterSummary = filterParts.length
+        ? filterParts.join(" | ")
+        : "All Product Orders";
+
+    var exportTitle = "SC Product Report - " + filterSummary;
+
+    var fileParts = ["SC_ProductReport"];
+
+    if (dateFrom) fileParts.push("from_" + dateFrom);
+    if (dateTo) fileParts.push("to_" + dateTo);
+    if (orderType) fileParts.push(orderType);
+
+    if (search) {
+        fileParts.push("q_" + search.replace(/\s+/g, "_"));
+    }
+
+    var fileName = fileParts.join("_");
+
+    // EXPORT TABLE
+    var exportFormat = {
+        body: function (data, row, col, node) {
+            return $(node).text().trim();
+        }
+    };
+
+    var table = $('#exportTable').DataTable({
+        searching: false,
+        paging: false,
+        lengthChange: false,
+        info: false,
+        ordering: false,
+        autoWidth: false,
+        dom: 't'
+    });
+
+    var btns = new $.fn.dataTable.Buttons(table, {
+        buttons: [
+            {
+                extend: 'csv',
+                title: exportTitle,
+                filename: fileName,
+                text: '<b>CSV</b>',
+                exportOptions: { format: exportFormat }
+            },
+            {
+                extend: 'excel',
+                title: exportTitle,
+                filename: fileName,
+                text: '<b>EXCEL</b>',
+                exportOptions: { format: exportFormat }
+            },
+            {
+                extend: 'pdf',
+                title: exportTitle,
+                filename: fileName,
+                text: '<b>PDF</b>',
+                exportOptions: { format: exportFormat }
+            },
+            {
+                extend: 'print',
+                title: exportTitle,
+                text: '<b>PRINT</b>',
+                exportOptions: { format: exportFormat }
+            }
+        ]
+    });
+
+    btns.container().appendTo('#exportButtons');
+
+
+    // LIVE SEARCH
+    $('#productReportSearch').on('input', function () {
+
+        var searchValue = $(this).val().toLowerCase().trim();
+
+        $('#productReportTable tbody tr').each(function () {
+
+            var row = $(this);
+            var rowText = row.text().toLowerCase();
+
+            if (rowText.includes(searchValue)) {
+                row.show();
+            } else {
+                row.hide();
+            }
+
+        });
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

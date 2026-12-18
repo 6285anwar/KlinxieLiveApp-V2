@@ -584,96 +584,296 @@
       </div>
     </div>
     {% endif %}
-<!-- EXTRA CHARGES -->
-{% if extra_charges %}
-<div class="mb-4 border border-orange-200 bg-orange-50 rounded-xl p-4">
 
-    <p class="text-xs text-orange-700 uppercase tracking-widest font-semibold mb-3">
-        Additional Service Charges
-    </p>
 
-    {% for charge in extra_charges %}
-    <div class="flex justify-between items-start gap-3 mb-3 last:mb-0">
 
+<!-- PRODUCT EXTRA CHARGES -->
+{% if product_extra_charges %}
+<div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
+
+    <div class="flex items-center justify-between mb-5">
         <div>
-            <p class="text-sm font-semibold text-gray-800">
-                Extra Charge
+            <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">
+                Product Charges
             </p>
-
-            <p class="text-xs text-gray-500 mt-1">
-                {{ charge.reason }}
-            </p>
-
-            <p class="text-xs text-gray-400 mt-1">
-                {{ charge.created_at|date:"d M Y, h:i A" }}
-            </p>
+            <h3 class="text-base font-semibold text-gray-800">
+                Additional Products
+            </h3>
         </div>
 
-<div class="text-right">
-    <p class="font-bold text-orange-600">
-        ₹{{ charge.amount }}
-    </p>
+        <span class="px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 text-xs font-semibold">
+            {{ product_extra_charges|length }} Products
+        </span>
+    </div>
 
-    {% if charge.payment_status == 'Paid' %}
-        <span class="text-green-600 text-xs font-semibold">
-            Paid
-        </span>
-    {% else %}
-        <span class="text-orange-600 text-xs font-semibold">
-            Pending
-        </span>
-    {% endif %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-xs text-gray-400 uppercase tracking-wider border-b border-gray-100">
+                    <th class="text-left pb-3 font-medium">Product</th>
+                    <th class="text-center pb-3 font-medium">Quantity</th>
+                    <th class="text-right pb-3 font-medium">Unit Price</th>
+                    <th class="text-right pb-3 font-medium">Total</th>
+                    <th class="text-right pb-3 font-medium">Payment</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-gray-50">
+                {% for charge in product_extra_charges %}
+                <tr>
+                    <td class="py-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 shrink-0 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                     width="17" height="17"
+                                     viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor"
+                                     stroke-width="2"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+                                    <path d="M6 7h12l1 14H5L6 7z"/>
+                                    <path d="M9 7a3 3 0 0 1 6 0"/>
+                                </svg>
+                            </span>
+
+                            <div>
+                                <p class="font-semibold text-gray-800">
+                                    {{ charge.product_name|default:charge.product.name }}
+                                </p>
+                                <p class="text-xs text-gray-400 mt-1">
+                                    {{ charge.created_at|date:"d M Y" }}
+                                </p>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="py-4 text-center text-gray-600">
+                        {{ charge.quantity }}
+                    </td>
+
+                    <td class="py-4 text-right text-gray-600 whitespace-nowrap">
+                        ₹{{ charge.unit_price|floatformat:2 }}
+                    </td>
+
+                    <td class="py-4 text-right font-semibold text-cyan-700 whitespace-nowrap">
+                        ₹{{ charge.amount|floatformat:2 }}
+                    </td>
+
+                    <td class="py-4 text-right">
+                        {% if charge.payment_status == 'Paid' %}
+                        <span class="inline-block text-green-600 text-xs font-semibold bg-green-50 px-2 py-1 rounded-full">
+                            Paid
+                        </span>
+                        {% else %}
+                        <span class="inline-block text-orange-600 text-xs font-semibold bg-orange-50 px-2 py-1 rounded-full">
+                            Pending
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+            <tfoot>
+                <tr class="border-t border-gray-100">
+                    <td colspan="3" class="pt-4 text-right font-semibold text-gray-700">
+                        Product Charges Total
+                    </td>
+                    <td class="pt-4 text-right font-bold text-cyan-700 whitespace-nowrap">
+                        ₹{{ product_extra_total|floatformat:2 }}
+                    </td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
 </div>
+{% endif %}
 
+
+<!-- 
+{% if pending_product_total > 0 %}
+<div class="bg-white rounded-2xl border-2 border-cyan-100 p-6 mb-6">
+
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+        <div>
+            <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">
+                Product Payment
+            </p>
+            <h3 class="text-xl font-bold text-gray-800">
+                Pending Product Charges
+            </h3>
+        </div>
+
+        <div class="text-right">
+            <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">
+                Amount
+            </p>
+            <p class="text-3xl font-bold text-red-500">
+                ₹{{ pending_product_total|floatformat:2 }}
+            </p>
+        </div>
+    </div>
+
+ \ {% if product_razorpay_order_id %}
+    <button
+        id="productPayBtn"
+        onclick="handleProductPayment()"
+        class="w-full py-3 rounded-xl bg-cyan-500 text-white font-semibold text-sm hover:bg-sky-700 active:scale-95 transition-all">
+
+        Pay ₹{{ pending_product_total|floatformat:2 }} for Products
+    </button>
+
+    <div id="productRzOverlay"
+         class="hidden mt-4 text-center text-sm text-gray-500">
+        Opening payment gateway...
+    </div>
+    {% else %}\
+    <div class="text-center text-sm text-gray-400 py-4 bg-gray-50 rounded-xl">
+        Online payment is currently unavailable. Please contact the store.
+    </div>
+    {% endif %} -->
+
+    <div id="productRzError"
+         class="hidden mt-4 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm text-center">
+    </div>
+
+</div>
+{% endif %}
+
+<!-- MANUAL ADDITIONAL CHARGES -->
+{% if extra_charges %}
+<div class="mb-6 border border-orange-200 bg-orange-50 rounded-xl p-4">
+
+    <div class="flex items-center justify-between mb-4">
+        <p class="text-xs text-orange-700 uppercase tracking-widest font-semibold">
+            Additional Charges
+        </p>
+
+        <span class="text-xs font-semibold text-orange-700 bg-orange-100 px-2.5 py-1 rounded-full">
+            {{ extra_charges|length }} Charges
+        </span>
+    </div>
+
+    {% for charge in extra_charges %}
+    <div class="bg-white border border-orange-100 rounded-xl p-4 mb-3 last:mb-0">
+
+        <div class="flex justify-between items-start gap-3">
+
+            <div class="min-w-0">
+
+                <p class="text-sm font-semibold text-gray-800">
+                    Extra Charge
+                </p>
+
+                {% if charge.reason %}
+                <p class="text-xs text-gray-500 mt-1">
+                    {{ charge.reason }}
+                </p>
+                {% endif %}
+
+                <p class="text-xs text-gray-400 mt-3">
+                    {{ charge.created_at|date:"d M Y, h:i A" }}
+                </p>
+
+            </div>
+
+            <div class="text-right shrink-0">
+
+                <p class="font-bold text-orange-600 text-base">
+                    ₹{{ charge.amount|floatformat:2 }}
+                </p>
+
+                {% if charge.payment_status == 'Paid' %}
+                <span class="inline-block mt-2 text-green-600 text-xs font-semibold bg-green-50 px-2 py-1 rounded-full">
+                    Paid
+                </span>
+                {% else %}
+                <span class="inline-block mt-2 text-orange-600 text-xs font-semibold bg-orange-50 px-2 py-1 rounded-full">
+                    Pending
+                </span>
+                {% endif %}
+
+            </div>
+
+        </div>
     </div>
     {% endfor %}
 
 </div>
 {% endif %}
-    <!-- ── PAY BALANCE ── -->
-   {% if order.payment_status != 'Paid' and order.balance_due > 0 %}
-    <div class="bg-white rounded-2xl border-2 border-cyan-100 p-6 mb-6">
-      <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+
+
+
+<!-- ── COMBINED PAYMENT ── -->
+
+{% if total_payable > 0 %}
+
+<div class="bg-white rounded-2xl border-2 border-cyan-100 p-6 mb-6">
+
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">Complete Payment</p>
-          <h3 class="text-xl font-bold">Balance Due</h3>
+            <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">
+                Complete Payment
+            </p>
+            <h3 class="text-xl font-bold">
+                Pending Payment
+            </h3>
+            <p class="text-xs text-gray-500 mt-2">
+                Includes order balance and pending extra charges.
+            </p>
         </div>
+
         <div class="text-right">
-          <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">Amount</p>
-          <p class="text-3xl font-bold text-red-500">₹{{ order.balance_due }}</p>
+            <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">
+                Total Amount
+            </p>
+            <p class="text-3xl font-bold text-red-500">
+                ₹{{ total_payable|floatformat:2 }}
+            </p>
         </div>
-      </div>
-      <!-- <p class="text-xs text-gray-400 uppercase tracking-widest mb-3">Select Payment Method</p>
-      <div class="grid grid-cols-2 gap-3 mb-6" id="methodGrid">
-        {% for value, icon, label in payment_methods %}
-        <div class="method-btn cursor-pointer border-2 border-gray-200 rounded-xl p-4 text-center text-gray-400 hover:border-cyan-200 transition-all"
-          data-method="{{ value }}" onclick="selectMethod(this, '{{ value }}')">
-          <div class="text-2xl mb-1">{{ icon }}</div>
-          <div class="text-sm font-medium">{{ label }}</div>
-        </div>
-        {% endfor %}
-      </div>
-      <p class="text-red-500 text-xs mb-4 hidden" id="methodErr">Please select a payment method.</p> -->
-      {% if razorpay_order_id %}
-      <button id="payBtn" onclick="handlePayment()"
+    </div>
+
+    {% if razorpay_order_id %}
+
+    <button
+        id="payBtn"
+        onclick="handlePayment()"
         class="w-full py-3 rounded-xl bg-cyan-500 text-white font-semibold text-sm tracking-wide hover:bg-sky-700 active:scale-95 transition-all flex items-center justify-center gap-2">
-        Pay ₹{{ order.balance_due }} Now
-      </button>
-      <div id="rzOverlay" class="hidden mt-4 text-center text-sm text-gray-500">
-        <svg class="spinning w-5 h-5 mx-auto mb-2 text-sky-600" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+
+        Pay ₹{{ total_payable|floatformat:2 }} Now
+
+    </button>
+
+    <div id="rzOverlay" class="hidden mt-4 text-center text-sm text-gray-500">
+        <svg class="spinning w-5 h-5 mx-auto mb-2 text-sky-600"
+             fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25"
+                    cx="12" cy="12" r="10"
+                    stroke="currentColor" stroke-width="4">
+            </circle>
+            <path class="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8v8z">
+            </path>
         </svg>
         Opening payment gateway…
-      </div>
-      {% else %}
-      <div class="text-center text-sm text-gray-400 py-4 bg-gray-50 rounded-xl">
-        Online payment is currently unavailable. Please pay at the store or collection point.
-      </div>
-      {% endif %}
     </div>
-    
+
+    {% else %}
+
+    <div class="text-center text-sm text-gray-400 py-4 bg-gray-50 rounded-xl">
+        Online payment is currently unavailable.
+        Please contact the store.
+    </div>
+
+    {% endif %}
+
+</div>
+
 {% else %}
+
 <div class="bg-green-50 border border-green-200 rounded-2xl p-8 text-center">
 
     <div class="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl text-green-600 font-bold">
@@ -685,11 +885,13 @@
     </h3>
 
     <p class="text-sm text-green-600">
-        Your order is fully paid. We'll notify you on any updates.
+        Your order and additional charges are fully paid.
     </p>
 
 </div>
+
 {% endif %}
+
 
   </main>
 
@@ -704,7 +906,9 @@
     <span>Fresh Shoes. Every Time.</span>
   </footer>
 
-  {% if razorpay_order_id %}<script src="https://checkout.razorpay.com/v1/checkout.js"></script>{% endif %}
+{% if razorpay_order_id %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endif %}
 
   <script>
     const RZ_KEY_ID      = "{{ razorpay_key_id|default:'' }}";
@@ -768,6 +972,105 @@
       rzp.on('payment.failed', r => showPaymentError('Payment failed: ' + r.error.description));
       rzp.open();
     }
+
+const PRODUCT_RZ_KEY_ID = "{{ product_razorpay_key_id|default:'' }}";
+const PRODUCT_RZ_ORDER_ID = "{{ product_razorpay_order_id|default:'' }}";
+const PRODUCT_RZ_AMOUNT = {{ product_razorpay_amount|default:0 }};
+
+function handleProductPayment() {
+
+    if (!PRODUCT_RZ_ORDER_ID || !PRODUCT_RZ_KEY_ID) {
+        return;
+    }
+
+    const btn = document.getElementById('productPayBtn');
+    const overlay = document.getElementById('productRzOverlay');
+    const errorBox = document.getElementById('productRzError');
+
+    btn.disabled = true;
+    overlay.classList.remove('hidden');
+    errorBox.classList.add('hidden');
+
+    const options = {
+        key: PRODUCT_RZ_KEY_ID,
+        amount: PRODUCT_RZ_AMOUNT,
+        currency: 'INR',
+        name: 'KLINXIE',
+        description: `Product charges for ${ORDER_ID}`,
+        order_id: PRODUCT_RZ_ORDER_ID,
+
+        prefill: {
+            name: CUSTOMER_NAME,
+            contact: CUSTOMER_PHONE,
+            email: CUSTOMER_EMAIL
+        },
+
+        theme: {
+            color: '#0ea5e9'
+        },
+
+        handler: function(response) {
+
+            fetch(VERIFY_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': CSRF_TOKEN
+                },
+                body: JSON.stringify({
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_signature: response.razorpay_signature
+                })
+            })
+            .then(async r => {
+                const data = await r.json();
+
+                if (!r.ok) {
+                    throw new Error(data.message || 'Verification failed.');
+                }
+
+                return data;
+            })
+            .then(data => {
+                if (data.success) {
+                    window.location.href = data.redirect || DETAIL_URL;
+                } else {
+                    throw new Error(data.message || 'Verification failed.');
+                }
+            })
+            .catch(error => {
+                overlay.classList.add('hidden');
+                btn.disabled = false;
+                errorBox.textContent = error.message || 'Payment verification failed.';
+                errorBox.classList.remove('hidden');
+            });
+        },
+
+        modal: {
+            ondismiss: function() {
+                overlay.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+    };
+
+    const rzp = new Razorpay(options);
+
+    rzp.on('payment.failed', function(response) {
+        overlay.classList.add('hidden');
+        btn.disabled = false;
+
+        errorBox.textContent =
+            'Payment failed: ' +
+            (response.error.description || 'Please try again.');
+
+        errorBox.classList.remove('hidden');
+    });
+
+    rzp.open();
+}
+
 
     function showPaymentError(msg) {
       document.getElementById('rzOverlay').classList.add('hidden');

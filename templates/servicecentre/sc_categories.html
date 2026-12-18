@@ -1,0 +1,335 @@
+
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}Categories{% endblock %}
+
+{% block content %}
+
+<div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item">MANAGEMENT</li>
+            <li class="breadcrumb-item active">CATEGORIES</li>
+        </ul>
+        <h1 class="page-header mb-0">Categories</h1>
+        <p class="text-muted fw-semibold mb-0">Manage your product categories</p>
+    </div>
+
+    <button type="button" class="btn btn-primary"
+            data-bs-toggle="modal"
+            data-bs-target="#categoryModal"
+            onclick="openAddCategory()">
+        <i class="fa fa-plus me-1"></i> Add Category
+    </button>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <div class="input-group mb-4">
+            <span class="input-group-text bg-white">
+                <i class="fa fa-search"></i>
+            </span>
+            <input type="text" class="form-control" id="tableSearch"
+                   placeholder="Search categories...">
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" id="mainTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Category Name</th>
+                        <th>Category Code</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Created Date</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for category in categories %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+
+                        <td class="fw-semibold">
+                            {{ category.category_name }}
+                        </td>
+
+                        <td>{{ category.category_code }}</td>
+
+                        <td>
+                            {{ category.description|default:"-"|truncatechars:50 }}
+                        </td>
+
+                        <td>
+                            {% if category.status == 'active' %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ category.created_at|date:"d M Y" }}</td>
+
+                        <td class="text-center">
+                            <!-- Edit Button -->
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary"
+                                    onclick="openEditCategory(
+                                        '{{ category.id }}',
+                                        '{{ category.category_name|escapejs }}',
+                                        '{{ category.description|default_if_none:''|escapejs }}',
+                                        '{{ category.status }}'
+                                    )">
+                                <i class="fa fa-edit"></i>
+                            </button>
+
+                            <!-- Delete Button -->
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="openDeleteCategory(
+                                        '{{ category.id }}',
+                                        '{{ category.category_name|escapejs }}'
+                                    )">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr id="emptyCategoryRow">
+                        <td colspan="7" class="text-center py-5">
+                            <i class="fa fa-layer-group fa-3x text-muted mb-3"></i>
+                            <h5>No Categories Found</h5>
+                            <p class="text-muted mb-0">
+                                Add your first product category.
+                            </p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div id="noSearchResult" class="text-center text-muted py-4"
+                 style="display:none;">
+                No matching categories found.
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Add / Edit Category Modal -->
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="categoryModalTitle">
+                        Add Category
+                    </h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="action"
+                           id="categoryAction" value="add">
+
+                    <input type="hidden" name="category_id"
+                           id="categoryId">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Category Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               name="category_name"
+                               id="categoryName"
+                               class="form-control"
+                               placeholder="Enter category name"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Description
+                        </label>
+                        <textarea name="description"
+                                  id="categoryDescription"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Enter description"></textarea>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Status</label>
+                        <select name="status"
+                                id="categoryStatus"
+                                class="form-select">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-primary"
+                            id="categorySubmitBtn">
+                        Save Category
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- Delete Category Confirmation Modal -->
+<div class="modal fade" id="deleteCategoryModal"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="modal-body text-center p-4">
+
+                    <div class="mb-3">
+                        <i class="fa fa-trash text-danger"
+                           style="font-size:45px;"></i>
+                    </div>
+
+                    <h5 class="fw-bold">Delete Category?</h5>
+
+                    <p class="text-muted mb-2">
+                        Are you sure you want to delete
+                        <strong id="deleteCategoryName"></strong>?
+                    </p>
+
+                    <p class="text-muted small mb-0">
+                        This action cannot be undone.
+                    </p>
+
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="category_id"
+                           id="deleteCategoryId">
+
+                </div>
+
+                <div class="modal-footer justify-content-center border-0 pt-0">
+
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fa fa-trash me-1"></i> Delete
+                    </button>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+<script>
+
+// ADD CATEGORY
+function openAddCategory() {
+
+    document.getElementById('categoryModalTitle').textContent = 'Add Category';
+    document.getElementById('categoryAction').value = 'add';
+    document.getElementById('categoryId').value = '';
+    document.getElementById('categoryName').value = '';
+    document.getElementById('categoryDescription').value = '';
+    document.getElementById('categoryStatus').value = 'active';
+    document.getElementById('categorySubmitBtn').textContent = 'Save Category';
+}
+
+
+// EDIT CATEGORY
+function openEditCategory(id, name, description, status) {
+
+    document.getElementById('categoryModalTitle').textContent = 'Edit Category';
+    document.getElementById('categoryAction').value = 'edit';
+    document.getElementById('categoryId').value = id;
+    document.getElementById('categoryName').value = name;
+    document.getElementById('categoryDescription').value = description;
+    document.getElementById('categoryStatus').value = status;
+    document.getElementById('categorySubmitBtn').textContent = 'Update Category';
+
+    bootstrap.Modal.getOrCreateInstance(
+        document.getElementById('categoryModal')
+    ).show();
+}
+
+
+// DELETE CATEGORY
+function openDeleteCategory(id, name) {
+
+    document.getElementById('deleteCategoryId').value = id;
+    document.getElementById('deleteCategoryName').textContent = name;
+
+    bootstrap.Modal.getOrCreateInstance(
+        document.getElementById('deleteCategoryModal')
+    ).show();
+}
+
+
+// TABLE SEARCH
+document.getElementById('tableSearch').addEventListener('input', function () {
+
+    const search = this.value.toLowerCase();
+    const rows = document.querySelectorAll(
+        '#mainTable tbody tr:not(#emptyCategoryRow)'
+    );
+
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+
+        const match = row.innerText.toLowerCase().includes(search);
+
+        row.style.display = match ? '' : 'none';
+
+        if (match) {
+            visibleCount++;
+        }
+    });
+
+    document.getElementById('noSearchResult').style.display =
+        visibleCount === 0 && rows.length > 0 ? 'block' : 'none';
+
+});
+
+</script>
+
+{% endblock %}

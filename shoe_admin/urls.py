@@ -92,4 +92,8 @@ urlpatterns = [
     path('payouts/store/<int:store_id>/',views.admin_monthly_payouts,name='store_monthly_payouts'),
     path('payouts/store/<int:store_id>/<int:year>/<int:month>/',views.admin_payout_details,name='store_payout_details'),
     path('payouts/store/<int:store_id>/<int:year>/<int:month>/release/', views.release_monthly_payout,name='release_monthly_payout'),
+     # product category
+    path('product-categories/',views.admin_product_categories, name='admin_product_categories'),
+    path('admin/all-products/',views.admin_all_products,name='admin_all_products'),
+    path('admin/product-detail/<int:pk>/',views.admin_product_detail,name='admin_product_detail'),
 ] 

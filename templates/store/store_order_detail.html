@@ -612,6 +612,193 @@
             </div>
         </div>
 
+
+
+{% if product_extra_charges %}
+
+<!-- PRODUCT EXTRA CHARGES -->
+<div class="card shadow-sm border-0 mb-4"
+     style="border-radius:12px; overflow:hidden;">
+
+    <!-- HEADER -->
+    <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3 px-4 flex-wrap gap-2">
+
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center justify-content-center rounded-3"
+                 style="width:40px;height:40px;background:#eff6ff;color:#2563eb;">
+                <i class="fas fa-box-open fs-5"></i>
+            </div>
+
+            <div>
+                <h5 class="mb-0 fw-bold text-body-emphasis">
+                    Product Extra Charges
+                </h5>
+                <small class="text-body-tertiary">
+                    Additional products added to this order
+                </small>
+            </div>
+        </div>
+
+        <span class="badge rounded-pill px-3 py-2"
+              style="background:#eff6ff;color:#2563eb;font-size:11px;">
+            {{ product_extra_charges|length }} Products
+        </span>
+
+    </div>
+
+    <!-- TABLE -->
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+
+                <thead>
+                    <tr style="background:#f8fafc;">
+                        <th class="ps-4 py-3 text-body-tertiary"
+                            style="font-size:10px;letter-spacing:.6px;font-weight:700;">
+                            PRODUCT
+                        </th>
+
+                        <th class="text-center py-3 text-body-tertiary"
+                            style="font-size:10px;letter-spacing:.6px;font-weight:700;">
+                            QTY
+                        </th>
+
+                        <th class="text-end py-3 text-body-tertiary"
+                            style="font-size:10px;letter-spacing:.6px;font-weight:700;">
+                            UNIT PRICE
+                        </th>
+
+                        <th class="text-end py-3 text-body-tertiary"
+                            style="font-size:10px;letter-spacing:.6px;font-weight:700;">
+                            TOTAL
+                        </th>
+
+                        <th class="text-center py-3 text-body-tertiary"
+                            style="font-size:10px;letter-spacing:.6px;font-weight:700;">
+                            PAYMENT
+                        </th>
+
+                        <th class="pe-4 py-3 text-end text-body-tertiary"
+                            style="font-size:10px;letter-spacing:.6px;font-weight:700;">
+                            DATE
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for charge in product_extra_charges %}
+                    <tr>
+
+                        <!-- PRODUCT -->
+                        <td class="ps-4 py-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0"
+                                     style="width:36px;height:36px;background:#f1f5f9;color:#64748b;">
+                                    <i class="fas fa-box" style="font-size:14px;"></i>
+                                </div>
+
+                                <div>
+                                    <div class="fw-semibold text-body-emphasis"
+                                         style="font-size:13px;">
+                                        {{ charge.product_name|default:charge.product.name }}
+                                    </div>
+
+                                    <small class="text-body-tertiary">
+                                        Product Charge
+                                    </small>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- QUANTITY -->
+                        <td class="text-center py-3">
+                            <span class="fw-semibold text-body-emphasis"
+                                  style="font-size:13px;">
+                                {{ charge.quantity|default:1 }}
+                            </span>
+                        </td>
+
+                        <!-- UNIT PRICE -->
+                        <td class="text-end py-3 text-nowrap">
+                            <span class="text-body-secondary"
+                                  style="font-size:13px;">
+                                ₹{{ charge.unit_price|floatformat:2 }}
+                            </span>
+                        </td>
+
+                        <!-- TOTAL -->
+                        <td class="text-end py-3 text-nowrap">
+                            <span class="fw-bold text-body-emphasis"
+                                  style="font-size:13px;">
+                                ₹{{ charge.amount|floatformat:2 }}
+                            </span>
+                        </td>
+
+                        <!-- PAYMENT STATUS -->
+                        <td class="text-center py-3">
+                            {% if charge.payment_status == 'Paid' %}
+                                <span class="badge rounded-pill px-3 py-2"
+                                      style="background:#dcfce7;color:#15803d;font-size:10px;">
+                                    <i class="fas fa-check-circle me-1"></i>
+                                    Paid
+                                </span>
+                            {% else %}
+                                <span class="badge rounded-pill px-3 py-2"
+                                      style="background:#fef3c7;color:#b45309;font-size:10px;">
+                                    <i class="fas fa-clock me-1"></i>
+                                    Pending
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- DATE -->
+                        <td class="pe-4 py-3 text-end text-nowrap">
+                            <div class="text-body-emphasis"
+                                 style="font-size:12px;">
+                                {{ charge.created_at|date:"d M Y" }}
+                            </div>
+                            <small class="text-body-tertiary">
+                                {{ charge.created_at|date:"h:i A" }}
+                            </small>
+                        </td>
+
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+
+    <!-- FOOTER TOTAL -->
+    <div class="card-footer bg-white border-top px-4 py-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+
+            <div>
+                <span class="fw-semibold text-body-emphasis"
+                      style="font-size:13px;">
+                    Total Product Charges
+                </span>
+
+                <div class="text-body-tertiary"
+                     style="font-size:11px;">
+                    {{ product_extra_charges|length }} additional products
+                </div>
+            </div>
+
+            <div class="fw-bold text-primary"
+                 style="font-size:20px;">
+                ₹{{ product_extra_total|floatformat:2 }}
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endif %}
+
+
         <!-- Product Media Gallery -->
         <div class="detail-card">
             <div class="detail-card-header">

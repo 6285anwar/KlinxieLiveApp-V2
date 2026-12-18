@@ -1165,10 +1165,22 @@ def store_order_detail(request, order_id):
         else "Store"
     )
 
-    # EXTRA CHARGES
-    extra_charges = order.extra_charges.all().order_by(
-        "-created_at"
-    )
+    # EXTRA CHARGES - MANUAL
+    extra_charges = order.extra_charges.filter(
+        product__isnull=True
+    ).order_by('-created_at')
+
+    # PRODUCT EXTRA CHARGES
+    product_extra_charges = order.extra_charges.filter(
+        product__isnull=False
+    ).select_related(
+        'product'
+    ).order_by('-created_at')
+
+    # PRODUCT EXTRA CHARGES TOTAL
+    product_extra_total = product_extra_charges.aggregate(
+        total=Sum('amount')
+    )['total'] or Decimal('0.00')
 
     # STATUS VIDEOS
     status_videos = order.status_videos.filter(
@@ -1203,6 +1215,8 @@ def store_order_detail(request, order_id):
         "order_source": order_source,
         "status_videos": status_videos,
         "extra_charges": extra_charges,
+        "product_extra_charges": product_extra_charges,
+        "product_extra_total": product_extra_total,
     }
 
     return render(

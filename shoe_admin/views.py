@@ -24,6 +24,7 @@ import calendar
 import os
 from datetime import date
 from decimal import Decimal
+from django.urls import reverse
 
 def home(request):
     import json
@@ -3186,8 +3187,30 @@ def admin_order_detail(request, pk):
         order=order
     ).order_by('-uploaded_at')
 
+    # ==========================================
+    # PRODUCT EXTRA CHARGES
+    # ==========================================
+
+    product_extra_charges = ExtraCharge_db.objects.filter(
+        order=order,
+        product__isnull=False,
+        is_sent_to_customer=True
+    ).select_related(
+        'product'
+    ).order_by('-created_at')
+
+    product_extra_total = sum(
+        (charge.amount or Decimal('0.00'))
+        for charge in product_extra_charges
+    )
+
+    # ==========================================
+    # MANUAL EXTRA CHARGES
+    # ==========================================
+
     extra_charges = ExtraCharge_db.objects.filter(
-        order=order
+        order=order,
+        product__isnull=True
     ).order_by('-created_at')
 
     return render(
@@ -3213,7 +3236,10 @@ def admin_order_detail(request, pk):
             'can_approve_order': can_approve_order,
             'show_payment_approval_section': show_payment_approval_section,
             'status_videos': status_videos,
+            # EXTRA CHARGES
             'extra_charges': extra_charges,
+            'product_extra_charges': product_extra_charges,
+            'product_extra_total': product_extra_total,
         }
     )
 
@@ -3404,11 +3430,15 @@ def admin_record_payment(request, pk):
         amount=payment_amount,
         paid_by=paid_by,
     )
-
     order.paid_amount = new_total_paid
 
     if payment_type == 'advance':
         order.advance_amount = new_total_paid
+
+    if new_total_paid >= grand_total:
+        order.payment_status = 'Paid'
+    else:
+        order.payment_status = 'Advance'
 
     order.save()
 
@@ -4460,3 +4490,444 @@ def release_monthly_payout(request, store_id, year, month):
         year=year,
         month=month
     )
+
+
+
+# PRODUCT CATEGORIES
+def admin_product_categories(request):
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    # ONLY SERVICE CENTRE CATEGORIES
+    creator = 'service_centre'
+
+    if request.method == 'POST':
+
+        action = request.POST.get('action')
+
+        # ADD CATEGORY - NOT ALLOWED
+        if action == 'add':
+
+            messages.error(
+                request,
+                'Admin cannot add product categories from this page.'
+            )
+
+            return redirect('admin_product_categories')
+
+        # EDIT CATEGORY - SERVICE CENTRE ONLY
+        elif action == 'edit':
+
+            category_id = request.POST.get('category_id')
+
+            category = get_object_or_404(
+                ProductCategory_db,
+                id=category_id,
+                created_by=creator
+            )
+
+            category_name = request.POST.get(
+                'category_name', ''
+            ).strip()
+
+            description = request.POST.get(
+                'description', ''
+            ).strip()
+
+            status = request.POST.get(
+                'status', 'active'
+            ).strip()
+
+            if not category_name:
+
+                messages.error(
+                    request,
+                    'Category name is required.'
+                )
+
+            elif status not in ['active', 'inactive']:
+
+                messages.error(
+                    request,
+                    'Invalid category status.'
+                )
+
+            elif ProductCategory_db.objects.filter(
+                category_name__iexact=category_name
+            ).exclude(id=category.id).exists():
+
+                messages.error(
+                    request,
+                    'Another category already uses this name.'
+                )
+
+            else:
+
+                old_name = category.category_name
+
+                category.category_name = category_name
+                category.description = description
+                category.status = status
+                category.save()
+
+                log_activity(
+                    actor_name=request.user.get_username(),
+                    action='UPDATE',
+                    module='Product Categories',
+                    source='Admin',
+                    comment=f"Service Centre product category '{old_name}' updated."
+                )
+
+                messages.success(
+                    request,
+                    'Product category updated successfully.'
+                )
+
+        # DELETE CATEGORY - SERVICE CENTRE ONLY
+        elif action == 'delete':
+
+            from django.db.models import ProtectedError
+
+            category_id = request.POST.get('category_id')
+
+            category = get_object_or_404(
+                ProductCategory_db,
+                id=category_id,
+                created_by=creator
+            )
+
+            category_name = category.category_name
+
+            try:
+
+                category.delete()
+
+                log_activity(
+                    actor_name=request.user.get_username(),
+                    action='DELETE',
+                    module='Product Categories',
+                    source='Admin',
+                    comment=f"Service Centre product category '{category_name}' deleted."
+                )
+
+                messages.success(
+                    request,
+                    'Product category deleted successfully.'
+                )
+
+            except ProtectedError:
+
+                messages.error(
+                    request,
+                    'This category cannot be deleted because products are linked to it.'
+                )
+
+        return redirect('admin_product_categories')
+
+    # ==============================================
+    # SERVICE CENTRE CATEGORIES
+    # ==============================================
+    categories = ProductCategory_db.objects.filter(
+        created_by=creator
+    ).select_related(
+        'service_centre'
+    ).order_by('-created_at')
+
+    # ==============================================
+    # SERVICE CENTRE FILTER
+    # ==============================================
+    selected_service_centre = request.GET.get(
+        'service_centre', ''
+    ).strip()
+
+    if selected_service_centre:
+
+        if selected_service_centre.isdigit():
+
+            categories = categories.filter(
+                service_centre_id=selected_service_centre
+            )
+
+        else:
+
+            selected_service_centre = ''
+
+    # ==============================================
+    # SERVICE CENTRE LIST
+    # ==============================================
+    service_centres = ServiceCentre_db.objects.all().order_by(
+        'service_centre_name'
+    )
+
+    # ==============================================
+    # CONTEXT
+    # ==============================================
+    context = {
+        'categories': categories,
+        'service_centres': service_centres,
+        'selected_service_centre': selected_service_centre,
+        'is_service_centre_categories': True,
+    }
+
+    return render(
+        request,
+        'admin/admin_product_categories.html',
+        context
+    )
+
+
+def admin_all_products(request):
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    creator = 'service_centre'
+
+    if request.method == 'POST':
+
+        action = request.POST.get('action')
+
+        # ADD PRODUCT - NOT ALLOWED
+        if action == 'add':
+            messages.error(
+                request,
+                'Admin cannot add products from this page.'
+            )
+            return redirect('admin_all_products')
+
+        # EDIT PRODUCT
+        elif action == 'edit':
+
+            product_id = request.POST.get('product_id')
+
+            product = get_object_or_404(
+                Product_db,
+                id=product_id,
+                created_by=creator
+            )
+
+            name = request.POST.get('name', '').strip()
+            description = request.POST.get('description', '').strip()
+            color = request.POST.get('color', '').strip()
+            size = request.POST.get('size', '').strip()
+            stock = request.POST.get('stock', '0').strip()
+            price = request.POST.get('price', '0').strip()
+            category_id = request.POST.get('category')
+
+            if not name or not category_id:
+                messages.error(
+                    request,
+                    'Product name and category are required.'
+                )
+                return redirect('admin_all_products')
+
+            try:
+                stock = int(stock)
+                price = Decimal(price)
+
+                if stock < 0 or price < 0:
+                    raise ValueError
+
+            except (ValueError, InvalidOperation):
+                messages.error(
+                    request,
+                    'Please enter a valid stock and price.'
+                )
+                return redirect('admin_all_products')
+
+            category = ProductCategory_db.objects.filter(
+                id=category_id,
+                created_by=creator,
+                status='active',
+                service_centre_id=product.service_centre_id
+            ).first()
+
+            if not category:
+                messages.error(
+                    request,
+                    'Please select a valid category belonging to this Service Centre.'
+                )
+                return redirect('admin_all_products')
+
+            product.name = name
+            product.description = description
+            product.color = color
+            product.size = size
+            product.stock = stock
+            product.price = price
+            product.category = category
+
+            if request.FILES.get('image'):
+                product.image = request.FILES['image']
+
+            product.save()
+
+            messages.success(
+                request,
+                'Product updated successfully.'
+            )
+
+            return redirect('admin_all_products')
+
+        # DELETE PRODUCT
+        elif action == 'delete':
+
+            product_id = request.POST.get('product_id')
+
+            product = get_object_or_404(
+                Product_db,
+                id=product_id,
+                created_by=creator
+            )
+
+            product.delete()
+
+            messages.success(
+                request,
+                'Product deleted successfully.'
+            )
+
+            return redirect('admin_all_products')
+
+        return redirect('admin_all_products')
+
+    # SERVICE CENTRE PRODUCTS
+    products = Product_db.objects.filter(
+        created_by=creator
+    ).select_related(
+        'category',
+        'service_centre'
+    ).order_by('-created_at')
+
+    # SERVICE CENTRE FILTER
+    selected_service_centre = request.GET.get(
+        'service_centre', ''
+    ).strip()
+
+    if selected_service_centre:
+        if selected_service_centre.isdigit():
+            products = products.filter(
+                service_centre_id=selected_service_centre
+            )
+        else:
+            selected_service_centre = ''
+
+    # SEARCH
+    search_query = request.GET.get('search', '').strip()
+
+    if search_query:
+        products = products.filter(
+            Q(name__icontains=search_query) |
+            Q(description__icontains=search_query) |
+            Q(color__icontains=search_query) |
+            Q(size__icontains=search_query) |
+            Q(category__category_name__icontains=search_query)
+        )
+
+    # SERVICE CENTRE LIST
+    service_centres = ServiceCentre_db.objects.all().order_by(
+        'service_centre_name'
+    )
+
+    # CATEGORY LIST FOR EDIT MODAL
+    categories = ProductCategory_db.objects.filter(
+        created_by=creator,
+        status='active'
+    ).order_by('category_name')
+
+    context = {
+        'products': products,
+        'categories': categories,
+        'service_centres': service_centres,
+        'selected_service_centre': selected_service_centre,
+        'search_query': search_query,
+        'is_service_centre_products': True,
+    }
+
+    return render(
+        request,
+        'admin/admin_all_products.html',
+        context
+    )
+
+def admin_product_detail(request, pk):
+
+    # --------------------------------------------------
+    # ADMIN ACCESS
+    # --------------------------------------------------
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    # --------------------------------------------------
+    # SOURCE: ADMIN / SERVICE CENTRE
+    # --------------------------------------------------
+    source = request.GET.get('source', 'admin')
+
+    if source not in ['admin', 'service_centre']:
+        source = 'admin'
+
+    creator = 'service_centre' if source == 'service_centre' else 'admin'
+
+    # --------------------------------------------------
+    # GET PRODUCT
+    # --------------------------------------------------
+    product = get_object_or_404(
+        Product_db.objects.select_related('category'),
+        pk=pk,
+        created_by=creator
+    )
+
+    # --------------------------------------------------
+    # PRODUCT ORDER HISTORY
+    # --------------------------------------------------
+    product_order_history = (
+        ExtraCharge_db.objects
+        .filter(
+            product=product,
+            order__isnull=False
+        )
+        .select_related(
+            'order',
+            'order__customer'
+        )
+        .order_by('-created_at')
+    )
+
+    # --------------------------------------------------
+    # PRODUCT USAGE SUMMARY
+    # --------------------------------------------------
+    product_summary = product_order_history.aggregate(
+        total_quantity=Sum('quantity'),
+        total_revenue=Sum('amount'),
+        total_orders=Count('order', distinct=True)
+    )
+
+    total_quantity = product_summary['total_quantity'] or 0
+    total_revenue = product_summary['total_revenue'] or Decimal('0.00')
+    total_orders = product_summary['total_orders'] or 0
+
+    # --------------------------------------------------
+    # BACK URL
+    # --------------------------------------------------
+    if source == 'service_centre':
+        back_url = reverse('admin_all_products') + '?source=service_centre'
+    else:
+        back_url = reverse('admin_all_products')
+
+    # --------------------------------------------------
+    # RENDER
+    # --------------------------------------------------
+    return render(
+        request,
+        'admin/admin_product_detail.html',
+        {
+            'product': product,
+            'product_order_history': product_order_history,
+            'total_quantity': total_quantity,
+            'total_revenue': total_revenue,
+            'total_orders': total_orders,
+            'is_service_centre_products': source == 'service_centre',
+            'back_url': back_url,
+        }
+    )    
