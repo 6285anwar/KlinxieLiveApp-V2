@@ -666,4 +666,19 @@ class ExtraCharge_db(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     def __str__(self):
         return f"{self.order.order_id} - ₹{self.amount}"        
-    
+
+
+class GSTSettings(models.Model):
+    gst_enabled = models.BooleanField(default=False)
+    gstin = models.CharField(max_length=15, blank=True)
+    business_state = models.CharField(max_length=100,default="Kerala")
+    business_state_code = models.CharField(max_length=2,default="32")
+    default_gst_rate = models.PositiveSmallIntegerField(default=18)
+    price_includes_gst = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "GST Settings"
+
+    class Meta:
+        verbose_name = "GST Settings"    

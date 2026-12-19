@@ -1,0 +1,259 @@
+
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- BREADCRUMB -->
+<nav class="mb-3" aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">Main</li>
+        <li class="breadcrumb-item active">GST Settings</li>
+    </ol>
+</nav>
+
+<!-- PAGE HEADER -->
+<div class="mb-4">
+    <h2 class="text-bold text-body-emphasis">GST Configuration</h2>
+    <p class="text-body-tertiary">
+        Configure your business tax details and GST preferences.
+    </p>
+</div>
+
+<!-- MESSAGES -->
+{% if messages %}
+    {% for message in messages %}
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+                    title: "{{ message|escapejs }}",
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+            });
+        </script>
+    {% endfor %}
+{% endif %}
+
+<form method="POST" action="{% url 'gst_settings' %}">
+    {% csrf_token %}
+
+    <!-- GST CONFIGURATION CARD -->
+    <div class="card shadow-sm border mb-4">
+
+        <!-- CARD HEADER -->
+        <div class="card-header bg-body border-bottom py-3 px-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                <div>
+                    <!-- <h5 class="mb-1 fw-bold text-body-emphasis">
+                         GST 
+                    </h5> -->
+                   
+                </div>
+
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">
+                    <i class="fas fa-cog me-1"></i>
+                    Settings
+                </span>
+
+            </div>
+        </div>
+
+        <!-- CARD BODY -->
+        <div class="card-body p-4">
+
+            <!-- GST ENABLED -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+
+                    <div>
+                        <h6 class="mb-0 fw-semibold text-body-emphasis">
+                            GST Enabled
+                        </h6>
+                    </div>
+
+                    <div class="form-check form-switch mb-0">
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            role="switch"
+                            id="gst_enabled"
+                            name="gst_enabled"
+                            {% if gst_settings.gst_enabled %}checked{% endif %}
+                            style="width: 45px; height: 22px; cursor: pointer;"
+                        >
+                        <label class="form-check-label ms-2 fw-semibold"
+                               for="gst_enabled">
+                            {% if gst_settings.gst_enabled %}
+                                Enabled
+                            {% else %}
+                                Disabled
+                            {% endif %}
+                        </label>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- GSTIN -->
+            <div class="mb-3">
+                <label class="form-label fw-medium" for="gstin">
+                    GSTIN
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="gstin"
+                    name="gstin"
+                    value="{{ gst_settings.gstin|default:'' }}"
+                    maxlength="15"
+                    placeholder="Enter GSTIN"
+                    style="text-transform: uppercase;"
+                >
+            </div>
+
+            <!-- BUSINESS STATE -->
+            <div class="mb-3">
+                <label class="form-label fw-medium" for="business_state">
+                    Business State
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="business_state"
+                    name="business_state"
+                    value="{{ gst_settings.business_state|default:'Kerala' }}"
+                    placeholder="Enter business state"
+                    required
+                >
+            </div>
+
+            <!-- STATE CODE -->
+            <div class="mb-3">
+                <label class="form-label fw-medium" for="business_state_code">
+                    State Code
+                </label>
+
+                <input
+                    type="text"
+                    class="form-control"
+                    id="business_state_code"
+                    name="business_state_code"
+                    value="{{ gst_settings.business_state_code|default:'32' }}"
+                    maxlength="2"
+                    placeholder="Enter state code"
+                    required
+                >
+            </div>
+
+            <!-- DEFAULT GST RATE -->
+            <div class="mb-4">
+                <label class="form-label fw-bold" for="default_gst_rate">
+                    Default GST Rate
+                </label>
+
+                <div class="input-group">
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="default_gst_rate"
+                        name="default_gst_rate"
+                        value="{{ gst_settings.default_gst_rate|default:'18.00' }}"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        placeholder="Enter GST rate"
+                        required
+                    >
+                    <span class="input-group-text">%</span>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- PRICE INCLUDES GST -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <div>
+                    <h6 class="fw-semibold mb-1 text-body-emphasis">
+                        Price Includes GST
+                    </h6>
+                    <p class="text-body-tertiary fs-9 mb-0">
+                        Enable if product or service prices already include GST.
+                    </p>
+                </div>
+
+                <div class="form-check form-switch mb-0">
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        id="price_includes_gst"
+                        name="price_includes_gst"
+                        {% if gst_settings.price_includes_gst %}checked{% endif %}
+                        style="width: 45px; height: 22px; cursor: pointer;"
+                    >
+                    <label class="form-check-label ms-2 fw-semibold"
+                           for="price_includes_gst">
+                        Yes
+                    </label>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- UPDATE BUTTON -->
+    <div class="d-flex justify-content-end mb-5">
+        <button type="submit" class="btn btn-primary px-4">
+            <i class="fas fa-save me-2"></i>
+            Update
+        </button>
+    </div>
+
+</form>
+
+<!-- INPUT VALIDATION -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // GSTIN - uppercase and remove spaces
+    const gstinInput = document.getElementById("gstin");
+
+    if (gstinInput) {
+        gstinInput.addEventListener("input", function () {
+            this.value = this.value.toUpperCase().replace(/\s/g, '');
+        });
+    }
+
+    // State code - only 2 digits
+    const stateCodeInput = document.getElementById("business_state_code");
+
+    if (stateCodeInput) {
+        stateCodeInput.addEventListener("input", function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 2);
+        });
+    }
+
+    // GST enabled label
+    const gstEnabled = document.getElementById("gst_enabled");
+    const gstEnabledLabel = document.querySelector('label[for="gst_enabled"]');
+
+    if (gstEnabled && gstEnabledLabel) {
+        gstEnabled.addEventListener("change", function () {
+            gstEnabledLabel.textContent = this.checked ? "Enabled" : "Disabled";
+        });
+    }
+
+});
+</script>
+
+{% endblock %}

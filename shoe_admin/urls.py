@@ -96,4 +96,6 @@ urlpatterns = [
     path('product-categories/',views.admin_product_categories, name='admin_product_categories'),
     path('admin/all-products/',views.admin_all_products,name='admin_all_products'),
     path('admin/product-detail/<int:pk>/',views.admin_product_detail,name='admin_product_detail'),
+    # gst settings 
+    path('gst-settings/', views.gst_settings, name='gst_settings'),
 ] 

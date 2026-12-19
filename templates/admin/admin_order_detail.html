@@ -353,21 +353,15 @@
     <!-- HEADER -->
     <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3 px-4 flex-wrap gap-2">
 
-        <div class="d-flex align-items-center gap-3">
-            <div class="d-flex align-items-center justify-content-center rounded-3"
-                 style="width:40px;height:40px;background:#eff6ff;color:#2563eb;">
-                <i class="fas fa-box-open fs-5"></i>
-            </div>
-
-            <div>
-                <h5 class="mb-0 fw-bold text-body-emphasis">
-                    Product Extra Charges
-                </h5>
-                <small class="text-body-tertiary">
-                    Additional products added to this order
-                </small>
-            </div>
-        </div>
+        <div class="d-flex align-items-center gap-2">
+    <div>
+        <h5 class="mb-0 fw-bold text-body-emphasis">
+            <i class="fas fa-box-open me-2 text-primary"></i>
+            Product Extra Charges
+        </h5>
+ 
+    </div>
+</div>
 
         <span class="badge rounded-pill px-3 py-2"
               style="background:#eff6ff;color:#2563eb;font-size:11px;">
@@ -425,10 +419,6 @@
                         <td class="ps-4 py-3">
                             <div class="d-flex align-items-center gap-3">
 
-                                <div class="d-flex align-items-center justify-content-center rounded-2 flex-shrink-0"
-                                     style="width:36px;height:36px;background:#f1f5f9;color:#64748b;">
-                                    <i class="fas fa-box" style="font-size:14px;"></i>
-                                </div>
 
                                 <div>
                                     <div class="fw-semibold text-body-emphasis"
@@ -1601,6 +1591,30 @@
                 <p class="text-body fw-semibold mb-0">Services :</p>
                 <p class="text-body-emphasis fw-bold mb-0">₹{{ service_subtotal|floatformat:2 }}</p>
               </div>
+              {% if gst_enabled %}
+<div class="d-flex justify-content-between mb-2">
+    <p class="text-body fw-semibold mb-0">
+        Total Tax ({{ gst_rate }}%) :
+    </p>
+    <p class="text-body-emphasis fw-semibold mb-0">
+        ₹{{ gst_amount|floatformat:2 }}
+    </p>
+</div>
+
+<div class="d-flex justify-content-between mb-2" style="margin-left:15%; font-size: 10px;">
+    <p class="text-body-secondary mb-0" style="font-size: 13px;">
+        CGST ({{ half_gst_rate }}%)
+    </p>
+
+</div>
+
+<div class="d-flex justify-content-between mb-2" style="margin-left:15%; font-size: 10px;">
+    <p class="text-body-secondary mb-0" style="font-size: 13px;">
+        SGST ({{ half_gst_rate }}%)
+    </p>
+
+</div>
+{% endif %}
               {% if order.delivery_charge %}
               <div class="d-flex justify-content-between mb-2">
                 <p class="text-body fw-semibold mb-0">Delivery charge :</p>

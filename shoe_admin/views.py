@@ -7,7 +7,7 @@ import zipfile
 from django.http import HttpResponse,StreamingHttpResponse,JsonResponse
 from django.conf import settings
 from django.db.models import Sum, Count, Q
-from decimal import Decimal
+from decimal import Decimal ,ROUND_HALF_UP
 from django.core.paginator import Paginator
 from django.utils import timezone
 from datetime import timedelta
@@ -3063,6 +3063,64 @@ def admin_order_detail(request, pk):
         service_subtotal = Decimal('0')
         order_items = []
 
+    # ==========================================
+    # GST CALCULATION FOR ADMIN ORDER DETAIL
+    # Same calculation as SC Bill
+    # ==========================================
+
+    gst_enabled = False
+    gst_rate = Decimal('0.00')
+    gst_amount = Decimal('0.00')
+    half_gst_rate = Decimal('0.00')
+    cgst_amount = Decimal('0.00')
+    sgst_amount = Decimal('0.00')
+
+    gst_settings = GSTSettings.objects.first()
+
+    if gst_settings and gst_settings.gst_enabled:
+
+        gst_enabled = True
+
+        gst_rate = Decimal(str(gst_settings.default_gst_rate))
+
+        # Service subtotal + delivery charge
+        gst_base_amount = (
+            service_subtotal +
+            (order.delivery_charge or Decimal('0.00'))
+        )
+
+        if gst_settings.price_includes_gst:
+
+            # GST already included in amount
+            gst_amount = (
+                gst_base_amount * gst_rate /
+                (Decimal('100') + gst_rate)
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+        else:
+
+            # GST is added separately
+            gst_amount = (
+                gst_base_amount * gst_rate / Decimal('100')
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+        half_gst_rate = gst_rate / Decimal('2')
+
+        cgst_amount = (
+            gst_amount / Decimal('2')
+        ).quantize(
+            Decimal('0.01'),
+            rounding=ROUND_HALF_UP
+        )
+
+        sgst_amount = gst_amount - cgst_amount   
+
     transaction_total = (
         order.transactions.aggregate(
             t=Sum('amount')
@@ -3240,6 +3298,12 @@ def admin_order_detail(request, pk):
             'extra_charges': extra_charges,
             'product_extra_charges': product_extra_charges,
             'product_extra_total': product_extra_total,
+            'gst_enabled': gst_enabled,
+            'gst_rate': gst_rate,
+            'gst_amount': gst_amount,
+            'half_gst_rate': half_gst_rate,
+            'cgst_amount': cgst_amount,
+            'sgst_amount': sgst_amount,
         }
     )
 
@@ -4930,4 +4994,49 @@ def admin_product_detail(request, pk):
             'is_service_centre_products': source == 'service_centre',
             'back_url': back_url,
         }
+    )    
+
+def gst_settings(request):
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+    gst_settings = GSTSettings.objects.first()
+    if not gst_settings:
+        gst_settings = GSTSettings()
+    if request.method == 'POST':
+        gst_enabled = request.POST.get('gst_enabled') == 'on'
+        gstin = request.POST.get('gstin', '').strip().upper()
+        business_state = request.POST.get('business_state', '').strip()
+        business_state_code = request.POST.get('business_state_code', '').strip()
+        default_gst_rate = request.POST.get('default_gst_rate', '').strip()
+        price_includes_gst = request.POST.get('price_includes_gst') == 'on'
+        if not business_state or not business_state_code or not default_gst_rate:
+            messages.error(request, 'Please fill all required fields.')
+            return redirect('gst_settings')
+        if gstin and len(gstin) != 15:
+            messages.error(request, 'GSTIN must contain exactly 15 characters.')
+            return redirect('gst_settings')
+        try:
+            gst_rate = Decimal(default_gst_rate)
+
+            if gst_rate < 0 or gst_rate > 100:
+                messages.error(request, 'GST rate must be between 0 and 100.')
+                return redirect('gst_settings')
+        except Exception:
+            messages.error(request, 'Please enter a valid GST rate.')
+            return redirect('gst_settings')
+        gst_settings.gst_enabled = gst_enabled
+        gst_settings.gstin = gstin
+        gst_settings.business_state = business_state
+        gst_settings.business_state_code = business_state_code
+        gst_settings.default_gst_rate = gst_rate
+        gst_settings.price_includes_gst = price_includes_gst
+        gst_settings.save()
+        messages.success(request, 'GST Settings updated successfully.')
+        return redirect('gst_settings')
+
+    return render(
+        request,
+        'admin/admin_gst_settings.html',
+        {'gst_settings': gst_settings}
     )    

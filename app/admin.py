@@ -21,5 +21,11 @@ admin.site.register(ContactEnquiry_db)
 admin.site.register(SCStatusUpdate_db)
 admin.site.register(OrderRefund_db)
 admin.site.register(ActivityLog_db)
+admin.site.register(SCStatusVideo_db)
+admin.site.register(MonthlyPayout_db)
+admin.site.register(ProductCategory_db)
+admin.site.register(Product_db)
+admin.site.register(ExtraCharge_db)
+admin.site.register(GSTSettings)
 
 # Register your models here.

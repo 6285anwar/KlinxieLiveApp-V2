@@ -363,6 +363,31 @@
             <span class="text-gray-500">Services Total</span>
             <span class="font-medium">₹{{ subtotal }}</span>
           </div>
+          {% if gst_enabled %}
+<div class="flex justify-between text-sm">
+    <span class="text-gray-500">
+        Total Tax ({{ gst_rate }}%)
+    </span>
+    <span class="font-medium">
+        ₹{{ gst_amount|floatformat:2 }}
+    </span>
+</div>
+
+<div class="flex justify-between text-xs pl-3" style="margin-left:8%; font-size: 10px;">
+    <span class="text-gray-400">
+        CGST ({{ half_gst_rate }}%)
+    </span>
+
+</div>
+
+<div class="flex justify-between text-xs pl-3" style="margin-left:8%; font-size: 10px;">
+    <span class="text-gray-400">
+        SGST ({{ half_gst_rate }}%)
+    </span>
+   
+</div>
+{% endif %}
+          
           {% if order.delivery_charge > 0 %}
           <div class="flex justify-between text-sm">
             <span class="text-gray-500">Delivery Charge</span>

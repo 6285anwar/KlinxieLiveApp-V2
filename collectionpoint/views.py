@@ -6,11 +6,7 @@ from django.db.models import Sum
 from django.views.decorators.csrf import csrf_exempt
 from django.conf import settings
 from app.utils import log_activity
-from app.models import (
-    CollectionPoint_db, ServiceOrder_db, Scanner_db, Service_db,
-    Category_db, Customer_db, ServiceOrderItem_db, ServiceOrderMedia_db,
-    OrderStatusLog_db, PaymentTransaction_db, Store_db,
-)
+from app.models import *
 from decimal import Decimal, ROUND_HALF_UP
 import json, hmac, hashlib
 
@@ -59,7 +55,43 @@ def calculate_razorpay_fee(base_amount):
     grand_total = (amount + fee + gst_on_fee).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     return fee, gst_on_fee, grand_total
 
+def calculate_business_gst(base_amount):
+    base_amount = Decimal(str(base_amount)).quantize(
+        Decimal('0.01'),
+        rounding=ROUND_HALF_UP
+    )
 
+    gst_settings = GSTSettings.objects.first()
+
+    gst_amount = Decimal('0.00')
+    grand_total = base_amount
+    gst_rate = Decimal('0.00')
+
+    if gst_settings and gst_settings.gst_enabled:
+        gst_rate = Decimal(str(gst_settings.default_gst_rate))
+
+        if gst_settings.price_includes_gst:
+            gst_amount = (
+                base_amount * gst_rate /
+                (Decimal('100') + gst_rate)
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            grand_total = base_amount
+
+        else:
+            gst_amount = (
+                base_amount * gst_rate / Decimal('100')
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            grand_total = base_amount + gst_amount
+
+    return gst_rate, gst_amount, grand_total
 # ─────────────────────────────────────────────────────────────────────────────
 # 1. CP QR LANDING PAGE
 # ─────────────────────────────────────────────────────────────────────────────
@@ -165,29 +197,111 @@ def cp_customer_lookup(request):
 def cp_scan_payment_create(request):
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required.'}, status=405)
+
     try:
-        data         = json.loads(request.body)
-        amount_paise = int(data.get('amount', 0))
-        receipt      = str(data.get('receipt', 'cp_order'))[:40]
+        data = json.loads(request.body)
+
+        service_ids = data.get('service_ids', [])
+
+        if not service_ids:
+            return JsonResponse({
+                'error': 'Please select at least one service.'
+            }, status=400)
+
+        try:
+            submitted_ids = {int(s) for s in service_ids}
+        except (ValueError, TypeError):
+            return JsonResponse({
+                'error': 'Invalid service selection.'
+            }, status=400)
+
+        selected_services = Service_db.objects.filter(
+            id__in=submitted_ids,
+            status=True
+        )
+
+        valid_ids = set(
+            selected_services.values_list('id', flat=True)
+        )
+
+        if valid_ids != submitted_ids:
+            return JsonResponse({
+                'error': 'Invalid service selection.'
+            }, status=400)
+
+        services_subtotal = sum(
+            (
+                Decimal(str(service.service_price))
+                for service in selected_services
+            ),
+            Decimal('0.00')
+        )
+
+        # Delivery charge received from the order form
+        try:
+            delivery_charge = Decimal(
+                str(data.get('delivery_charge', '0') or '0')
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+        except Exception:
+            return JsonResponse({
+                'error': 'Invalid delivery charge.'
+            }, status=400)
+
+        if delivery_charge < 0:
+            return JsonResponse({
+                'error': 'Invalid delivery charge.'
+            }, status=400)
+
+        base_total = services_subtotal + delivery_charge
+
+        # Business GST
+        gst_rate, gst_amount, grand_total = calculate_business_gst(
+            base_total
+        )
+
+        amount_paise = int(
+            (grand_total * 100).quantize(
+                Decimal('1'),
+                rounding=ROUND_HALF_UP
+            )
+        )
 
         if amount_paise <= 0:
-            return JsonResponse({'error': 'Amount must be greater than zero.'}, status=400)
+            return JsonResponse({
+                'error': 'Amount must be greater than zero.'
+            }, status=400)
 
-        client   = get_razorpay_client()
+        client = get_razorpay_client()
+
         rz_order = client.order.create({
-            'amount':          amount_paise,
-            'currency':        'INR',
-            'receipt':         receipt,
+            'amount': amount_paise,
+            'currency': 'INR',
+            'receipt': 'cp_new_order',
             'payment_capture': 1,
         })
+
         return JsonResponse({
-            'id':       rz_order['id'],
-            'amount':   rz_order['amount'],
+            'id': rz_order['id'],
+            'amount': rz_order['amount'],
             'currency': rz_order['currency'],
-            'key':      settings.RAZORPAY_KEY_ID,
+            'key': settings.RAZORPAY_KEY_ID,
+
+            'services_subtotal': str(services_subtotal),
+            'delivery_charge': str(delivery_charge),
+            'base_total': str(base_total),
+
+            'gst_rate': str(gst_rate),
+            'gst_amount': str(gst_amount),
+            'grand_total': str(grand_total),
         })
+
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({
+            'error': str(e)
+        }, status=500)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -692,7 +806,10 @@ def cp_qr_new_order(request, cp_code):
 
         rz_fee = Decimal('0.00')
         rz_gst = Decimal('0.00')
-        grand_total = base_total
+
+        gst_rate, business_gst_amount, grand_total = calculate_business_gst(
+            base_total
+        )
 
         paid_now = Decimal('0.00')
 
@@ -803,11 +920,11 @@ def cp_qr_new_order(request, cp_code):
             notes=(
                 f'Services: ₹{services_subtotal} | '
                 f'Delivery: ₹{delivery_charge} | '
+                f'Business GST ({gst_rate}%): ₹{business_gst_amount} | '
                 f'Gateway Fee: ₹{rz_fee} | '
                 f'GST on Fee: ₹{rz_gst} | '
                 f'Payment Method: {payment_method}'
             ),
-
             total_amount=grand_total,
 
             advance_amount=paid_now,

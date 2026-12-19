@@ -2239,12 +2239,29 @@ async function initiateOnlinePayment() {
                 'X-CSRFToken': getCsrf()
             },
             body: JSON.stringify({
-                amount: Math.round(amount * 100),
+                service_ids: Array.from(
+                    document.querySelectorAll('input[name="service_id"]:checked')
+                ).map(cb => cb.value),
+                delivery_charge: document.querySelector('[name="delivery_charge"]')?.value || '0',
                 receipt: 'cp_new_order'
             })
         });
 
         const razorpayOrder = await response.json();
+        
+        grandTotal = parseFloat(razorpayOrder.grand_total || 0);
+
+        document.getElementById('sum-total').textContent =
+            '₹' + grandTotal.toFixed(2);
+
+        document.getElementById('ps-grand').textContent =
+            '₹' + grandTotal.toFixed(2);
+
+        document.getElementById('ps-paying-now').textContent =
+            '₹' + grandTotal.toFixed(2);
+
+        document.getElementById('hid_advance_amount').value =
+            grandTotal.toFixed(2);
 
         if (!response.ok || razorpayOrder.error) {
             throw new Error(

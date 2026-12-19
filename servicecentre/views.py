@@ -7,7 +7,7 @@ from django.core.paginator import Paginator
 from django.http import JsonResponse, HttpResponse , Http404
 from urllib.parse import urlparse, parse_qs
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 import json, csv
 import uuid
 from app.models import *
@@ -2138,34 +2138,160 @@ def sc_order_detail(request, pk):
         )
     )
 
+    # ==========================================
     # EXTRA CHARGE HISTORY
+    # ==========================================
+
     extra_charge_logs = order.status_logs.filter(
         note__startswith='SC_EXTRA_CHARGE:'
     ).order_by('-created_at')
 
-    extra_charges = ExtraCharge_db.objects.filter(
-        order=order
-    ).filter(
-        Q(product__isnull=True) |
-        Q(product__isnull=False, is_sent_to_customer=True)
-    ).select_related('product').order_by('-created_at')
 
-    # All product charges: Draft + Sent
+    # MANUAL EXTRA CHARGES ONLY
+    extra_charges = ExtraCharge_db.objects.filter(
+        order=order,
+        product__isnull=True
+    ).order_by('-created_at')
+
+
+    # ALL PRODUCT CHARGES: DRAFT + SENT
     product_extra_charges = ExtraCharge_db.objects.filter(
         order=order,
         product__isnull=False
     ).select_related('product').order_by('-created_at')
+
+
+    # SENT PRODUCT CHARGES ONLY
+    sent_product_charges = product_extra_charges.filter(
+        is_sent_to_customer=True
+    )
+    sent_product_total = sum((charge.amount or Decimal('0.00')
+        for charge in sent_product_charges
+            ),Decimal('0.00')
+    )
+
+
+        # ==========================================
+    # COMBINED BILL ITEMS
+    # ==========================================
+
+    bill_items = []
+
+    # 1. SERVICE ITEMS
+    for item in order_items:
+        bill_items.append({
+            'name': (
+                item.service.get_service_name_display()
+                if item.service else 'Service'
+            ),
+            'quantity': item.quantity,
+            'amount': item.total_price or Decimal('0.00'),
+        })
+
+    # 2. MANUAL EXTRA CHARGES
+    for charge in extra_charges:
+        bill_items.append({
+            'name': charge.reason or 'Extra Charge',
+            'quantity': 1,
+            'amount': charge.amount or Decimal('0.00'),
+        })
+
+    # 3. SENT PRODUCT CHARGES
+    for charge in sent_product_charges:
+        bill_items.append({
+            'name': charge.product_name or (
+                charge.product.name if charge.product else 'Product'
+            ),
+            'quantity': charge.quantity or 1,
+            'amount': charge.amount or Decimal('0.00'),
+        })
+
+    # ==========================================
+    # BILL SUBTOTAL
+    # Service + Manual Extra + Sent Products
+    # ==========================================
+
+    subtotal = sum(
+        (item['amount'] for item in bill_items),
+        Decimal('0.00')
+    )
+
+    # ==========================================
+    # GST CALCULATION FOR BILL
+    # ==========================================
+
+    gst_enabled = False
+    gst_rate = Decimal('0.00')
+    gst_amount = Decimal('0.00')
+    half_gst_rate = Decimal('0.00')
+    cgst_amount = Decimal('0.00')
+    sgst_amount = Decimal('0.00')
+
+    gst_settings = GSTSettings.objects.first()
+
+    if gst_settings and gst_settings.gst_enabled:
+
+        gst_enabled = True
+        gst_rate = Decimal(str(gst_settings.default_gst_rate))
+
+        # GST on complete bill subtotal
+        gst_base_amount = subtotal
+
+        if gst_settings.price_includes_gst:
+
+            gst_amount = (
+                gst_base_amount * gst_rate /
+                (Decimal('100') + gst_rate)
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            # GST already included in subtotal
+            bill_grand_total = subtotal
+
+        else:
+
+            gst_amount = (
+                gst_base_amount * gst_rate / Decimal('100')
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            bill_grand_total = subtotal + gst_amount
+
+        half_gst_rate = gst_rate / Decimal('2')
+
+        cgst_amount = (
+            gst_amount / Decimal('2')
+        ).quantize(
+            Decimal('0.01'),
+            rounding=ROUND_HALF_UP
+        )
+
+        sgst_amount = gst_amount - cgst_amount
+
+    else:
+        bill_grand_total = subtotal   
+
+
+    # ==========================================
+    # PRODUCT TOTALS
+    # ==========================================
 
     # Draft products waiting to be sent
     draft_product_charges = product_extra_charges.filter(
         is_sent_to_customer=False
     )
 
+    # Sent products total
     product_extra_total = sum(
-        (charge.amount for charge in product_extra_charges),
+        (charge.amount for charge in sent_product_charges),
         Decimal('0.00')
     )
 
+    # Draft products total
     draft_product_total = sum(
         (charge.amount for charge in draft_product_charges),
         Decimal('0.00')
@@ -2198,7 +2324,13 @@ def sc_order_detail(request, pk):
             'status_logs': order.status_logs.order_by('-created_at'),
             'call_logs': order.call_logs.order_by('-called_at'),
             'call_status_choices': CallLog_db.CALL_STATUS_CHOICES,
-            'subtotal': sum(i.total_price for i in order_items),
+            'subtotal': subtotal,
+            'gst_enabled': gst_enabled,
+            'gst_rate': gst_rate,
+            'gst_amount': gst_amount,
+            'half_gst_rate': half_gst_rate,
+            'cgst_amount': cgst_amount,
+            'sgst_amount': sgst_amount,
             'delivery_charge': order.delivery_charge,
             'grand_total': grand_total,
             'amount_paid': amount_paid,
@@ -2220,8 +2352,12 @@ def sc_order_detail(request, pk):
             'active_products': active_products,
             'product_extra_charges': product_extra_charges,
             'product_extra_total': product_extra_total,
+            'sent_product_charges': sent_product_charges,
+            'sent_product_total': sent_product_total,
             'draft_product_charges': draft_product_charges,
             'draft_product_total': draft_product_total,
+            'bill_items': bill_items,
+            'bill_grand_total': bill_grand_total,
         }
     )
 
@@ -2918,9 +3054,9 @@ def sc_categories(request):
                     category_code=f'TEMP-{uuid.uuid4().hex}',
                     description=description,
                     status=status,
-                    created_by='service_centre'
+                    created_by='service_centre',
+                    service_centre=sc
                 )
-
                 category.category_code = f'C{category.id:03d}S{sc.id}'
                 category.save(update_fields=['category_code'])
 
@@ -3035,7 +3171,8 @@ def sc_all_products(request):
                         stock=stock,
                         price=price,
                         category=category,
-                        created_by='service_centre'
+                        created_by='service_centre',
+                        service_centre=sc
                     )
 
                     messages.success(request, 'Product added successfully.')

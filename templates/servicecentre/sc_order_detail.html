@@ -783,7 +783,121 @@
     </div>
 </div>
 
+<!-- SENT PRODUCT CHARGES -->
+<div class="card mb-4 shadow-sm border-0">
 
+    <div class="card-header bg-white border-bottom py-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="mb-0 fw-bold">
+                
+                Sent Product Charges
+            </h5>
+
+            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">
+                {{ sent_product_charges.count }} Products
+            </span>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr class="small text-uppercase text-muted">
+                        <th class="ps-3">Product</th>
+                        <th class="text-center">Qty</th>
+                        <th class="text-end">Unit Price</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-center">Payment</th>
+                        <th class="text-end pe-3">Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for charge in sent_product_charges %}
+                    <tr>
+
+                        <td class="ps-3">
+                            <div class="fw-semibold text-dark">
+                                {{ charge.product_name|default:charge.product.name }}
+                            </div>
+
+                            {% if charge.reason %}
+                            <small class="text-muted">
+                                {{ charge.reason }}
+                            </small>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-center">
+                            {{ charge.quantity|default:1 }}
+                        </td>
+
+                        <td class="text-end">
+                            ₹{{ charge.unit_price|floatformat:2 }}
+                        </td>
+
+                        <td class="text-end fw-bold">
+                            ₹{{ charge.amount|floatformat:2 }}
+                        </td>
+
+                        <td class="text-center">
+                            <span class="badge rounded-pill px-3 py-2
+                                {% if charge.payment_status == 'Paid' %}
+                                    bg-success
+                                {% elif charge.payment_status == 'Pending' %}
+                                    bg-warning text-dark
+                                {% else %}
+                                    bg-secondary
+                                {% endif %}">
+                                {{ charge.payment_status|default:"Pending" }}
+                            </span>
+                        </td>
+
+                        <td class="text-end pe-3 small text-muted">
+                            {{ charge.created_at|date:"d M Y" }}<br>
+                            {{ charge.created_at|date:"h:i A" }}
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            <i class="fa fa-box-open fa-2x d-block mb-2 opacity-25"></i>
+                            No product charges sent yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+
+                
+{% if sent_product_charges %}
+<tfoot>
+    <tr>
+        <th colspan="3" class="text-end">
+            Total Product Charges
+        </th>
+        <th class="text-end text-primary fs-5">
+            ₹{{ sent_product_total|floatformat:2 }}
+        </th>
+        <th colspan="2"></th>
+    </tr>
+</tfoot>
+{% endif %}
+                
+
+            </table>
+
+        </div>
+    </div>
+
+</div>
+<!-- END SENT PRODUCT CHARGES -->
 
 
 
@@ -1238,6 +1352,22 @@
                         <span class="text-muted">Grand Total</span>
                         <strong>₹{{ grand_total|floatformat:2 }}</strong>
                     </div>
+                    {% if gst_enabled %}
+    <div class="d-flex justify-content-between mb-2 small">
+        <span class="text-muted">Total Tax ({{ gst_rate }}%)</span>
+        <strong>₹{{ gst_amount|floatformat:2 }}</strong>
+    </div>
+
+    <div class="d-flex justify-content-between mb-2 small ps-3" style="margin-left:8%; font-size: 10px;">
+        <span class="text-muted">CGST ({{ half_gst_rate }}%)</span>
+     
+    </div>
+
+    <div class="d-flex justify-content-between mb-2 small ps-3" style="margin-left:8%; font-size: 10px;">
+        <span class="text-muted">SGST ({{ half_gst_rate }}%)</span>
+       
+    </div>
+{% endif %}
 
                     <div class="d-flex justify-content-between mb-2 small">
                         <span class="text-muted">Amount Paid</span>
@@ -1371,54 +1501,46 @@
 
 <!-- EXISTING EXTRA CHARGES -->
 <div class="card mb-4 shadow-sm border-0">
+
     <div class="card-header bg-white border-bottom py-3">
         <h5 class="mb-0 fw-bold">
             <i class="fa fa-receipt me-2 text-primary"></i>
             Added Extra Charges
-            <span class="badge bg-primary ms-2">{{ extra_charges|length }}</span>
+            <span class="badge bg-primary ms-2">
+                {{ extra_charges.count }}
+            </span>
         </h5>
     </div>
+
     <div class="card-body">
+
         {% for charge in extra_charges %}
+
         <div class="border rounded-3 p-3 mb-3">
+
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
                 <h6 class="text-primary fw-bold mb-0">
                     <i class="fa fa-plus-circle me-1"></i>
-                    {% if charge.product_id or charge.product_name %}
-                        Product Extra Charge
-                    {% else %}
-                        Extra Charge
-                    {% endif %}
+                    Extra Charge
                 </h6>
-                <span class="badge {% if charge.payment_status == 'Paid' %}bg-success{% elif charge.payment_status == 'Pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+
+                <span class="badge
+                    {% if charge.payment_status == 'Paid' %}
+                        bg-success
+                    {% elif charge.payment_status == 'Pending' %}
+                        bg-warning text-dark
+                    {% else %}
+                        bg-secondary
+                    {% endif %}">
                     {{ charge.payment_status|default:"Pending" }}
                 </span>
+
             </div>
 
-            {% if charge.product_id or charge.product_name %}
-            <h6 class="fw-bold mt-3 mb-2">
-                <i class="fa fa-box me-1"></i>
-                {{ charge.product_name|default:charge.product.name }}
-            </h6>
-            <div class="row g-2 mb-2">
-                <div class="col-4">
-                    <small class="text-muted d-block">Quantity</small>
-                    <strong>{{ charge.quantity }}</strong>
-                </div>
-                <div class="col-4">
-                    <small class="text-muted d-block">Unit Price</small>
-                    <strong>₹{{ charge.unit_price|floatformat:2 }}</strong>
-                </div>
-                <div class="col-4">
-                    <small class="text-muted d-block">Total</small>
-                    <strong>₹{{ charge.amount|floatformat:2 }}</strong>
-                </div>
-            </div>
-            {% else %}
             <h5 class="fw-bold mt-3 mb-2">
                 ₹{{ charge.amount|floatformat:2 }}
             </h5>
-            {% endif %}
 
             {% if charge.reason %}
             <p class="text-muted small mb-2">
@@ -1431,13 +1553,18 @@
                 <i class="fa fa-calendar me-1"></i>
                 {{ charge.created_at|date:"d M Y, h:i A" }}
             </small>
+
         </div>
+
         {% empty %}
+
         <div class="text-center py-4 text-muted">
             <i class="fa fa-receipt fa-2x mb-2 d-block opacity-25"></i>
             <p class="mb-0">No extra charges added.</p>
         </div>
+
         {% endfor %}
+
     </div>
 </div>
 
@@ -1814,7 +1941,6 @@
     </div><!-- /row -->
 </div><!-- /container -->
 
-
 <div id="printBill">
 
     <!-- APP LOGO & SERVICE CENTRE DETAILS -->
@@ -1840,8 +1966,7 @@
                 </p>
 
                 <p>Phone: {{ centre.operator_phone }}</p>
-
-                <b>GST : 32AAMCK6795M1ZQ</b>
+                <p><b>GST : 32AAMCK6795M1ZQ</b></p>
 
             {% endif %}
 
@@ -1859,6 +1984,7 @@
     <!-- ORDER ID & DATE -->
     <div style="display:flex; justify-content:space-between; align-items:center;">
 
+
         <div>
             <h4 style="margin-bottom:5px;">
                 {{ order.order_id }}
@@ -1871,6 +1997,7 @@
                 {{ order.created_at|date:"d-m-Y" }}
                 <small>{{ order.created_at|date:"h:i A" }}</small>
             </h4>
+            
         </div>
 
     </div>
@@ -1878,8 +2005,7 @@
     <hr>
 
     <!-- CUSTOMER INFORMATION -->
-
-<table class="w-100">
+    <table class="w-100">
         <tr>
             <td>
                 <b>{{ order.customer.customer_name|upper }}</b>
@@ -1891,7 +2017,6 @@
     </table>
 
     <hr>
-
     <!-- SERVICE DETAILS -->
 
     <table width="100%" cellspacing="0" cellpadding="6">
@@ -1904,46 +2029,63 @@
             </tr>
         </thead>
 
-        <tbody>
-            {% for item in order_items %}
-            <tr>
-                <td>{{ item.service|default:"N/A" }}</td>
-                <td align="center">{{ item.quantity }}</td>
-                <td align="right">₹{{ item.total_price|floatformat:2 }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
+ <tbody>
+    {% for item in bill_items %}
+    <tr>
+        <td>{{ item.name }}</td>
+        <td align="center">{{ item.quantity }}</td>
+        <td align="right">
+            ₹{{ item.amount|floatformat:2 }}
+        </td>
+    </tr>
+    {% endfor %}
+</tbody>
+
 
     </table>
 
     <hr>
 
     <!-- AMOUNT DETAILS -->
-    <p>
-        <b>Subtotal:</b>
-        <span style="float:right;">₹{{ subtotal|floatformat:2 }}</span>
-    </p>
+<p>
+    <b>Subtotal:</b>
+    <span style="float:right;">
+        ₹{{ subtotal|floatformat:2 }}
+    </span>
+</p>
 
-    {% for charge in extra_charges %}
-        <p>
-            <b>Extra Charge:</b>
-            <span style="float:right;">
-                ₹{{ charge.amount|floatformat:2 }}
-            </span>
-        </p>
+{% if gst_enabled %}
 
-        <p>
-            <b>Reason:</b> {{ charge.reason }}
-        </p>
-    {% endfor %}
+<p style="margin-bottom:2px;">
+    <b>Total Tax ({{ gst_rate }}%)</b>
+    <span style="float:right;">
+        ₹{{ gst_amount|floatformat:2 }}
+    </span>
+</p>
 
-    <hr>
+<div style="margin-left:8%; line-height:1.3; margin-bottom:5px; font-size:9px;">
+    <div>
+        CGST ({{ half_gst_rate|floatformat:"-2" }}%)
+       
+    </div>
 
-    <!-- GRAND TOTAL -->
-    <h3>
-        GRAND TOTAL:
-        <span style="float:right;">₹{{ grand_total|floatformat:2 }}</span>
-    </h3>
+    <div>
+        SGST ({{ half_gst_rate|floatformat:"-2" }}%)
+      
+    </div>
+</div>
+
+{% endif %}
+
+<hr>
+
+<!-- GRAND TOTAL -->
+<h3>
+    GRAND TOTAL:
+    <span style="float:right;">
+        ₹{{ bill_grand_total|floatformat:2 }}
+    </span>
+</h3>
 
     {% if order.special_instructions %}
         <hr>
@@ -2237,34 +2379,25 @@ function printBill() {
 
                 @page {
                     size: 80mm auto;
-                    margin: 5px;
+                    margin: 3mm;
                 }
-
 
                 * {
                     box-sizing: border-box;
                 }
 
-                html, body {
-                    width: 80mm;
-                    margin: 0;
-                    padding: 0;
-                }
-
                 body {
+                    width: 74mm;
+                    margin: 0 auto;
+                    padding: 0;
                     font-family: Arial, sans-serif;
-                    font-size: 11px;
+                    font-size: 12px;
                     color: #000;
-                    line-height: 1.3;
+                    line-height: 1.4;
                 }
 
-                #printBill {
-    width: 74mm;
-    margin: 0;
-    padding: 2mm 0;
-    height: auto;
-    min-height: 0;
-}
+                }
+
                 img {
                     max-width: 100%;
                     height: auto;
@@ -2275,18 +2408,18 @@ function printBill() {
                 }
 
                 h3 {
-                    font-size: 15px;
-                    margin: 4px 0;
+                    font-size: 16px;
+                    margin: 5px 0;
                 }
 
                 h4 {
-                    font-size: 12px;
-                    margin: 3px 0;
+                    font-size: 13px;
+                    margin: 5px 0;
                 }
 
                 p {
                     margin: 3px 0;
-                    font-size: 11px;
+                    font-size: 12px;
                 }
 
                 table {
@@ -2296,9 +2429,9 @@ function printBill() {
                 }
 
                 th, td {
-                    padding: 3px 1px;
-                    font-size: 10px;
-                    overflow-wrap: anywhere;
+                    padding: 5px 2px;
+                    font-size: 11px;
+                    overflow-wrap: break-word;
                 }
 
                 th:first-child,
@@ -2322,21 +2455,26 @@ function printBill() {
                 hr {
                     border: 0;
                     border-top: 1px dashed #000;
-                    margin: 5px 0;
+                    margin: 7px 0;
+                }
+
+                #printBill > h3 {
+                    font-size: 15px;
                 }
 
                 @media print {
-                    html, body {
-                        width: 80mm;
-                        margin: 0;
-                        padding: 0;
+                    body {
+                        width: 74mm;
+                        margin: 0 auto;
                     }
 
                     #printBill {
-                        width: 74mm;
+                        page-break-inside: auto;
+                        display: block;
                     }
 
                     tr, img {
+                        page-break-inside: avoid;
                         break-inside: avoid;
                     }
                 }
@@ -2346,7 +2484,9 @@ function printBill() {
         </head>
 
         <body>
-            ${billElement.outerHTML}
+            <div id="printBill">
+                ${billElement.innerHTML}
+            </div>
         </body>
         </html>
     `);

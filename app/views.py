@@ -1340,6 +1340,60 @@ def order_detail(request, order_id):
     subtotal = sum(
         item['total'] for item in items
     )
+    # ==========================================
+    # GST CALCULATION - SAME AS SC BILL
+    # ==========================================
+
+    gst_enabled = False
+    gst_rate = Decimal('0.00')
+    gst_amount = Decimal('0.00')
+    half_gst_rate = Decimal('0.00')
+    cgst_amount = Decimal('0.00')
+    sgst_amount = Decimal('0.00')
+
+    gst_settings = GSTSettings.objects.first()
+
+    if gst_settings and gst_settings.gst_enabled:
+
+        gst_enabled = True
+
+        gst_rate = Decimal(str(gst_settings.default_gst_rate))
+
+        # Service subtotal + delivery charge
+        gst_base_amount = (
+            subtotal +
+            (order.delivery_charge or Decimal('0.00'))
+        )
+
+        if gst_settings.price_includes_gst:
+
+            gst_amount = (
+                gst_base_amount * gst_rate /
+                (Decimal('100') + gst_rate)
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+        else:
+
+            gst_amount = (
+                gst_base_amount * gst_rate / Decimal('100')
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+        half_gst_rate = gst_rate / Decimal('2')
+
+        cgst_amount = (
+            gst_amount / Decimal('2')
+        ).quantize(
+            Decimal('0.01'),
+            rounding=ROUND_HALF_UP
+        )
+
+        sgst_amount = gst_amount - cgst_amount
 
     # ==========================================
     # PAYMENT HISTORY
@@ -1407,21 +1461,12 @@ def order_detail(request, order_id):
         )['total'] or Decimal('0.00')
     )
 
-    # ==========================================
     # COMBINED PAYMENT CALCULATION
-    # ==========================================
-
     balance = order.balance_due or Decimal('0.00')
-
-    total_extra_pending = (
-        normal_extra_total + pending_product_total
-    )
-
-    total_payable = balance + total_extra_pending
-
+    total_extra_pending = Decimal('0.00')
+    total_payable = balance
     # ==========================================
     # COMBINED RAZORPAY ORDER
-    # ==========================================
 
     razorpay_order_id = ''
     razorpay_key_id = ''
@@ -1497,6 +1542,12 @@ def order_detail(request, order_id):
             'items': items,
             'subtotal': subtotal,
             'steps': steps,
+            'gst_enabled': gst_enabled,
+            'gst_rate': gst_rate,
+            'gst_amount': gst_amount,
+            'half_gst_rate': half_gst_rate,
+            'cgst_amount': cgst_amount,
+            'sgst_amount': sgst_amount,
 
             # PAYMENT HISTORY
             'transactions': transactions,
@@ -1539,23 +1590,16 @@ def order_detail(request, order_id):
             ),
         }
     )
-
 # ── 3. RAZORPAY VERIFY ────────────────────────────────────────────────────────
-
-
-
 @csrf_exempt
 def razorpay_verify(request):
-
     if request.method != 'POST':
         return JsonResponse({
             'success': False,
             'message': 'POST required.'
         }, status=405)
-
     try:
         import json
-
         from decimal import Decimal
         from django.db import transaction
         from django.db.models import Sum
@@ -1780,9 +1824,7 @@ def razorpay_verify(request):
                     Decimal('0.00')
                 )
 
-                expected_total = (
-                    base_balance + normal_total + product_total
-                )
+                expected_total = base_balance
 
                 razorpay_order_amount = int(
                     rz_order.get('amount', 0)

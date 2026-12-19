@@ -1,59 +1,92 @@
-# 18-12-2026
-app/models.py
+# 18-12-2026 & 19-12-206
+>>app/models.py
+<!-- Updated -->
 class ExtraCharge_db(models.Model): (put below the product_db)
-# new added
+<!-- new Added -->
 class ProductCategory_db(models.Model):
 class Product_db(models.Model):
-app/views.py
+class GSTSettings(models.Model):
+
+
+>>app/admin.py<!-- Updated -->
+>>app/views.py
+<!-- Updated -->
 order_detail()
 razorpay_verify()
-servicecentre/urls.py
-# new added
-    path('categories/', views.sc_categories, name='sc_categories'),
-    path('products/', views.sc_all_products, name='sc_all_products'),
-    path('products/<int:pk>/',views.sc_product_detail,name='sc_product_detail'),
-    path('reports/products/', views.sc_product_reports, name='sc_product_reports'),
-servicecentre/views.py
-sc_order_detail()
-# new added
+
+>>collectionpoin/views.py
+<!-- Updated -->
+def cp_scan_payment_create(request):
+def cp_qr_new_order(request, cp_code):
+<!-- new Added -->
+def calculate_business_gst(base_amount):
+
+>>servicecentre/urls.py
+<!-- new Added -->
+path('categories/', views.sc_categories, name='sc_categories'),
+path('products/', views.sc_all_products, name='sc_all_products'),
+path('products/<int:pk>/',views.sc_product_detail,name='sc_product_detail'),
+path('reports/products/', views.sc_product_reports, name='sc_product_reports'),
+
+>>servicecentre/views.py
+<!-- Updated -->
+sc_order_detail(request, pk)
+<!-- new Added -->
 def sc_product_reports(request):
 def sc_product_detail(request, pk):
 def sc_all_products(request):
 def sc_categories(request):
-shoe_admin/urls.py
-    path('product-categories/',views.admin_product_categories, name='admin_product_categories'),
-    path('admin/all-products/',views.admin_all_products,name='admin_all_products'),
-    path('admin/product-detail/<int:pk>/',views.admin_product_detail,name='admin_product_detail'),
-shoe_admin/views.py
+
+>>shoe_admin/urls.py
+<!-- new Added -->
+path('product-categories/',views.admin_product_categories,name='admin_product_categories'),
+path('admin/all-products/',views.admin_all_products,name='admin_all_products'),
+path('admin/product-detail/<int:pk>/',views.admin_product_detail,name='admin_product_detail'),
+
+>>shoe_admin/views.py
+<!-- Updated -->
 admin_order_detail()
 admin_record_payment()
-# new added
+<!-- new Added -->
 def admin_product_detail(request, pk):
 def admin_all_products(request):
 def admin_product_categories(request):
-store/views.py
-store_order_detail()
+def gst_settings(request):
+
+>>store/views.py
+<!-- Updated -->
+def store_order_detail(request, order_id):
+
+<!-- Updated -->
 templates/admin/admin_navbar.html
 templates/admin/admin_order_detail.html
 templates/order_detail.html
 templates/servicecentre/sc_navbar.html
 templates/servicecentre/sc_order_detail.html
 templates/store/store_order_detail.html
-# new added templates
+templates/cp/cp_qr_new_order.html
+
+<!-- new Added -->
+>admin
 templates/admin/admin_all_products.html
 templates/admin/admin_product_categories.html
 templates/admin/admin_product_detail.html
+templates/admin/admin_gst_settings.html
+>service center
 templates/servicecentre/sc_all_products.html
 templates/servicecentre/sc_categories.html
 templates/servicecentre/sc_product_detail.html
 templates/servicecentre/sc_product_reports.html
+
+
+
 
 # 12/12/2026
 servicecentre/views.py
    def delivery_indiapost(request, order_id):
 
 servicecentre/urls.py
-    path(
+path(
 'delivery-indiapost/<str:order_id>/',
 views.delivery_indiapost,
 name='delivery_indiapost'

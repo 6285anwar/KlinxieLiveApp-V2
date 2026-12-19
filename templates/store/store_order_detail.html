@@ -620,32 +620,17 @@
 <div class="card shadow-sm border-0 mb-4"
      style="border-radius:12px; overflow:hidden;">
 
-    <!-- HEADER -->
-    <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3 px-4 flex-wrap gap-2">
+   <!-- HEADER -->
+<div class="detail-card-header">
+    <i class="fas fa-box-open"></i>
+    Product Extra Charges
 
-        <div class="d-flex align-items-center gap-3">
-            <div class="d-flex align-items-center justify-content-center rounded-3"
-                 style="width:40px;height:40px;background:#eff6ff;color:#2563eb;">
-                <i class="fas fa-box-open fs-5"></i>
-            </div>
-
-            <div>
-                <h5 class="mb-0 fw-bold text-body-emphasis">
-                    Product Extra Charges
-                </h5>
-                <small class="text-body-tertiary">
-                    Additional products added to this order
-                </small>
-            </div>
-        </div>
-
-        <span class="badge rounded-pill px-3 py-2"
-              style="background:#eff6ff;color:#2563eb;font-size:11px;">
-            {{ product_extra_charges|length }} Products
-        </span>
-
-    </div>
-
+    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+          style="font-size:11px; border-radius:20px; padding:3px 10px;
+                 text-transform:none; letter-spacing:0;">
+        {{ product_extra_charges|length }} Products
+    </span>
+</div>
     <!-- TABLE -->
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -994,6 +979,34 @@
                         {% endif %}
                     </span>
                 </div>
+              {% if gst_enabled %}
+    <div class="info-row">
+        <span class="info-label">
+            Total Tax ({{ gst_rate }}%)
+        </span>
+        <span class="info-value">
+            &#8377;{{ gst_amount|floatformat:2 }}
+        </span>
+    </div>
+
+    <div class="info-row">
+        <span class="info-label" style="padding-left:16px; font-size:12px;">
+            CGST ({{ half_gst_rate }}%)
+        </span>
+        <span class="info-value" style="font-size:12px;">
+            &#8377;{{ cgst_amount|floatformat:2 }}
+        </span>
+    </div>
+
+    <div class="info-row">
+        <span class="info-label" style="padding-left:16px; font-size:12px;">
+            SGST ({{ half_gst_rate }}%)
+        </span>
+        <span class="info-value" style="font-size:12px;">
+            &#8377;{{ sgst_amount|floatformat:2 }}
+        </span>
+    </div>
+{% endif %}
 
                 {% if order.gateway_fee > 0 %}
                 <div class="info-row">
@@ -1181,15 +1194,17 @@
 <!-- EXISTING EXTRA CHARGES -->
 <div class="card mb-4 shadow-sm border-0">
 
-    <div class="card-header bg-white border-bottom py-3">
-        <h5 class="mb-0 fw-bold">
-            <i class="fa fa-receipt me-2 text-primary"></i>
-            Added Extra Charges
-            <span class="badge bg-primary ms-2">
-                {{ extra_charges|length }}
-            </span>
-        </h5>
-    </div>
+    <!-- HEADER -->
+<div class="detail-card-header">
+    <i class="fa fa-receipt"></i>
+    Added Extra Charges
+
+    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+          style="font-size:11px; border-radius:20px; padding:3px 10px;
+                 text-transform:none; letter-spacing:0;">
+        {{ extra_charges|length }} Charges
+    </span>
+</div>
 
     <div class="card-body">
 
@@ -1535,46 +1550,62 @@
             </tr>
         </thead>
 
-        <tbody>
-            {% for item in order_items %}
-            <tr>
-                <td>{{ item.service|default:"N/A" }}</td>
-                <td align="center">{{ item.quantity }}</td>
-                <td align="right">₹{{ item.total_price|floatformat:2 }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
+  <tbody>
+    {% for item in bill_items %}
+    <tr>
+        <td>{{ item.name }}</td>
+        <td align="center">{{ item.quantity }}</td>
+        <td align="right">
+            ₹{{ item.amount|floatformat:2 }}
+        </td>
+    </tr>
+    {% endfor %}
+</tbody>
 
     </table>
 
     <hr>
 
     <!-- AMOUNT DETAILS -->
-    <p>
-        <b>Subtotal:</b>
-        <span style="float:right;">₹{{ services_subtotal|floatformat:2 }}</span>
-    </p>
+<p>
+    <b>Subtotal:</b>
+    <span style="float:right;">
+        ₹{{ subtotal|floatformat:2 }}
+    </span>
+</p>
 
-    {% for charge in extra_charges %}
-        <p>
-            <b>Extra Charge:</b>
-            <span style="float:right;">
-                ₹{{ charge.amount|floatformat:2 }}
-            </span>
-        </p>
+{% if gst_enabled %}
 
-        <p>
-            <b>Reason:</b> {{ charge.reason }}
-        </p>
-    {% endfor %}
+<p style="margin-bottom:2px;">
+    <b>Total Tax ({{ gst_rate }}%)</b>
+    <span style="float:right;">
+        ₹{{ gst_amount|floatformat:2 }}
+    </span>
+</p>
 
-    <hr>
+<div style="margin-left:8%; line-height:1.3; margin-bottom:5px; font-size:9px;">
+    <div>
+        CGST ({{ half_gst_rate|floatformat:"-2" }}%)
+       
+    </div>
 
-    <!-- GRAND TOTAL -->
-    <h3>
-        GRAND TOTAL:
-        <span style="float:right;">₹{{ grand_total|floatformat:2 }}</span>
-    </h3>
+    <div>
+        SGST ({{ half_gst_rate|floatformat:"-2" }}%)
+      
+    </div>
+</div>
+
+{% endif %}
+
+<hr>
+
+<!-- GRAND TOTAL -->
+<h3>
+    GRAND TOTAL:
+    <span style="float:right;">
+        ₹{{ bill_grand_total|floatformat:2 }}
+    </span>
+</h3>
 
     {% if order.special_instructions %}
         <hr>

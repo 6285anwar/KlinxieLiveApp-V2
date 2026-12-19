@@ -1092,6 +1092,60 @@ def store_order_detail(request, order_id):
         ),
         Decimal("0.00"),
     )
+    # ==========================================
+    # GST CALCULATION
+    # ==========================================
+
+    gst_enabled = False
+    gst_rate = Decimal("0.00")
+    gst_amount = Decimal("0.00")
+    half_gst_rate = Decimal("0.00")
+    cgst_amount = Decimal("0.00")
+    sgst_amount = Decimal("0.00")
+
+    gst_settings = GSTSettings.objects.first()
+
+    if gst_settings and gst_settings.gst_enabled:
+
+        gst_enabled = True
+
+        gst_rate = Decimal(str(gst_settings.default_gst_rate))
+
+        # Service Subtotal + Delivery Charge
+        gst_base_amount = (
+            services_subtotal
+            + (order.delivery_charge or Decimal("0.00"))
+        )
+
+        if gst_settings.price_includes_gst:
+
+            gst_amount = (
+                gst_base_amount * gst_rate /
+                (Decimal("100") + gst_rate)
+            ).quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
+            )
+
+        else:
+
+            gst_amount = (
+                gst_base_amount * gst_rate / Decimal("100")
+            ).quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
+            )
+
+        half_gst_rate = gst_rate / Decimal("2")
+
+        cgst_amount = (
+            gst_amount / Decimal("2")
+        ).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
+        sgst_amount = gst_amount - cgst_amount
 
     transactions = list(
         order.transactions.all().order_by(
@@ -1165,10 +1219,110 @@ def store_order_detail(request, order_id):
         else "Store"
     )
 
-    # EXTRA CHARGES - MANUAL
+    # EXTRA CHARGES - MANUAL + SENT PRODUCTS
     extra_charges = order.extra_charges.filter(
         product__isnull=True
     ).order_by('-created_at')
+    # ==========================================
+    # COMBINED BILL ITEMS
+    # SERVICE + MANUAL EXTRA + SENT PRODUCTS
+    # ==========================================
+
+    bill_items = []
+
+    # 1. SERVICE ITEMS
+    for item in services:
+        bill_items.append({
+            'name': item['name'],
+            'quantity': item['quantity'],
+            'amount': item['subtotal'] or Decimal('0.00'),
+        })
+
+    # 2. MANUAL EXTRA CHARGES + SENT PRODUCTS
+    for charge in extra_charges:
+
+        if charge.product_id:
+            item_name = charge.product_name or (
+                charge.product.name if charge.product else 'Product'
+            )
+            quantity = charge.quantity or 1
+        else:
+            item_name = charge.reason or 'Extra Charge'
+            quantity = 1
+
+        bill_items.append({
+            'name': item_name,
+            'quantity': quantity,
+            'amount': charge.amount or Decimal('0.00'),
+        })
+
+    # ==========================================
+    # BILL SUBTOTAL
+    # ==========================================
+
+    subtotal = sum(
+        (item['amount'] for item in bill_items),
+        Decimal('0.00')
+    )
+
+    # ==========================================
+    # GST CALCULATION FOR BILL
+    # ==========================================
+
+    gst_enabled = False
+    gst_rate = Decimal('0.00')
+    gst_amount = Decimal('0.00')
+    half_gst_rate = Decimal('0.00')
+    cgst_amount = Decimal('0.00')
+    sgst_amount = Decimal('0.00')
+
+    bill_grand_total = subtotal
+
+    gst_settings = GSTSettings.objects.first()
+
+    if gst_settings and gst_settings.gst_enabled:
+
+        gst_enabled = True
+
+        gst_rate = Decimal(str(gst_settings.default_gst_rate))
+
+        # GST on complete bill subtotal
+        gst_base_amount = subtotal
+
+        if gst_settings.price_includes_gst:
+
+            gst_amount = (
+                gst_base_amount * gst_rate /
+                (Decimal('100') + gst_rate)
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            bill_grand_total = subtotal
+
+        else:
+
+            gst_amount = (
+                gst_base_amount * gst_rate / Decimal('100')
+            ).quantize(
+                Decimal('0.01'),
+                rounding=ROUND_HALF_UP
+            )
+
+            bill_grand_total = subtotal + gst_amount
+
+        half_gst_rate = gst_rate / Decimal('2')
+
+        cgst_amount = (
+            gst_amount / Decimal('2')
+        ).quantize(
+            Decimal('0.01'),
+            rounding=ROUND_HALF_UP
+        )
+
+        sgst_amount = gst_amount - cgst_amount
+
 
     # PRODUCT EXTRA CHARGES
     product_extra_charges = order.extra_charges.filter(
@@ -1217,6 +1371,15 @@ def store_order_detail(request, order_id):
         "extra_charges": extra_charges,
         "product_extra_charges": product_extra_charges,
         "product_extra_total": product_extra_total,
+        "gst_enabled": gst_enabled,
+        "gst_rate": gst_rate,
+        "gst_amount": gst_amount,
+        "half_gst_rate": half_gst_rate,
+        "cgst_amount": cgst_amount,
+        "sgst_amount": sgst_amount,
+        "bill_items": bill_items,
+        "subtotal": subtotal,
+        "bill_grand_total": bill_grand_total,
     }
 
     return render(
