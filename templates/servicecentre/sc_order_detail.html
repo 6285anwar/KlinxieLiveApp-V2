@@ -180,7 +180,7 @@
 
                     </div>
 
-{% if is_ready_for_delivery and order.order_status != 'Cancelled' %}
+{% if is_ready_for_delivery and order.order_status != 'Cancelled' and order.ready_delivery_method == 'india_post_pickup' %}
     <!-- TRACKING DETAILS CARD -->
     <div class="card mb-3">
         <div class="card-header">
@@ -223,7 +223,7 @@
         </div>
     </div>
 {% endif %}
-{% if is_ready_for_delivery and order.order_status != 'Cancelled' %}
+{% if is_ready_for_delivery and order.order_status != 'Cancelled' and order.ready_delivery_method == 'india_post_pickup' %}
 
 <a href="{% url 'delivery_indiapost' order.order_id %}"
    class="text-decoration-none">
@@ -428,7 +428,93 @@
                             </div>
                         </div>
                     </form>
+<!-- READY FOR DELIVERY METHOD MODAL -->
+<div class="modal fade"
+     id="deliveryMethodModal"
+     tabindex="-1"
+     aria-labelledby="deliveryMethodModalLabel"
+     aria-hidden="true">
 
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="deliveryMethodModalLabel">
+                    Select Delivery Method
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <p class="text-muted">
+                    Select how the customer will receive the completed product.
+                </p>
+
+                <div class="delivery-method-options">
+
+                    <label class="delivery-method-option d-flex align-items-start gap-3 border rounded-3 p-3 mb-3">
+                        <input type="radio"
+                               name="ready_delivery_method"
+                               value="service_centre_pickup"
+                               class="form-check-input mt-1">
+
+                        <div>
+                            <strong>Service Centre Pickup</strong>
+                            <small class="d-block text-muted">
+                                Customer collects the product directly from the service centre.
+                            </small>
+                        </div>
+                    </label>
+
+                    <label class="delivery-method-option d-flex align-items-start gap-3 border rounded-3 p-3">
+                        <input type="radio"
+                               name="ready_delivery_method"
+                               value="india_post_pickup"
+                               class="form-check-input mt-1">
+
+                        <div>
+                            <strong>India Post Pickup</strong>
+                            <small class="d-block text-muted">
+                                Product will be delivered through India Post.
+                            </small>
+                        </div>
+                    </label>
+
+                </div>
+
+                <div id="deliveryMethodError"
+                     class="text-danger small mt-2"
+                     style="display:none;">
+                    Please select a delivery method.
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-light"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <button type="button"
+                        class="btn btn-primary"
+                        id="confirmDeliveryMethodBtn">
+                    Continue
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
                     <!-- STATUS VIDEO QR MODAL (separate from product media and scanner QR) -->
                     <div id="statusVideoModal" class="status-video-modal" aria-hidden="true">
                         <div class="status-video-modal-card">
@@ -2601,8 +2687,112 @@ function scEl(id) {
     return document.getElementById(id);
 }
 
+
+async function createStatusVideoUpload(selected, deliveryMethod = '') {
+
+    if (statusVideoCreating) return;
+
+    statusVideoCreating = true;
+
+    const submitButton = scForm.querySelector('button[type="submit"]');
+    const continueButton = scEl('confirmDeliveryMethodBtn');
+
+    if (submitButton) submitButton.disabled = true;
+    if (continueButton) continueButton.disabled = true;
+
+    try {
+        const body = new FormData();
+        body.append('status', selected);
+
+        // Send delivery method only for Ready for Delivery.
+        if (selected === 'ready_for_delivery') {
+            body.append('delivery_method', deliveryMethod);
+        }
+
+        const noteInput = scEl('scNoteInput');
+
+        if (noteInput && noteInput.value.trim()) {
+            body.append('note', noteInput.value.trim());
+        }
+
+        const csrfInput = scForm.querySelector('[name="csrfmiddlewaretoken"]');
+
+        const response = await fetch("{% url 'sc_create_status_video_token' order.pk %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfInput ? csrfInput.value : '',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: body
+        });
+
+        const contentType = response.headers.get('content-type') || '';
+
+        if (!contentType.includes('application/json')) {
+            const responseText = await response.text();
+            console.error('QR API response:', response.status, responseText);
+            throw new Error(`QR request failed (${response.status}). Check Console.`);
+        }
+
+        const data = await response.json();
+
+        if (!response.ok || !data.upload_url || !data.qr_url) {
+            throw new Error(data.error || 'Could not create upload link.');
+        }
+
+        if (statusTokenInput) {
+            statusTokenInput.value = data.token || '';
+        }
+
+        const title = scEl('statusVideoTitle');
+        const qr = scEl('statusVideoQR');
+        const directForm = scEl('statusVideoDirectUploadForm');
+        const fileInput = scEl('statusVideoDirectFile');
+        const uploadButton = scEl('statusVideoDirectUploadBtn');
+        const uploadState = scEl('statusVideoUploadState');
+        const modal = scEl('statusVideoModal');
+
+        if (!title || !qr || !directForm || !fileInput ||
+            !uploadButton || !uploadState || !modal) {
+            throw new Error('Status video modal is incomplete. Check the modal HTML IDs.');
+        }
+
+        title.textContent = selected === 'order_received'
+            ? 'Order Received - Unboxing Video'
+            : 'Ready for Delivery - Packing Video';
+
+        qr.src = data.qr_url;
+        currentStatusVideoUploadUrl = data.upload_url;
+        directForm.action = data.direct_upload_url || data.upload_url;
+
+        fileInput.value = '';
+        fileInput.disabled = false;
+        uploadButton.disabled = false;
+        uploadButton.innerHTML = '<i class="fa fa-upload me-1"></i> Upload Video Here';
+
+        uploadState.textContent =
+            'Scan the QR, copy the upload link, or upload a video here. Status updates automatically after successful upload.';
+        uploadState.className = 'small text-muted mt-3';
+
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+
+    } catch (err) {
+        alert(err.message || 'Could not start video upload.');
+    } finally {
+        statusVideoCreating = false;
+
+        if (submitButton) submitButton.disabled = false;
+        if (continueButton) continueButton.disabled = false;
+    }
+}
+
+
+// Status form submit
 if (scForm && scStatusSelect) {
-    scForm.addEventListener('submit', async function (e) {
+
+    scForm.addEventListener('submit', function (e) {
+
         const selected = scStatusSelect.value;
 
         if (!selected) {
@@ -2613,6 +2803,7 @@ if (scForm && scStatusSelect) {
 
         if (selected === 'other') {
             const note = scEl('scNoteInput');
+
             if (!note || !note.value.trim()) {
                 e.preventDefault();
                 alert('Please add a note when selecting "Other".');
@@ -2621,8 +2812,6 @@ if (scForm && scStatusSelect) {
             }
         }
 
-        // These two statuses require a video. Open QR modal instead of
-        // saving the status immediately. The upload endpoint saves status.
         if (!['order_received', 'ready_for_delivery'].includes(selected)) {
             return;
         }
@@ -2630,87 +2819,91 @@ if (scForm && scStatusSelect) {
         e.preventDefault();
 
         if (statusVideoCreating) return;
-        statusVideoCreating = true;
 
-        const submitButton = scForm.querySelector('button[type="submit"]');
-        if (submitButton) submitButton.disabled = true;
+        // Ready for Delivery: ask for delivery method first.
+        if (selected === 'ready_for_delivery') {
 
-        try {
-            const body = new FormData();
-            body.append('status', selected);
+            const deliveryModal = scEl('deliveryMethodModal');
 
-            const noteInput = scEl('scNoteInput');
-            if (noteInput && noteInput.value.trim()) {
-                body.append('note', noteInput.value.trim());
+            if (!deliveryModal) {
+                alert('Delivery method modal not found.');
+                return;
             }
 
-            const csrfInput = scForm.querySelector('[name="csrfmiddlewaretoken"]');
-
-            const response = await fetch("{% url 'sc_create_status_video_token' order.pk %}", {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfInput ? csrfInput.value : '',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                body: body
-            });
-
-            const contentType = response.headers.get('content-type') || '';
-
-            if (!contentType.includes('application/json')) {
-                const responseText = await response.text();
-                console.error('QR API response:', response.status, responseText);
-                throw new Error(
-                    `QR request failed (${response.status}). Check Console for server response.`
-                );
+            if (!window.bootstrap || !bootstrap.Modal) {
+                alert('Bootstrap modal JavaScript is not loaded.');
+                return;
             }
 
-            const data = await response.json();
+            const modalInstance =
+                bootstrap.Modal.getOrCreateInstance(deliveryModal);
 
-            if (!response.ok || !data.upload_url || !data.qr_url) {
-                throw new Error(data.error || 'Could not create upload link.');
-            }
-
-            if (statusTokenInput) statusTokenInput.value = data.token || '';
-
-            const title = scEl('statusVideoTitle');
-            const qr = scEl('statusVideoQR');
-            const directForm = scEl('statusVideoDirectUploadForm');
-            const fileInput = scEl('statusVideoDirectFile');
-            const uploadButton = scEl('statusVideoDirectUploadBtn');
-            const uploadState = scEl('statusVideoUploadState');
-            const modal = scEl('statusVideoModal');
-
-            if (!title || !qr || !directForm || !fileInput || !uploadButton || !uploadState || !modal) {
-                throw new Error('Status video modal is incomplete. Check the modal HTML element IDs.');
-            }
-
-            title.textContent = selected === 'order_received'
-                ? 'Order Received - Unboxing Video'
-                : 'Ready for Delivery - Packing Video';
-
-            qr.src = data.qr_url;
-            currentStatusVideoUploadUrl = data.upload_url;
-            directForm.action = data.direct_upload_url || data.upload_url;
-            fileInput.value = '';
-            fileInput.disabled = false;
-            uploadButton.disabled = false;
-            uploadButton.innerHTML = '<i class="fa fa-upload me-1"></i> Upload Video Here';
-
-            uploadState.textContent = 'Scan the QR, copy the upload link, or upload a video here. Status updates automatically after successful upload.';
-            uploadState.className = 'small text-muted mt-3';
-
-            modal.classList.add('show');
-            modal.setAttribute('aria-hidden', 'false');
-
-        } catch (err) {
-            alert(err.message || 'Could not start video upload.');
-        } finally {
-            statusVideoCreating = false;
-            if (submitButton) submitButton.disabled = false;
+            modalInstance.show();
+            return;
         }
+
+        // Order Received: preserve existing video workflow.
+        createStatusVideoUpload(selected);
     });
 }
+
+
+// Delivery method Continue button
+const confirmDeliveryMethodBtn = scEl('confirmDeliveryMethodBtn');
+
+if (confirmDeliveryMethodBtn) {
+
+    confirmDeliveryMethodBtn.addEventListener('click', function () {
+
+        const selected = scStatusSelect ? scStatusSelect.value : '';
+
+        if (selected !== 'ready_for_delivery') {
+            alert('Please select Ready for Delivery first.');
+            return;
+        }
+
+        const checkedMethod = document.querySelector(
+            'input[name="ready_delivery_method"]:checked'
+        );
+
+        const error = scEl('deliveryMethodError');
+
+        if (!checkedMethod) {
+
+            if (error) error.style.display = 'block';
+
+            return;
+        }
+
+        if (error) error.style.display = 'none';
+
+        const deliveryMethod = checkedMethod.value;
+
+        const deliveryModal = scEl('deliveryMethodModal');
+
+        if (window.bootstrap && bootstrap.Modal && deliveryModal) {
+            bootstrap.Modal.getOrCreateInstance(deliveryModal).hide();
+        }
+
+        // Now create the video upload token with selected delivery method.
+        createStatusVideoUpload('ready_for_delivery', deliveryMethod);
+    });
+}
+
+
+// Hide delivery method error when user selects an option.
+document.querySelectorAll('input[name="ready_delivery_method"]').forEach(input => {
+
+    input.addEventListener('change', function () {
+
+        const error = scEl('deliveryMethodError');
+
+        if (error) error.style.display = 'none';
+
+    });
+
+});
+
 
 // Direct upload from the modal uses fetch and expects JSON.
 // On success, the existing order detail page is opened again with updated status.

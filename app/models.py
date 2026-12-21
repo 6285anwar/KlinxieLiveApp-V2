@@ -2,7 +2,10 @@ from django.db import models
 from django.utils.text import slugify
 from django.utils import timezone
 import uuid
-
+READY_DELIVERY_METHOD_CHOICES = [
+        ('service_centre_pickup', 'Service Centre Pickup'),
+        ('india_post_pickup', 'India Post Pickup'),
+    ]
 class Managers_db(models.Model):
     manager_id = models.CharField(max_length=150)
     username = models.CharField(max_length=150, unique=True)
@@ -244,6 +247,12 @@ class ServiceOrder_db(models.Model):
     cancellation_reason = models.TextField(blank=True, null=True)
     tracking_id = models.CharField(max_length=150, blank=True, null=True)
     tracking_url = models.URLField(max_length=500, blank=True, null=True)
+    ready_delivery_method = models.CharField(
+        max_length=30,
+        choices=READY_DELIVERY_METHOD_CHOICES,
+        blank=True,
+        null=True
+    )
 
     @property
     def grand_total(self):
@@ -378,8 +387,10 @@ class SCStatusVideo_db(models.Model):
     status = models.CharField(max_length=50)
     token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     note = models.TextField(blank=True, null=True)
-    video = models.FileField(
-        upload_to='sc_status_videos/%Y/%m/',
+    video = models.FileField(upload_to='sc_status_videos/%Y/%m/',blank=True,null=True)
+    delivery_method = models.CharField(
+        max_length=30,
+        choices=READY_DELIVERY_METHOD_CHOICES,
         blank=True,
         null=True
     )

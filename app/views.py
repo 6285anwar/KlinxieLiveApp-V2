@@ -1056,22 +1056,44 @@ ORDER_STEPS = ['Pending', 'Processing', 'Ready', 'Delivered']
 
 
 def build_steps(order):
+
     status = order.order_status
-    steps  = []
+    steps = []
+
+    # Map backend status to customer progress status
+    if status == 'Shipped':
+        status = 'Ready'
+
     if status == 'Cancelled':
         for label in ORDER_STEPS:
-            steps.append({'label': label, 'state': 'cancelled'})
+            steps.append({
+                'label': label,
+                'state': 'cancelled'
+            })
         return steps
-    for label in ORDER_STEPS:
-        idx        = ORDER_STEPS.index(label)
-        status_idx = ORDER_STEPS.index(status) if status in ORDER_STEPS else 0
+
+    status_idx = (
+        ORDER_STEPS.index(status)
+        if status in ORDER_STEPS
+        else 0
+    )
+
+    for idx, label in enumerate(ORDER_STEPS):
+
         if idx < status_idx:
             state = 'done'
-        elif label == status:
+
+        elif idx == status_idx:
             state = 'active'
+
         else:
             state = 'pending'
-        steps.append({'label': label, 'state': state})
+
+        steps.append({
+            'label': label,
+            'state': state
+        })
+
     return steps
 
 def authorize_order_session(request, order):

@@ -703,6 +703,7 @@ def sc_create_status_video_token(request, pk):
 
     status = request.POST.get('status', '').strip()
     note = request.POST.get('note', '').strip()
+    delivery_method = request.POST.get('delivery_method', '').strip()
 
     if status not in ('order_received', 'ready_for_delivery'):
         return JsonResponse({
@@ -710,11 +711,32 @@ def sc_create_status_video_token(request, pk):
             'error': 'Invalid status'
         }, status=400)
 
-    # Create a separate token for every upload attempt
+    # ==========================================
+    # VALIDATE DELIVERY METHOD
+    # ==========================================
+
+    if status == 'ready_for_delivery':
+
+        allowed_methods = dict(READY_DELIVERY_METHOD_CHOICES)
+
+        if delivery_method not in allowed_methods:
+            return JsonResponse({
+                'success': False,
+                'error': 'Please select a valid delivery method.'
+            }, status=400)
+
+    else:
+        delivery_method = None
+
+    # ==========================================
+    # CREATE A SEPARATE TOKEN FOR EVERY UPLOAD ATTEMPT
+    # ==========================================
+
     record = SCStatusVideo_db.objects.create(
         order=order,
         status=status,
-        note=note or None
+        note=note or None,
+        delivery_method=delivery_method
     )
 
     upload_url = request.build_absolute_uri(
@@ -738,6 +760,8 @@ def sc_create_status_video_token(request, pk):
     })
 
 from django.views.decorators.http import require_http_methods
+
+
 @require_http_methods(["GET", "POST"])
 def sc_status_video_upload(request, token):
 
@@ -898,6 +922,19 @@ def sc_status_video_upload(request, token):
                         locked
                     )
 
+                # ======================================
+                # VALIDATE DELIVERY METHOD
+                # ======================================
+
+                allowed_methods = dict(READY_DELIVERY_METHOD_CHOICES)
+
+                if locked.delivery_method not in allowed_methods:
+                    return upload_error(
+                        'Delivery method is missing. Please create a new upload link.',
+                        400,
+                        locked
+                    )
+
             # ======================================
             # SAVE VIDEO
             # ======================================
@@ -928,9 +965,11 @@ def sc_status_video_upload(request, token):
             if locked.status == 'ready_for_delivery':
 
                 order.order_status = 'Shipped'
+                order.ready_delivery_method = locked.delivery_method
 
                 order.save(update_fields=[
-                    'order_status'
+                    'order_status',
+                    'ready_delivery_method'
                 ])
 
                 OrderStatusLog_db.objects.create(
@@ -969,7 +1008,6 @@ def sc_status_video_upload(request, token):
             'Video upload failed. Please try again.',
             500
         )
-
 
 
 @sc_login_required
