@@ -284,6 +284,7 @@
     }
 </style>
 <!-- Header -->
+ 
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div>
         <ul class="breadcrumb mb-1">
@@ -291,9 +292,14 @@
             <li class="breadcrumb-item"><a href="{% url 'store_orders' %}">Orders</a></li>
             <li class="breadcrumb-item active fw-bold">{{ order.order_id }}</li>
         </ul>
+        {% with latest_sc_update=order.sc_status_updates.first %}
         <h1 class="page-header mb-0 d-flex align-items-center gap-2">
             Order #{{ order.order_id }}
-            {% if order.order_status == 'Delivered' %}
+            {% if latest_sc_update.status == 'completed' %}
+                <span class="badge-status bg-success bg-opacity-10 text-success">
+                    Completed
+                </span>
+            {% elif order.order_status == 'Delivered' %}
                 <span class="badge-status bg-success bg-opacity-10 text-success">Delivered</span>
             {% elif order.order_status == 'Processing' %}
                 <span class="badge-status bg-warning bg-opacity-10 text-warning">Processing</span>
@@ -314,6 +320,7 @@
                 {% endif %}
             {% endif %}
         </h1>
+        {% endwith %}
         <div class="text-muted fs-13px mt-1">
             <span class="badge bg-primary bg-opacity-10 text-primary me-2" style="font-size:11px; border-radius:20px; padding:4px 9px;">
                 <i class="fa fa-store me-1"></i> Store Order
@@ -539,20 +546,34 @@
                         {% with update=event.obj %}
                         <div class="tl-item">
                             <div class="tl-dot
-                                {% if update.status == 'delivered' %}done
+                                {% if update.status == 'delivered' or update.status == 'completed' %}done
                                 {% elif update.status == 'other' %}other
                                 {% else %}sc{% endif %}">
-                                {% if update.status == 'order_received' %}<i class="fa fa-inbox"></i>
-                                {% elif update.status == 'pickup_scheduled' %}<i class="fa fa-calendar-check"></i>
-                                {% elif update.status == 'shoes_collected' %}<i class="fa fa-box"></i>
-                                {% elif update.status == 'inspection' %}<i class="fa fa-magnifying-glass"></i>
-                                {% elif update.status == 'work_in_progress' %}<i class="fa fa-screwdriver-wrench"></i>
-                                {% elif update.status == 'finishing_polishing' %}<i class="fa fa-star"></i>
-                                {% elif update.status == 'quality_check' %}<i class="fa fa-clipboard-check"></i>
-                                {% elif update.status == 'ready_for_delivery' %}<i class="fa fa-truck-ramp-box"></i>
-                                {% elif update.status == 'delivered' %}<i class="fa fa-check-double"></i>
-                                {% else %}<i class="fa fa-comment-dots"></i>
+
+                                {% if update.status == 'order_received' %}
+                                    <i class="fa fa-inbox"></i>
+                                {% elif update.status == 'pickup_scheduled' %}
+                                    <i class="fa fa-calendar-check"></i>
+                                {% elif update.status == 'shoes_collected' %}
+                                    <i class="fa fa-box"></i>
+                                {% elif update.status == 'inspection' %}
+                                    <i class="fa fa-magnifying-glass"></i>
+                                {% elif update.status == 'work_in_progress' %}
+                                    <i class="fa fa-screwdriver-wrench"></i>
+                                {% elif update.status == 'finishing_polishing' %}
+                                    <i class="fa fa-star"></i>
+                                {% elif update.status == 'quality_check' %}
+                                    <i class="fa fa-clipboard-check"></i>
+                                {% elif update.status == 'completed' %}
+                                    <i class="fa fa-check-circle"></i>
+                                {% elif update.status == 'ready_for_delivery' %}
+                                    <i class="fa fa-truck-ramp-box"></i>
+                                {% elif update.status == 'delivered' %}
+                                    <i class="fa fa-check-double"></i>
+                                {% else %}
+                                    <i class="fa fa-comment-dots"></i>
                                 {% endif %}
+
                             </div>
                             <div class="tl-content">
                                 <div class="tl-title">

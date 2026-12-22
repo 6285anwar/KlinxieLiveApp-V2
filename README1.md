@@ -1,4 +1,4 @@
-# 21-12-2026
+# 21-12-2026 & 22-12-2026
 >>app/modals.py
 SCStatusUpdate_db
 SCStatusVideo_db
@@ -8,7 +8,12 @@ def build_steps(order):
 >>servicecentre
 def sc_create_status_video_token(request, pk):
 def sc_status_video_upload(request, token):
+def sc_order_detail(request, pk):
+
 templates/servicecentre/sc_order_detail.html
+templates/store/store_order_detail.html
+templates/order_detail.html
+templates/admin/admin_order_detail.html
 
 # 18-12-2026 & 19-12-206
 >>app/models.py

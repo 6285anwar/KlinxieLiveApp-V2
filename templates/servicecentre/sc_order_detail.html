@@ -399,7 +399,7 @@
                                     </option>
 
                                     {% for val, label in sc_status_choices %}
-                                        {% if val == 'order_received' or val == 'pickup_scheduled' or val == 'item_collected' or val == 'inspection' or val == 'work_in_progress' or val == 'finishing_polishing' or val == 'quality_check' or val == 'ready_for_delivery' or val == 'other' %}
+                                        {% if val == 'order_received' or val == 'pickup_scheduled' or val == 'item_collected' or val == 'inspection' or val == 'work_in_progress' or val == 'finishing_polishing' or val == 'quality_check' or val == 'completed' or val == 'ready_for_delivery' or val == 'other' %}
                                         <option value="{{ val }}">{{ label }}</option>
                                         {% endif %}
                                     {% endfor %}

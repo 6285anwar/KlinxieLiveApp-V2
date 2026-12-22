@@ -1647,7 +1647,7 @@ def sc_order_detail(request, pk):
             service_stage_values = {
                 'order_received', 'pickup_scheduled', 'item_collected',
                 'inspection', 'work_in_progress', 'finishing_polishing',
-                'quality_check', 'ready_for_delivery', 'other'
+                'quality_check','completed','ready_for_delivery', 'other'
             }
 
             if sc_status not in valid_statuses or sc_status not in service_stage_values:
@@ -1691,8 +1691,11 @@ def sc_order_detail(request, pk):
                     messages.error(request, 'Payment/approval is required before the Service Centre can start this order.')
                 return redirect('sc_order_detail', pk=pk)
 
-            if normalized_status in {'delivered', 'completed'}:
-                messages.error(request, 'Final completion is handled by Admin after the remaining payment is settled.')
+            if normalized_status == 'delivered':
+                messages.error(
+                    request,
+                    'Final delivery is handled by Admin.'
+                )
                 return redirect('sc_order_detail', pk=pk)
 
             SCStatusUpdate_db.objects.create(
@@ -1718,6 +1721,7 @@ def sc_order_detail(request, pk):
                 'work_in_progress': 'Processing',
                 'finishing_polishing': 'Processing',
                 'quality_check': 'Processing',
+                'completed': 'Completed',
                 'shipped': 'Shipped',
                 'cancelled': 'Cancelled'
             }

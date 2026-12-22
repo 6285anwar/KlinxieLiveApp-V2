@@ -497,11 +497,11 @@ class SCStatusUpdate_db(models.Model):
         ('work_in_progress',     'Work In Progress'),
         ('finishing_polishing',  'Finishing / Polishing'),
         ('quality_check',        'Quality Check'),
+        ('completed',            'Completed'), 
         ('ready_for_delivery',   'Ready for Delivery'),
         ('delivered',            'Delivered'),
         ('other',                'Other'),
     ]
- 
     order      = models.ForeignKey(
         'ServiceOrder_db',
         on_delete=models.CASCADE,

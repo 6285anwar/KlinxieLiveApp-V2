@@ -126,6 +126,7 @@
             <span class="px-3 py-1.5 rounded-full text-xs font-semibold
                 {% if order.order_status == 'Delivered' %}bg-green-100 text-green-700
                 {% elif order.order_status == 'Shipped' %}bg-cyan-100 text-cyan-700
+                {% elif order.order_status == 'Completed' %}bg-green-100 text-green-700
                 {% elif order.order_status == 'Processing' %}bg-amber-100 text-amber-700
                 {% elif order.order_status == 'Cancelled' %}bg-red-100 text-red-600
                 {% else %}bg-yellow-100 text-yellow-700{% endif %}">

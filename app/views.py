@@ -1060,8 +1060,18 @@ def build_steps(order):
     status = order.order_status
     steps = []
 
-    # Map backend status to customer progress status
-    if status == 'Shipped':
+    latest_sc_status = (
+        order.sc_status_updates
+        .order_by('-created_at')
+        .first()
+    )
+
+    # Completed → Customer Ready
+    if latest_sc_status and latest_sc_status.status == 'completed':
+        status = 'Ready'
+
+    # Existing Ready for Delivery workflow
+    elif status == 'Shipped':
         status = 'Ready'
 
     if status == 'Cancelled':
@@ -1082,10 +1092,8 @@ def build_steps(order):
 
         if idx < status_idx:
             state = 'done'
-
         elif idx == status_idx:
             state = 'active'
-
         else:
             state = 'pending'
 
