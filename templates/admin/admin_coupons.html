@@ -1,0 +1,1056 @@
+
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<style>
+    /* Coupon modal scrolling */
+    #addCouponModal .modal-content,
+    [id^="editCouponModal"] .modal-content {
+        max-height: calc(100vh - 3.5rem);
+        overflow: hidden;
+    }
+
+    .coupon-modal-form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .coupon-modal-form .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* Searchable service dropdown */
+    .service-multiselect {
+        position: relative;
+        width: 100%;
+    }
+
+    .service-select-trigger {
+        width: 100%;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+        background: var(--phoenix-emphasis-bg, #fff);
+        border: 1px solid var(--phoenix-border-color, #cbd0dd);
+        border-radius: 0.375rem;
+        padding: 0.625rem 0.75rem;
+        color: var(--phoenix-body-color, #31374a);
+        font-size: 0.875rem;
+    }
+
+    .service-select-trigger:hover {
+        border-color: var(--phoenix-primary, #3874ff);
+    }
+
+    .service-select-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        z-index: 1085;
+        background: var(--phoenix-emphasis-bg, #fff);
+        border: 1px solid var(--phoenix-border-color, #cbd0dd);
+        border-radius: 0.375rem;
+        box-shadow: 0 5px 18px rgba(0,0,0,0.12);
+        padding: 10px;
+    }
+
+    .service-select-menu.show {
+        display: block;
+    }
+
+    .service-options-list {
+        max-height: 190px;
+        overflow-y: auto;
+        margin-top: 8px;
+    }
+
+    .service-option {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--phoenix-body-color, #31374a);
+    }
+
+    .service-option:hover {
+        background: var(--phoenix-secondary-bg, #f1f3f9);
+    }
+
+    .service-option input {
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    .service-option span {
+        overflow-wrap: anywhere;
+    }
+
+    .service-empty {
+        padding: 10px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--phoenix-secondary-color, #6c757d);
+        display: none;
+    }
+</style>
+
+<nav class="mb-3" aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">Main</li>
+        <li class="breadcrumb-item active">Coupons</li>
+    </ol>
+</nav>
+
+<div class="mb-5">
+    <h2 class="text-bold text-body-emphasis">Coupons</h2>
+    <p class="text-body-tertiary">Manage discount coupons and promotional offers.</p>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+        title: "{{ message|escapejs }}",
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true
+    });
+});
+</script>
+{% endfor %}
+{% endif %}
+
+<div id="coupons">
+
+    <!-- Search and Filters -->
+    <div class="row align-items-center justify-content-between g-3 mb-4">
+
+        <div class="col-auto">
+            <form method="GET" class="d-flex flex-wrap gap-2"
+                  id="couponFilterForm">
+
+                <div class="search-box">
+                    <input
+                        class="form-control search-input"
+                        type="search"
+                        name="search"
+                        value="{{ search }}"
+                        placeholder="Search coupons"
+                        aria-label="Search coupons"
+                        autocomplete="off">
+
+                    <span class="fas fa-search search-box-icon"></span>
+                </div>
+
+                <select name="status" class="form-select" style="width:150px;">
+                    <option value="">All Status</option>
+                    <option value="active" {% if selected_status == 'active' %}selected{% endif %}>
+                        Active
+                    </option>
+                    <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>
+                        Inactive
+                    </option>
+                </select>
+
+            </form>
+        </div>
+
+        <div class="col-auto">
+            <button class="btn btn-primary" type="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#addCouponModal">
+                <span class="fas fa-plus me-2"></span>Add Coupon
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Coupon Table -->
+    <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+
+        <div class="table-responsive scrollbar ms-n1 ps-1">
+
+            <table class="table table-sm fs-9 mb-0 align-middle">
+
+                <thead>
+                    <tr>
+                        <th class="ps-3" style="min-width:150px;">COUPON CODE</th>
+                        <th style="min-width:180px;">TITLE</th>
+                        <th style="min-width:140px;">DISCOUNT</th>
+                        <th style="min-width:130px;">MIN ORDER</th>
+                        <th style="min-width:150px;">VALIDITY</th>
+                        <th style="min-width:100px;">USAGE</th>
+                        <th style="min-width:100px;">STATUS</th>
+                        <th class="text-center pe-3" style="min-width:160px;">ACTIONS</th>
+                    </tr>
+                </thead>
+
+                <tbody class="list">
+
+                    {% for coupon in coupons %}
+
+                    <tr class="hover-actions-trigger position-static">
+
+                        <td class="align-middle ps-3 py-3">
+                            <span class="badge badge-phoenix badge-phoenix-primary fs-9">
+                                {{ coupon.code }}
+                            </span>
+                        </td>
+
+                        <td class="align-middle py-3">
+                            <div class="fw-bold text-body-emphasis">
+                                {{ coupon.title }}
+                            </div>
+                            <div class="text-body-tertiary">
+                                {{ coupon.description|default:"—"|truncatechars:45 }}
+                            </div>
+                        </td>
+
+                        <td class="align-middle py-3">
+                            <span class="fw-semibold text-body-highlight">
+                                {% if coupon.discount_type == 'percentage' %}
+                                    {{ coupon.discount_value }}%
+                                {% else %}
+                                    ₹{{ coupon.discount_value }}
+                                {% endif %}
+                            </span>
+
+                            {% if coupon.max_discount %}
+                            <div class="text-body-tertiary">
+                                Max ₹{{ coupon.max_discount }}
+                            </div>
+                            {% endif %}
+                        </td>
+
+                        <td class="align-middle py-3">
+                            ₹{{ coupon.min_order_amount }}
+                        </td>
+
+                        <td class="align-middle py-3">
+                            <div>{{ coupon.start_date|date:"d M Y" }}</div>
+                            <div class="text-body-tertiary">
+                                to {{ coupon.expiry_date|date:"d M Y" }}
+                            </div>
+                        </td>
+
+                        <td class="align-middle py-3">
+                            {{ coupon.usages.count }}
+
+                            {% if coupon.total_usage_limit %}
+                                / {{ coupon.total_usage_limit }}
+                            {% else %}
+                                / Unlimited
+                            {% endif %}
+                        </td>
+
+                        <td class="align-middle py-3">
+                            {% if coupon.status == 'active' %}
+                                <span class="badge badge-phoenix badge-phoenix-success">
+                                    Active
+                                </span>
+                            {% else %}
+                                <span class="badge badge-phoenix badge-phoenix-danger">
+                                    Inactive
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td class="align-middle text-center white-space-nowrap pe-3 py-3">
+
+                            <div class="d-flex justify-content-center gap-2">
+
+                                <button type="button"
+                                        class="btn btn-sm btn-phoenix-primary px-2"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editCouponModal{{ coupon.id }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+
+                                <form method="POST"
+                                      action="{% url 'toggle_coupon_status' coupon.id %}">
+                                    {% csrf_token %}
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-phoenix-warning px-2"
+                                            title="Toggle status">
+                                        <i class="fas fa-power-off"></i>
+                                    </button>
+                                </form>
+
+                                <button type="button"
+                                        class="btn btn-sm btn-phoenix-danger px-2"
+                                        onclick="confirmCouponDelete('{% url 'delete_coupon' coupon.id %}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <div class="text-body-tertiary mb-2">
+                                <i class="fas fa-ticket-alt fs-3"></i>
+                            </div>
+
+                            <h5 class="text-body-emphasis">No coupons found</h5>
+
+                            <p class="text-body-tertiary mb-0">
+                                Create your first discount coupon.
+                            </p>
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ====================================== -->
+<!-- EDIT COUPON MODALS -->
+<!-- ====================================== -->
+
+{% for coupon in coupons %}
+
+<div class="modal fade"
+     id="editCouponModal{{ coupon.id }}"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content border">
+
+            <form method="POST"
+                  action="{% url 'update_coupon' coupon.id %}"
+                  class="coupon-modal-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header border-0 px-4 pt-4">
+
+                    <h4 class="mb-0">Edit Coupon</h4>
+
+                    <button class="btn-close"
+                            type="button"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body px-4">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Coupon Code</label>
+                            <input type="text"
+                                   name="code"
+                                   class="form-control"
+                                   value="{{ coupon.code }}"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Coupon Title</label>
+                            <input type="text"
+                                   name="title"
+                                   class="form-control"
+                                   value="{{ coupon.title }}"
+                                   required>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Description</label>
+                            <textarea name="description"
+                                      class="form-control"
+                                      rows="2">{{ coupon.description|default:'' }}</textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Discount Type</label>
+                            <select name="discount_type" class="form-select" required>
+                                <option value="percentage" {% if coupon.discount_type == 'percentage' %}selected{% endif %}>
+                                    Percentage
+                                </option>
+                                <option value="flat" {% if coupon.discount_type == 'flat' %}selected{% endif %}>
+                                    Flat Amount
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Discount Value</label>
+                            <input type="number"
+                                   name="discount_value"
+                                   class="form-control"
+                                   value="{{ coupon.discount_value }}"
+                                   min="0.01"
+                                   step="0.01"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Maximum Discount (₹)</label>
+                            <input type="number"
+                                   name="max_discount"
+                                   class="form-control"
+                                   value="{{ coupon.max_discount|default_if_none:'' }}"
+                                   min="0"
+                                   step="0.01">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Minimum Order Amount (₹)</label>
+                            <input type="number"
+                                   name="min_order_amount"
+                                   class="form-control"
+                                   value="{{ coupon.min_order_amount }}"
+                                   min="0"
+                                   step="0.01"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Customer Type</label>
+                            <select name="customer_type" class="form-select">
+                                <option value="all" {% if coupon.customer_type == 'all' %}selected{% endif %}>
+                                    All Customers
+                                </option>
+                                <option value="new" {% if coupon.customer_type == 'new' %}selected{% endif %}>
+                                    New Customers
+                                </option>
+                                <option value="existing" {% if coupon.customer_type == 'existing' %}selected{% endif %}>
+                                    Existing Customers
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Order Type</label>
+                            <select name="order_type" class="form-select">
+                                <option value="all" {% if coupon.order_type == 'all' %}selected{% endif %}>
+                                    All Orders
+                                </option>
+                                <option value="store" {% if coupon.order_type == 'store' %}selected{% endif %}>
+                                    Pickup Orders
+                                </option>
+                                <option value="home" {% if coupon.order_type == 'home' %}selected{% endif %}>
+                                    Delivery Orders
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Total Usage Limit</label>
+                            <input type="number"
+                                   name="total_usage_limit"
+                                   class="form-control"
+                                   value="{{ coupon.total_usage_limit|default_if_none:'' }}"
+                                   min="1"
+                                   placeholder="Unlimited">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Per Customer Limit</label>
+                            <input type="number"
+                                   name="per_customer_limit"
+                                   class="form-control"
+                                   value="{{ coupon.per_customer_limit }}"
+                                   min="1"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Start Date</label>
+                            <input type="date"
+                                   name="start_date"
+                                   class="form-control"
+                                   value="{{ coupon.start_date|date:'Y-m-d' }}"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Expiry Date</label>
+                            <input type="date"
+                                   name="expiry_date"
+                                   class="form-control"
+                                   value="{{ coupon.expiry_date|date:'Y-m-d' }}"
+                                   required>
+                        </div>
+
+                        <div class="col-12 mt-4">
+                            <h5 class="fw-bold mb-2">Advanced Settings</h5>
+                            <hr class="mt-0">
+                        </div>
+
+                        <!-- Specific Services -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Specific Services</label>
+
+                            <div class="service-multiselect"
+                                 data-service-dropdown>
+
+                                <button type="button"
+                                        class="service-select-trigger"
+                                        aria-expanded="false">
+                                    <span data-selected-text>Select services</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+
+                                <div class="service-select-menu">
+
+                                    <input type="search"
+                                           class="form-control form-control-sm"
+                                           placeholder="Search services..."
+                                           data-service-search
+                                           autocomplete="off">
+
+                                    <div class="service-options-list">
+
+                                        {% for service in services %}
+                                        <label class="service-option"
+                                               data-service-option>
+
+                                            <input type="checkbox"
+                                                   name="specific_services"
+                                                   value="{{ service.id }}"
+                                                   {% if service in coupon.specific_services.all %}checked{% endif %}>
+
+                                            <span>{{ service }}</span>
+
+                                        </label>
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <div class="service-empty">
+                                        No services found.
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <small class="text-body-tertiary">
+                                Leave empty for all services.
+                            </small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Status</label>
+
+                            <select name="status" class="form-select">
+                                <option value="active" {% if coupon.status == 'active' %}selected{% endif %}>
+                                    Active
+                                </option>
+                                <option value="inactive" {% if coupon.status == 'inactive' %}selected{% endif %}>
+                                    Inactive
+                                </option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer border-0 px-4 pb-4">
+
+                    <button class="btn btn-link text-danger"
+                            type="button"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button class="btn btn-primary px-4" type="submit">
+                        Update Coupon
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endfor %}
+
+
+<!-- ====================================== -->
+<!-- ADD COUPON MODAL -->
+<!-- ====================================== -->
+
+<div class="modal fade"
+     id="addCouponModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content border">
+
+            <form method="POST"
+                  action="{% url 'add_coupon' %}"
+                  class="coupon-modal-form">
+
+                {% csrf_token %}
+
+                <div class="modal-header px-4 pt-4 border-0">
+
+                    <h4 class="mb-0">Create New Coupon</h4>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal">
+                    </button>
+
+                </div>
+
+                <div class="modal-body px-4">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Coupon Code</label>
+                            <input class="form-control text-uppercase"
+                                   type="text"
+                                   name="code"
+                                   placeholder="e.g. FIRST20"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Coupon Title</label>
+                            <input class="form-control"
+                                   type="text"
+                                   name="title"
+                                   placeholder="Welcome Offer"
+                                   required>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Description</label>
+                            <textarea class="form-control"
+                                      name="description"
+                                      rows="2"
+                                      placeholder="Enter coupon description"></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Discount Type</label>
+                            <select class="form-select"
+                                    name="discount_type"
+                                    required>
+                                <option value="percentage">Percentage</option>
+                                <option value="flat">Flat Amount</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Discount Value</label>
+                            <input class="form-control"
+                                   type="number"
+                                   name="discount_value"
+                                   min="0.01"
+                                   step="0.01"
+                                   placeholder="Enter discount"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Maximum Discount (₹)</label>
+                            <input class="form-control"
+                                   type="number"
+                                   name="max_discount"
+                                   min="0"
+                                   step="0.01"
+                                   placeholder="Optional">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Minimum Order Amount (₹)</label>
+                            <input class="form-control"
+                                   type="number"
+                                   name="min_order_amount"
+                                   min="0"
+                                   step="0.01"
+                                   value="0"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Customer Type</label>
+                            <select class="form-select" name="customer_type">
+                                <option value="all">All Customers</option>
+                                <option value="new">New Customers</option>
+                                <option value="existing">Existing Customers</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Order Type</label>
+                            <select class="form-select" name="order_type">
+                                <option value="all">All Orders</option>
+                                <option value="store">Pickup Orders</option>
+                                <option value="home">Delivery Orders</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Total Usage Limit</label>
+                            <input class="form-control"
+                                   type="number"
+                                   name="total_usage_limit"
+                                   min="1"
+                                   placeholder="Leave empty for unlimited">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Per Customer Limit</label>
+                            <input class="form-control"
+                                   type="number"
+                                   name="per_customer_limit"
+                                   min="1"
+                                   value="1"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Start Date</label>
+                            <input class="form-control"
+                                   type="date"
+                                   name="start_date"
+                                   required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Expiry Date</label>
+                            <input class="form-control"
+                                   type="date"
+                                   name="expiry_date"
+                                   required>
+                        </div>
+
+                        <div class="col-12 mt-4">
+                            <h5 class="fw-bold mb-2">Advanced Settings</h5>
+                            <hr class="mt-0">
+                        </div>
+
+                        <!-- Specific Services -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Specific Services</label>
+
+                            <div class="service-multiselect"
+                                 data-service-dropdown>
+
+                                <button type="button"
+                                        class="service-select-trigger"
+                                        aria-expanded="false">
+                                    <span data-selected-text>Select services</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+
+                                <div class="service-select-menu">
+
+                                    <input type="search"
+                                           class="form-control form-control-sm"
+                                           placeholder="Search services..."
+                                           data-service-search
+                                           autocomplete="off">
+
+                                    <div class="service-options-list">
+
+                                        {% for service in services %}
+                                        <label class="service-option"
+                                               data-service-option>
+
+                                            <input type="checkbox"
+                                                   name="specific_services"
+                                                   value="{{ service.id }}">
+
+                                            <span>{{ service }}</span>
+
+                                        </label>
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <div class="service-empty">
+                                        No services found.
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <small class="text-body-tertiary">
+                                Leave empty for all services.
+                            </small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Status</label>
+
+                            <select class="form-select" name="status">
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer border-0 px-4 pb-4">
+
+                    <button type="button"
+                            class="btn btn-link text-danger"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-primary px-5">
+                        Create Coupon
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================== -->
+<!-- DELETE CONFIRMATION -->
+<!-- ====================================== -->
+
+<script>
+function confirmCouponDelete(url) {
+
+    Swal.fire({
+        title: "Are you sure?",
+        text: "This coupon will be permanently deleted if it has no usage records.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d33",
+        confirmButtonText: "Yes, Delete",
+        cancelButtonText: "Cancel"
+    }).then((result) => {
+
+        if (result.isConfirmed) {
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = url;
+
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrfmiddlewaretoken';
+            csrfInput.value = '{{ csrf_token }}';
+
+            form.appendChild(csrfInput);
+            document.body.appendChild(form);
+            form.submit();
+
+        }
+
+    });
+}
+</script>
+
+
+<!-- ====================================== -->
+<!-- SEARCHABLE MULTI-SERVICE DROPDOWN -->
+<!-- ====================================== -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.querySelectorAll('[data-service-dropdown]').forEach(function (dropdown) {
+
+        const trigger = dropdown.querySelector('.service-select-trigger');
+        const menu = dropdown.querySelector('.service-select-menu');
+        const search = dropdown.querySelector('[data-service-search]');
+        const options = dropdown.querySelectorAll('[data-service-option]');
+        const selectedText = dropdown.querySelector('[data-selected-text]');
+        const emptyMessage = dropdown.querySelector('.service-empty');
+
+        function updateSelectedText() {
+
+            const selected = dropdown.querySelectorAll(
+                'input[name="specific_services"]:checked'
+            );
+
+            if (selected.length === 0) {
+                selectedText.textContent = 'Select services';
+            } else if (selected.length === 1) {
+                selectedText.textContent =
+                    selected[0].closest('label').querySelector('span').textContent.trim();
+            } else {
+                selectedText.textContent = selected.length + ' services selected';
+            }
+        }
+
+        trigger.addEventListener('click', function () {
+
+            const isOpen = menu.classList.contains('show');
+
+            document.querySelectorAll('.service-select-menu.show').forEach(function (openMenu) {
+                openMenu.classList.remove('show');
+                openMenu.closest('[data-service-dropdown]')
+                    .querySelector('.service-select-trigger')
+                    .setAttribute('aria-expanded', 'false');
+            });
+
+            if (!isOpen) {
+                menu.classList.add('show');
+                trigger.setAttribute('aria-expanded', 'true');
+                search.focus();
+            }
+
+        });
+
+        search.addEventListener('input', function () {
+
+            const query = search.value.toLowerCase().trim();
+            let visibleCount = 0;
+
+            options.forEach(function (option) {
+
+                const label = option.querySelector('span').textContent.toLowerCase();
+                const matches = label.includes(query);
+
+                option.style.display = matches ? 'flex' : 'none';
+
+                if (matches) visibleCount++;
+            });
+
+            emptyMessage.style.display = visibleCount === 0 ? 'block' : 'none';
+
+        });
+
+        options.forEach(function (option) {
+
+            const checkbox = option.querySelector('input');
+
+            checkbox.addEventListener('change', updateSelectedText);
+
+        });
+
+        updateSelectedText();
+
+    });
+
+    document.addEventListener('click', function (event) {
+
+        if (!event.target.closest('[data-service-dropdown]')) {
+
+            document.querySelectorAll('.service-select-menu.show').forEach(function (menu) {
+
+                menu.classList.remove('show');
+
+                menu.closest('[data-service-dropdown]')
+                    .querySelector('.service-select-trigger')
+                    .setAttribute('aria-expanded', 'false');
+
+            });
+
+        }
+
+    });
+
+});
+</script>
+
+
+<!-- ====================================== -->
+<!-- AUTOMATIC SEARCH AND FILTER -->
+<!-- ====================================== -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const filterForm = document.getElementById('couponFilterForm');
+
+    if (!filterForm) return;
+
+    const searchInput = filterForm.querySelector('input[name="search"]');
+    const statusFilter = filterForm.querySelector('select[name="status"]');
+
+    let searchTimeout;
+
+    if (searchInput) {
+
+        searchInput.addEventListener('input', function () {
+
+            clearTimeout(searchTimeout);
+
+            searchTimeout = setTimeout(function () {
+                filterForm.requestSubmit();
+            }, 500);
+
+        });
+
+    }
+
+    if (statusFilter) {
+
+        statusFilter.addEventListener('change', function () {
+            filterForm.requestSubmit();
+        });
+
+    }
+
+});
+</script>
+
+
+<!-- Active Sidebar -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const navLink = document.getElementById('nav-coupons');
+
+    if (navLink) {
+        navLink.classList.add('active');
+    }
+
+});
+</script>
+
+{% endblock %}

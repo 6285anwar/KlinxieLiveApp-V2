@@ -23,7 +23,7 @@ from django.utils.timezone import now
 import calendar
 import os
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.urls import reverse
 
 def home(request):
@@ -5040,3 +5040,349 @@ def gst_settings(request):
         'admin/admin_gst_settings.html',
         {'gst_settings': gst_settings}
     )    
+
+def admin_coupons(request):
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    coupons = DiscountCoupon_db.objects.all().order_by('-created_at')
+
+    search = request.GET.get('search', '').strip()
+    status = request.GET.get('status', '').strip()
+
+    if search:
+        coupons = coupons.filter(
+            Q(code__icontains=search) |
+            Q(title__icontains=search) |
+            Q(description__icontains=search)
+        )
+
+    if status in ['active', 'inactive']:
+        coupons = coupons.filter(status=status)
+
+    paginator = Paginator(coupons, 25)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    context = {
+        'coupons': page_obj,
+        'page_obj': page_obj,
+        'search': search,
+        'selected_status': status,
+
+        # Required for coupon dropdowns
+        'services': Service_db.objects.all(),
+        'customers': Customer_db.objects.all(),
+    }
+
+    return render(request, 'admin/admin_coupons.html', context)
+def add_coupon(request):
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    if request.method != 'POST':
+        return redirect('admin_coupons')
+
+    from decimal import InvalidOperation
+    from datetime import date
+
+    code = request.POST.get('code', '').strip().upper()
+    title = request.POST.get('title', '').strip()
+    description = request.POST.get('description', '').strip()
+
+    discount_type = request.POST.get('discount_type', '').strip()
+    discount_value = request.POST.get('discount_value', '').strip()
+    max_discount = request.POST.get('max_discount') or None
+    min_order_amount = request.POST.get('min_order_amount') or '0'
+
+    customer_type = request.POST.get('customer_type', 'all').strip()
+    total_usage_limit = request.POST.get('total_usage_limit') or None
+    per_customer_limit = request.POST.get('per_customer_limit') or None
+
+    start_date = request.POST.get('start_date') or None
+    expiry_date = request.POST.get('expiry_date') or None
+
+    order_type = request.POST.get('order_type', 'all').strip()
+    status = request.POST.get('status', 'active').strip()
+    allow_stacking = request.POST.get('allow_stacking') == 'on'
+
+    if not code or not title or not discount_type or not discount_value:
+        messages.error(request, 'Please fill all required fields.')
+        return redirect('admin_coupons')
+
+    if DiscountCoupon_db.objects.filter(code__iexact=code).exists():
+        messages.error(request, 'Coupon code already exists.')
+        return redirect('admin_coupons')
+
+    if discount_type not in ['percentage', 'flat']:
+        messages.error(request, 'Invalid discount type.')
+        return redirect('admin_coupons')
+
+    if customer_type not in ['all', 'new', 'existing']:
+        messages.error(request, 'Invalid customer type.')
+        return redirect('admin_coupons')
+
+    if order_type not in ['all', 'store', 'home']:
+        messages.error(request, 'Invalid order type.')
+        return redirect('admin_coupons')
+
+    if status not in ['active', 'inactive']:
+        messages.error(request, 'Invalid coupon status.')
+        return redirect('admin_coupons')
+
+    try:
+        discount_value = Decimal(discount_value)
+        min_order_amount = Decimal(min_order_amount)
+        max_discount = Decimal(max_discount) if max_discount else None
+
+        if discount_value <= 0 or min_order_amount < 0:
+            raise ValueError
+
+        if max_discount is not None and max_discount <= 0:
+            raise ValueError
+
+        if discount_type == 'percentage' and discount_value > 100:
+            messages.error(request, 'Percentage discount cannot exceed 100%.')
+            return redirect('admin_coupons')
+
+        total_usage_limit = int(total_usage_limit) if total_usage_limit else None
+        per_customer_limit = int(per_customer_limit) if per_customer_limit else None
+
+        if total_usage_limit is not None and total_usage_limit <= 0:
+            raise ValueError
+
+        if per_customer_limit is not None and per_customer_limit <= 0:
+            raise ValueError
+
+        if start_date:
+            start_date = date.fromisoformat(start_date)
+
+        if expiry_date:
+            expiry_date = date.fromisoformat(expiry_date)
+
+        if start_date and expiry_date and expiry_date < start_date:
+            messages.error(request, 'Expiry date cannot be before start date.')
+            return redirect('admin_coupons')
+
+    except (ValueError, InvalidOperation, TypeError):
+        messages.error(request, 'Please enter valid discount, amount, limit and date values.')
+        return redirect('admin_coupons')
+
+    coupon = DiscountCoupon_db.objects.create(
+        code=code,
+        title=title,
+        description=description,
+        discount_type=discount_type,
+        discount_value=discount_value,
+        max_discount=max_discount,
+        min_order_amount=min_order_amount,
+        customer_type=customer_type,
+        total_usage_limit=total_usage_limit,
+        per_customer_limit=per_customer_limit,
+        start_date=start_date,
+        expiry_date=expiry_date,
+        order_type=order_type,
+        allow_stacking=allow_stacking,
+        status=status,
+    )
+
+    coupon.specific_services.set(request.POST.getlist('specific_services'))
+    coupon.specific_customers.set(request.POST.getlist('specific_customers'))
+
+    log_activity(
+        actor_name=request.user.get_username(),
+        action='CREATE',
+        module='Coupons',
+        source='Admin',
+        comment=f"Coupon '{code}' created successfully."
+    )
+
+    messages.success(request, f'Coupon "{code}" created successfully.')
+    return redirect('admin_coupons')
+
+def update_coupon(request, coupon_id):
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    if request.method != 'POST':
+        return redirect('admin_coupons')
+
+    from decimal import InvalidOperation
+    from datetime import date
+
+    coupon = get_object_or_404(DiscountCoupon_db, id=coupon_id)
+
+    code = request.POST.get('code', '').strip().upper()
+    title = request.POST.get('title', '').strip()
+    description = request.POST.get('description', '').strip()
+
+    discount_type = request.POST.get('discount_type', '').strip()
+    discount_value = request.POST.get('discount_value', '').strip()
+    max_discount = request.POST.get('max_discount') or None
+    min_order_amount = request.POST.get('min_order_amount') or '0'
+
+    customer_type = request.POST.get('customer_type', 'all').strip()
+    total_usage_limit = request.POST.get('total_usage_limit') or None
+    per_customer_limit = request.POST.get('per_customer_limit') or None
+
+    start_date = request.POST.get('start_date') or None
+    expiry_date = request.POST.get('expiry_date') or None
+
+    order_type = request.POST.get('order_type', 'all').strip()
+    status = request.POST.get('status', 'active').strip()
+    allow_stacking = request.POST.get('allow_stacking') == 'on'
+
+    if not code or not title or not discount_type or not discount_value:
+        messages.error(request, 'Please fill all required fields.')
+        return redirect('admin_coupons')
+
+    if DiscountCoupon_db.objects.filter(
+        code__iexact=code
+    ).exclude(id=coupon_id).exists():
+        messages.error(request, 'Another coupon already uses this code.')
+        return redirect('admin_coupons')
+
+    if discount_type not in ['percentage', 'flat']:
+        messages.error(request, 'Invalid discount type.')
+        return redirect('admin_coupons')
+
+    if customer_type not in ['all', 'new', 'existing']:
+        messages.error(request, 'Invalid customer type.')
+        return redirect('admin_coupons')
+
+    if order_type not in ['all', 'store', 'home']:
+        messages.error(request, 'Invalid order type.')
+        return redirect('admin_coupons')
+
+    if status not in ['active', 'inactive']:
+        messages.error(request, 'Invalid coupon status.')
+        return redirect('admin_coupons')
+
+    try:
+        discount_value = Decimal(discount_value)
+        min_order_amount = Decimal(min_order_amount)
+        max_discount = Decimal(max_discount) if max_discount else None
+
+        if discount_value <= 0 or min_order_amount < 0:
+            raise ValueError
+
+        if max_discount is not None and max_discount <= 0:
+            raise ValueError
+
+        if discount_type == 'percentage' and discount_value > 100:
+            messages.error(request, 'Percentage discount cannot exceed 100%.')
+            return redirect('admin_coupons')
+
+        total_usage_limit = int(total_usage_limit) if total_usage_limit else None
+        per_customer_limit = int(per_customer_limit) if per_customer_limit else None
+
+        if total_usage_limit is not None and total_usage_limit <= 0:
+            raise ValueError
+
+        if per_customer_limit is not None and per_customer_limit <= 0:
+            raise ValueError
+
+        if start_date:
+            start_date = date.fromisoformat(start_date)
+
+        if expiry_date:
+            expiry_date = date.fromisoformat(expiry_date)
+
+        if start_date and expiry_date and expiry_date < start_date:
+            messages.error(request, 'Expiry date cannot be before start date.')
+            return redirect('admin_coupons')
+
+    except (ValueError, InvalidOperation, TypeError):
+        messages.error(request, 'Please enter valid discount, amount, limit and date values.')
+        return redirect('admin_coupons')
+
+    coupon.code = code
+    coupon.title = title
+    coupon.description = description
+    coupon.discount_type = discount_type
+    coupon.discount_value = discount_value
+    coupon.max_discount = max_discount
+    coupon.min_order_amount = min_order_amount
+    coupon.customer_type = customer_type
+    coupon.total_usage_limit = total_usage_limit
+    coupon.per_customer_limit = per_customer_limit
+    coupon.start_date = start_date
+    coupon.expiry_date = expiry_date
+    coupon.order_type = order_type
+    coupon.allow_stacking = allow_stacking
+    coupon.status = status
+
+    coupon.save()
+
+    coupon.specific_services.set(request.POST.getlist('specific_services'))
+    coupon.specific_customers.set(request.POST.getlist('specific_customers'))
+
+    log_activity(
+        actor_name=request.user.get_username(),
+        action='UPDATE',
+        module='Coupons',
+        source='Admin',
+        comment=f"Coupon '{code}' updated successfully."
+    )
+
+    messages.success(request, f'Coupon "{code}" updated successfully.')
+    return redirect('admin_coupons')
+
+def toggle_coupon_status(request, coupon_id):
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    if request.method != 'POST':
+        return redirect('admin_coupons')
+
+    coupon = get_object_or_404(DiscountCoupon_db, id=coupon_id)
+
+    coupon.status = 'inactive' if coupon.status == 'active' else 'active'
+    coupon.save(update_fields=['status'])
+
+    log_activity(
+        actor_name=request.user.get_username(),
+        action='UPDATE',
+        module='Coupons',
+        source='Admin',
+        comment=f"Coupon '{coupon.code}' status changed to {coupon.status}."
+    )
+
+    messages.success(
+        request,
+        f'Coupon "{coupon.code}" is now {coupon.status}.'
+    )
+
+    return redirect('admin_coupons')     
+
+def delete_coupon(request, coupon_id):
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        return redirect('admin_login')
+
+    if request.method != 'POST':
+        return redirect('admin_coupons')
+
+    from django.db.models import ProtectedError
+
+    coupon = get_object_or_404(DiscountCoupon_db, id=coupon_id)
+    coupon_code = coupon.code
+
+    try:
+        coupon.delete()
+
+        log_activity(
+            actor_name=request.user.get_username(),
+            action='DELETE',
+            module='Coupons',
+            source='Admin',
+            comment=f"Coupon '{coupon_code}' deleted successfully."
+        )
+
+        messages.success(request, f'Coupon "{coupon_code}" deleted successfully.')
+
+    except ProtectedError:
+        messages.error(
+            request,
+            'This coupon has already been used and cannot be deleted.'
+        )
+
+    return redirect('admin_coupons')           

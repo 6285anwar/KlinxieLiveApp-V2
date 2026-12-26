@@ -693,3 +693,104 @@ class GSTSettings(models.Model):
 
     class Meta:
         verbose_name = "GST Settings"    
+
+
+class DiscountCoupon_db(models.Model):
+
+    DISCOUNT_TYPE_CHOICES = [
+        ('percentage', 'Percentage'),
+        ('flat', 'Flat'),
+    ]
+    CUSTOMER_TYPE_CHOICES = [
+        ('all', 'All Customers'),
+        ('new', 'New Customers'),
+        ('existing', 'Existing Customers'),
+    ]
+    ORDER_TYPE_CHOICES = [
+        ('all', 'All Orders'),
+        ('store', 'Pickup Orders'),
+        ('home', 'Delivery Orders'),
+    ]
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('inactive', 'Inactive'),
+    ]
+    code = models.CharField(max_length=50, unique=True)
+    title = models.CharField(max_length=150)
+    description = models.TextField(blank=True, null=True)
+    discount_type = models.CharField(max_length=20,
+        choices=DISCOUNT_TYPE_CHOICES
+    )
+    discount_value = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+    max_discount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        blank=True,
+        null=True
+    )
+    min_order_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00
+    )
+    customer_type = models.CharField(
+        max_length=20,
+        choices=CUSTOMER_TYPE_CHOICES,
+        default='all'
+    )
+    total_usage_limit = models.PositiveIntegerField(
+        blank=True,
+        null=True
+    )
+    per_customer_limit = models.PositiveIntegerField(default=1)
+    start_date = models.DateField()
+    expiry_date = models.DateField()
+    specific_services = models.ManyToManyField(
+        'Service_db',
+        blank=True,
+        related_name='discount_coupons'
+    )
+    specific_customers = models.ManyToManyField(
+        'Customer_db',
+        blank=True,
+        related_name='discount_coupons'
+    )
+    order_type = models.CharField(
+        max_length=20,
+        choices=ORDER_TYPE_CHOICES,
+        default='all'
+    )
+    allow_stacking = models.BooleanField(default=False)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='active'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    def save(self, *args, **kwargs):
+        self.code = self.code.strip().upper()
+        super().save(*args, **kwargs)
+    def __str__(self):
+        return f"{self.code} - {self.title}"
+
+
+class CouponUsage_db(models.Model):
+    coupon = models.ForeignKey(DiscountCoupon_db,on_delete=models.PROTECT, related_name='usages' )
+    customer = models.ForeignKey('Customer_db',on_delete=models.PROTECT,related_name='coupon_usages')
+    order = models.ForeignKey('ServiceOrder_db',on_delete=models.PROTECT,related_name='coupon_usages')
+    discount_amount = models.DecimalField(max_digits=10, decimal_places=2)
+    used_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ['-used_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['coupon', 'order'],
+                name='unique_coupon_per_order'
+            )
+        ]
+    def __str__(self):
+        return f"{self.coupon.code} - {self.order.order_id}"

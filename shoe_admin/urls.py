@@ -98,4 +98,11 @@ urlpatterns = [
     path('admin/product-detail/<int:pk>/',views.admin_product_detail,name='admin_product_detail'),
     # gst settings 
     path('gst-settings/', views.gst_settings, name='gst_settings'),
+    # 
+    path('coupons/', views.admin_coupons, name='admin_coupons'),
+    path('coupons/add/', views.add_coupon, name='add_coupon'),
+    path('coupons/update/<int:coupon_id>/', views.update_coupon, name='update_coupon'),
+    path('coupons/toggle/<int:coupon_id>/', views.toggle_coupon_status, name='toggle_coupon_status'),
+    path('coupons/delete/<int:coupon_id>/', views.delete_coupon, name='delete_coupon'),
+
 ] 

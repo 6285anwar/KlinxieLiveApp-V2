@@ -1,3 +1,17 @@
+# 26-12-2026
+Add templates
+templates/admin/admin_coupons.html
+>>app/models.py
+class DiscountCoupon_db(models.Model):
+>>shoe_admin/urls.py
+>>shoe_admin/views.py
+1. admin_coupons()
+2. add_coupon()
+3. update_coupon()
+4. toggle_coupon_status()
+5. delete_coupon()
+templates/admin/admin_navbar.html
+
 # 21-12-2026 & 22-12-2026
 >>app/modals.py
 SCStatusUpdate_db
