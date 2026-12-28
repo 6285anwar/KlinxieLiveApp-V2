@@ -1591,6 +1591,21 @@
                 <p class="text-body fw-semibold mb-0">Services :</p>
                 <p class="text-body-emphasis fw-bold mb-0">₹{{ service_subtotal|floatformat:2 }}</p>
               </div>
+              {% if order.discount_amount > 0 %}
+<div class="d-flex justify-content-between mb-2">
+    <p class="text-body fw-semibold mb-0" style="color:#15803d;">
+        <i class="fas fa-ticket-alt me-1"></i>
+        Coupon Discount
+        {% if order.coupon %}
+            ({{ order.coupon.code }})
+        {% endif %}
+    </p>
+
+    <p class="fw-semibold mb-0" style="color:#15803d;">
+        -₹{{ order.discount_amount|floatformat:2 }}
+    </p>
+</div>
+{% endif %}
               {% if gst_enabled %}
 <div class="d-flex justify-content-between mb-2">
     <p class="text-body fw-semibold mb-0">

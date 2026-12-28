@@ -2209,3 +2209,363 @@ Traceback (most recent call last):
     raise self.error(token, msg)
 django.template.exceptions.TemplateSyntaxError: Unclosed tag on line 127: 'if'. Looking for one of: elif, else, endif.
 "GET /order/ORD00102/ HTTP/1.1" 500 187832
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87953
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87947
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87947
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87949
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87949
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87953
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87947
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87947
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87949
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87949
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87953
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87947
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87947
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87949
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87949
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87873
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87867
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87867
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87869
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87869
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87919
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87913
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87913
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87915
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87915
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87965
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87959
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87959
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87961
+Internal Server Error: /store/order-form/
+Traceback (most recent call last):
+  File "C:\Python310\lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Python310\lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 49, in wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\HP\OneDrive\Desktop\wipzy projects\klinxie v2\KlinxieLiveApp-V2\store\views.py", line 2440, in store_order_form
+    coupon, discount_amount, coupon_error = validate_cp_coupon(
+NameError: name 'validate_cp_coupon' is not defined
+"POST /store/order-form/ HTTP/1.1" 500 87961

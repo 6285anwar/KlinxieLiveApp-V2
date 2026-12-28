@@ -364,6 +364,20 @@
             <span class="text-gray-500">Services Total</span>
             <span class="font-medium">₹{{ subtotal }}</span>
           </div>
+          {% if order.discount_amount > 0 %}
+<div class="flex justify-between text-sm">
+    <span class="text-green-600">
+        <i class="fa fa-ticket mr-1"></i>
+        Coupon Discount
+        {% if order.coupon %}
+            ({{ order.coupon.code }})
+        {% endif %}
+    </span>
+    <span class="font-medium text-green-600">
+        -₹{{ order.discount_amount|floatformat:2 }}
+    </span>
+</div>
+{% endif %}
           {% if gst_enabled %}
 <div class="flex justify-between text-sm">
     <span class="text-gray-500">
@@ -563,6 +577,17 @@
         <div class="flex justify-between w-full max-w-xs text-gray-500">
           <span>Subtotal</span><span>₹{{ subtotal }}</span>
         </div>
+        {% if order.discount_amount > 0 %}
+<div class="flex justify-between w-full max-w-xs text-green-600">
+    <span>
+        Coupon Discount
+        {% if order.coupon %}
+            ({{ order.coupon.code }})
+        {% endif %}
+    </span>
+    <span>-₹{{ order.discount_amount|floatformat:2 }}</span>
+</div>
+{% endif %}
         {% if order.delivery_charge > 0 %}
         <div class="flex justify-between w-full max-w-xs text-gray-500">
           <span>Delivery</span><span>₹{{ order.delivery_charge }}</span>

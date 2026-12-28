@@ -1370,6 +1370,9 @@ def order_detail(request, order_id):
     subtotal = sum(
         item['total'] for item in items
     )
+    # COUPON DISCOUNT
+    coupon_discount = Decimal(str(order.discount_amount or 0))
+    applied_coupon = order.coupon
     # ==========================================
     # GST CALCULATION - SAME AS SC BILL
     # ==========================================
@@ -1390,9 +1393,11 @@ def order_detail(request, order_id):
         gst_rate = Decimal(str(gst_settings.default_gst_rate))
 
         # Service subtotal + delivery charge
-        gst_base_amount = (
-            subtotal +
-            (order.delivery_charge or Decimal('0.00'))
+        gst_base_amount = max(
+            Decimal('0.00'),
+            subtotal
+            + (order.delivery_charge or Decimal('0.00'))
+            - coupon_discount
         )
 
         if gst_settings.price_includes_gst:
@@ -1604,6 +1609,8 @@ def order_detail(request, order_id):
             # PAYMENT DETAILS
             'balance': balance,
             'payment_methods': payment_methods,
+            'coupon_discount': coupon_discount,
+            'applied_coupon': applied_coupon,
 
             # RAZORPAY
             'razorpay_order_id': razorpay_order_id,

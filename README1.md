@@ -1,15 +1,26 @@
-# 26-12-2026
+# 26-12-2026 & 28-12-2026 (coupon updates)
 Add templates
 templates/admin/admin_coupons.html
+
 >>app/models.py
 class DiscountCoupon_db(models.Model):
+class CouponUsage_db(models.Model):
+class ServiceOrder_db(models.Model):
+
 >>shoe_admin/urls.py
 >>shoe_admin/views.py
-1. admin_coupons()
-2. add_coupon()
-3. update_coupon()
-4. toggle_coupon_status()
-5. delete_coupon()
+>>store/views.py
+>>servicecentre/views.py
+>>app/views.py
+>>collectionpoint/views.py
+updated
+templates/store/store_order_form.html
+templates/store/store_order_detail.html
+templates/servicecentre/sc_order_detail.html
+templates/order_detail.html
+templates/cp/cp_qr_new_order.html
+templates/admin/admin_order_detail.html
+templates/admin/admin_order_detail.html
 templates/admin/admin_navbar.html
 
 # 21-12-2026 & 22-12-2026

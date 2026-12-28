@@ -1033,6 +1033,11 @@ def store_order_detail(request, order_id):
     grand_total = Decimal(
         str(order.total_amount or 0)
     )
+    coupon_discount = Decimal(
+        str(order.discount_amount or 0)
+    )
+
+    applied_coupon = order.coupon
 
     paid_amount = Decimal(
         str(total_paid_txn or 0)
@@ -1112,9 +1117,11 @@ def store_order_detail(request, order_id):
         gst_rate = Decimal(str(gst_settings.default_gst_rate))
 
         # Service Subtotal + Delivery Charge
-        gst_base_amount = (
+        gst_base_amount = max(
+            Decimal("0.00"),
             services_subtotal
             + (order.delivery_charge or Decimal("0.00"))
+            - coupon_discount
         )
 
         if gst_settings.price_includes_gst:
@@ -1287,7 +1294,10 @@ def store_order_detail(request, order_id):
         gst_rate = Decimal(str(gst_settings.default_gst_rate))
 
         # GST on complete bill subtotal
-        gst_base_amount = subtotal
+        gst_base_amount = max(
+            Decimal("0.00"),
+            subtotal - coupon_discount
+        )
 
         if gst_settings.price_includes_gst:
 
@@ -1299,7 +1309,7 @@ def store_order_detail(request, order_id):
                 rounding=ROUND_HALF_UP
             )
 
-            bill_grand_total = subtotal
+            bill_grand_total = gst_base_amount
 
         else:
 
@@ -1310,7 +1320,7 @@ def store_order_detail(request, order_id):
                 rounding=ROUND_HALF_UP
             )
 
-            bill_grand_total = subtotal + gst_amount
+            bill_grand_total = gst_base_amount + gst_amount
 
         half_gst_rate = gst_rate / Decimal('2')
 
@@ -1380,6 +1390,8 @@ def store_order_detail(request, order_id):
         "bill_items": bill_items,
         "subtotal": subtotal,
         "bill_grand_total": bill_grand_total,
+        "coupon_discount": coupon_discount,
+        "applied_coupon": applied_coupon,
     }
 
     return render(
@@ -2084,71 +2096,291 @@ def record_cash_payment(request):
             'success': False,
             'error': str(e)
         }, status=500)
+def validate_cp_coupon(
+    coupon_code,
+    services_subtotal,
+    selected_services,
+    delivery_type,
+    customer=None
+):
+    if not coupon_code:
+        return None, Decimal('0.00'), None
 
+    coupon = DiscountCoupon_db.objects.filter(
+        code__iexact=coupon_code.strip(),
+        status='active'
+    ).first()
+
+    if not coupon:
+        return None, Decimal('0.00'), 'Invalid coupon code.'
+
+    today = timezone.localdate()
+
+    if today < coupon.start_date:
+        return None, Decimal('0.00'), 'Coupon is not active yet.'
+
+    if today > coupon.expiry_date:
+        return None, Decimal('0.00'), 'Coupon has expired.'
+
+    if coupon.order_type != 'all':
+        if coupon.order_type != delivery_type:
+            return None, Decimal('0.00'), (
+                'Coupon is not applicable for this delivery type.'
+            )
+
+    if services_subtotal < coupon.min_order_amount:
+        return None, Decimal('0.00'), (
+            f'Minimum order amount is ₹{coupon.min_order_amount}.'
+        )
+
+    if coupon.total_usage_limit is not None:
+        if coupon.usages.count() >= coupon.total_usage_limit:
+            return None, Decimal('0.00'), (
+                'Coupon usage limit reached.'
+            )
+
+    if coupon.specific_services.exists():
+        selected_ids = set(
+            selected_services.values_list('id', flat=True)
+        )
+
+        allowed_ids = set(
+            coupon.specific_services.values_list('id', flat=True)
+        )
+
+        if not selected_ids.intersection(allowed_ids):
+            return None, Decimal('0.00'), (
+                'Coupon is not applicable for selected services.'
+            )
+
+    if coupon.discount_type == 'percentage':
+        discount = (
+            services_subtotal * coupon.discount_value
+            / Decimal('100')
+        )
+
+        if coupon.max_discount is not None:
+            discount = min(discount, coupon.max_discount)
+
+    else:
+        discount = coupon.discount_value
+
+    discount = max(
+        Decimal('0.00'),
+        min(discount, services_subtotal)
+    ).quantize(
+        Decimal('0.01'),
+        rounding=ROUND_HALF_UP
+    )
+
+    return coupon, discount, None
+
+def validate_coupon_customer(coupon, customer):
+    if not coupon:
+        return None
+
+    if not customer:
+        if coupon.customer_type == 'existing':
+            return 'Coupon is only for existing customers.'
+
+        if coupon.specific_customers.exists():
+            return 'Coupon is not available for this customer.'
+
+        return None
+
+    if coupon.specific_customers.exists():
+        if not coupon.specific_customers.filter(
+            pk=customer.pk
+        ).exists():
+            return 'Coupon is not available for this customer.'
+
+    previous_orders = ServiceOrder_db.objects.filter(
+        customer=customer
+    ).exclude(order_status='Cancelled')
+
+    if coupon.customer_type == 'new':
+        if previous_orders.exists():
+            return 'Coupon is only for new customers.'
+
+    elif coupon.customer_type == 'existing':
+        if not previous_orders.exists():
+            return 'Coupon is only for existing customers.'
+
+    usage_count = CouponUsage_db.objects.filter(
+        coupon=coupon,
+        customer=customer
+    ).count()
+
+    if usage_count >= coupon.per_customer_limit:
+        return 'You have already reached the coupon usage limit.'
+
+    return None
 # ─────────────────────────────────────────────
 # ORDER FORM (Create)
 # ─────────────────────────────────────────────
 @store_login_required
 def store_order_form(request):
-    store_id   = request.session.get('store_id')
-    store      = Store_db.objects.get(id=store_id)
-    services   = Service_db.objects.filter(status=True).select_related('category')
-    categories = Category_db.objects.filter(status='active').order_by('category_name')
+
+    store_id = request.session.get('store_id')
+    store = Store_db.objects.get(id=store_id)
+
+    services = Service_db.objects.filter(
+        status=True
+    ).select_related('category')
+
+    categories = Category_db.objects.filter(
+        status='active'
+    ).order_by('category_name')
+
+    coupons = DiscountCoupon_db.objects.filter(
+        status='active',
+        is_visible=True
+    )
 
     scanner_label = request.GET.get('scanner', '').strip()
+
     if scanner_label:
         try:
-            scanner_obj = Scanner_db.objects.select_related('current_order').get(
-                scanner_label=scanner_label
-            )
+            scanner_obj = Scanner_db.objects.select_related(
+                'current_order'
+            ).get(scanner_label=scanner_label)
+
             if scanner_obj.current_order:
-                return redirect('store_edit_order',
-                                order_id=scanner_obj.current_order.order_id)
+                return redirect(
+                    'store_edit_order',
+                    order_id=scanner_obj.current_order.order_id
+                )
+
         except Scanner_db.DoesNotExist:
-            messages.warning(request, f'Scanner "{scanner_label}" not found.')
+            messages.warning(
+                request,
+                f'Scanner "{scanner_label}" not found.'
+            )
             scanner_label = ''
 
     if request.method == 'POST':
-        scanner_label_post = request.POST.get('scanner_label', '').strip()
 
-        customer_name = request.POST.get('customer_name', '').strip()
-        phone         = request.POST.get('phone', '').strip()
-        email         = request.POST.get('email', '').strip() or None
-        address       = request.POST.get('address', '').strip() or None
+        validate_only = request.POST.get('validate_only') == '1'
 
-        product_type      = request.POST.get('product_type', '').strip()
-        product_brand     = request.POST.get('product_brand', '').strip() or None
-        product_model     = request.POST.get('product_model', '').strip() or None
-        product_color     = request.POST.get('product_color', '').strip() or None
-        product_condition = request.POST.get('product_condition', '').strip() or None
+        scanner_label_post = request.POST.get(
+            'scanner_label', ''
+        ).strip()
 
-        service_ids          = request.POST.getlist('service_id')
-        special_instructions = request.POST.get('special_instructions', '').strip() or None
+        customer_name = request.POST.get(
+            'customer_name', ''
+        ).strip()
 
-        pickup_date   = request.POST.get('pickup_date') or None
+        phone = request.POST.get(
+            'phone', ''
+        ).strip()
+
+        email = request.POST.get(
+            'email', ''
+        ).strip() or None
+
+        address = request.POST.get(
+            'address', ''
+        ).strip() or None
+
+        product_type = request.POST.get(
+            'product_type', ''
+        ).strip()
+
+        product_brand = request.POST.get(
+            'product_brand', ''
+        ).strip() or None
+
+        product_model = request.POST.get(
+            'product_model', ''
+        ).strip() or None
+
+        product_color = request.POST.get(
+            'product_color', ''
+        ).strip() or None
+
+        product_condition = request.POST.get(
+            'product_condition', ''
+        ).strip() or None
+
+        service_ids = request.POST.getlist('service_id')
+
+        coupon_code = request.POST.get(
+            'coupon_code', ''
+        ).strip().upper()
+
+        special_instructions = request.POST.get(
+            'special_instructions', ''
+        ).strip() or None
+
+        pickup_date = request.POST.get('pickup_date') or None
         delivery_date = request.POST.get('delivery_date') or None
 
-        delivery_type    = request.POST.get('delivery_type', 'store')
-        delivery_city    = request.POST.get('delivery_city', '').strip() or None
-        delivery_pincode = request.POST.get('delivery_pincode', '').strip() or None
-        delivery_address = request.POST.get('delivery_address', '').strip() or None
+        delivery_type = request.POST.get(
+            'delivery_type', 'store'
+        ).strip()
+
+        delivery_city = request.POST.get(
+            'delivery_city', ''
+        ).strip() or None
+
+        delivery_pincode = request.POST.get(
+            'delivery_pincode', ''
+        ).strip() or None
+
+        delivery_address = request.POST.get(
+            'delivery_address', ''
+        ).strip() or None
+
         try:
-            delivery_charge = Decimal(str(round(
-                float(request.POST.get('delivery_charge', '0') or '0'), 2
-            )))
-        except ValueError:
+            delivery_charge = Decimal(
+                str(
+                    round(
+                        float(
+                            request.POST.get(
+                                'delivery_charge', '0'
+                            ) or '0'
+                        ),
+                        2
+                    )
+                )
+            )
+        except (ValueError, TypeError):
             delivery_charge = Decimal('0.00')
 
-        payment_method   = request.POST.get('payment_method', 'pending')
-        payment_type_val = request.POST.get('payment_type', 'pending')
-        payment_done     = request.POST.get('payment_done', '0') == '1'
-        rz_payment_id    = request.POST.get('razorpay_payment_id', '') or None
-        rz_order_id_post = request.POST.get('razorpay_order_id', '') or None
+        payment_method = request.POST.get(
+            'payment_method', 'pending'
+        )
+
+        payment_type_val = request.POST.get(
+            'payment_type', 'pending'
+        )
+
+        payment_done = (
+            request.POST.get('payment_done', '0') == '1'
+        )
+
+        rz_payment_id = request.POST.get(
+            'razorpay_payment_id', ''
+        ) or None
+
+        rz_order_id_post = request.POST.get(
+            'razorpay_order_id', ''
+        ) or None
+
         try:
-            advance_amount = Decimal(str(round(
-                float(request.POST.get('advance_amount', '0') or '0'), 2
-            )))
-        except ValueError:
+            advance_amount = Decimal(
+                str(
+                    round(
+                        float(
+                            request.POST.get(
+                                'advance_amount', '0'
+                            ) or '0'
+                        ),
+                        2
+                    )
+                )
+            )
+        except (ValueError, TypeError):
             advance_amount = Decimal('0.00')
 
         apply_fee = (
@@ -2159,65 +2391,282 @@ def store_order_form(request):
         uploaded_files = request.FILES.getlist('product_media')
 
         errors = []
+
         if not customer_name:
             errors.append('Customer name is required.')
+
         if not phone or len(phone) != 10 or not phone.isdigit():
-            errors.append('A valid 10-digit phone number is required.')
+            errors.append(
+                'A valid 10-digit phone number is required.'
+            )
+
         if email:
             import re
-            if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+
+            if not re.match(
+                r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                email
+            ):
                 errors.append('Please enter a valid email address.')
+
         if not product_type:
             errors.append('Product category is required.')
+
         if not service_ids:
             errors.append('Please select at least one service.')
+
         if not delivery_city:
             errors.append('City is required.')
-        if delivery_pincode and (not delivery_pincode.isdigit() or len(delivery_pincode) != 6):
-            errors.append('Pincode must be exactly 6 digits.')
-        if delivery_type == 'home' and not delivery_address:
-            errors.append('Delivery address is required for home delivery.')
 
-        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
-        allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
+        if delivery_pincode and (
+            not delivery_pincode.isdigit()
+            or len(delivery_pincode) != 6
+        ):
+            errors.append(
+                'Pincode must be exactly 6 digits.'
+            )
+
+        if delivery_type == 'home' and not delivery_address:
+            errors.append(
+                'Delivery address is required for home delivery.'
+            )
+
+        allowed_image_types = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ]
+
+        allowed_video_types = [
+            'video/mp4',
+            'video/quicktime',
+            'video/x-msvideo'
+        ]
 
         for f in uploaded_files:
+
             if f.content_type in allowed_image_types:
+
                 if f.size > 10 * 1024 * 1024:
-                    errors.append(f'Image "{f.name}" exceeds 10 MB limit.')
+                    errors.append(
+                        f'Image "{f.name}" exceeds 10 MB limit.'
+                    )
+
             elif f.content_type in allowed_video_types:
+
                 if f.size > 25 * 1024 * 1024:
-                    errors.append(f'Video "{f.name}" exceeds the 25 MB limit.')
+                    errors.append(
+                        f'Video "{f.name}" exceeds the 25 MB limit.'
+                    )
+
             else:
-                errors.append(f'"{f.name}" is not a supported file type.')
+                errors.append(
+                    f'"{f.name}" is not a supported file type.'
+                )
+
+        # =========================================
+        # BASIC FORM VALIDATION ERRORS
+        # =========================================
 
         if errors:
+
+            if validate_only:
+                return JsonResponse({
+                    'valid': False,
+                    'errors': errors
+                }, status=400)
+
             for err in errors:
                 messages.error(request, err)
-            return render(request, 'store/store_order_form.html', {
-                'services':             services,
-                'categories':           categories,
-                'form_data':            request.POST,
-                'selected_service_ids': service_ids,
-                'scanner_label':        scanner_label_post,
-                'razorpay_key':         settings.RAZORPAY_KEY_ID,
+
+            return render(
+                request,
+                'store/store_order_form.html',
+                {
+                    'services': services,
+                    'categories': categories,
+                    'coupons': coupons,
+                    'form_data': request.POST,
+                    'selected_service_ids': service_ids,
+                    'scanner_label': scanner_label_post,
+                    'razorpay_key': settings.RAZORPAY_KEY_ID,
+                }
+            )
+
+        # =========================================
+        # VALIDATE SELECTED SERVICES
+        # =========================================
+
+        try:
+            submitted_service_ids = {
+                int(service_id)
+                for service_id in service_ids
+            }
+        except (ValueError, TypeError):
+            submitted_service_ids = set()
+
+        selected_services = Service_db.objects.filter(
+            id__in=submitted_service_ids,
+            status=True
+        ).select_related('category')
+
+        valid_service_ids = set(
+            selected_services.values_list('id', flat=True)
+        )
+
+        if (
+            not valid_service_ids
+            or valid_service_ids != submitted_service_ids
+        ):
+
+            error_message = 'Selected services are invalid.'
+
+            if validate_only:
+                return JsonResponse({
+                    'valid': False,
+                    'errors': [error_message]
+                }, status=400)
+
+            messages.error(request, error_message)
+
+            return render(
+                request,
+                'store/store_order_form.html',
+                {
+                    'services': services,
+                    'categories': categories,
+                    'coupons': coupons,
+                    'form_data': request.POST,
+                    'selected_service_ids': service_ids,
+                    'scanner_label': scanner_label_post,
+                    'razorpay_key': settings.RAZORPAY_KEY_ID,
+                }
+            )
+
+        # =========================================
+        # SERVICE SUBTOTAL
+        # =========================================
+
+        service_total = sum(
+            (
+                Decimal(str(s.service_price))
+                for s in selected_services
+            ),
+            Decimal('0.00')
+        )
+
+        # =========================================
+        # COUPON VALIDATION ONLY - AJAX
+        # =========================================
+
+        if validate_only:
+
+            discount_amount = Decimal('0.00')
+            validated_coupon = None
+            coupon_error = None
+
+            if coupon_code:
+
+                coupon, discount_amount, coupon_error = validate_cp_coupon(
+                    coupon_code=coupon_code,
+                    services_subtotal=service_total,
+                    selected_services=selected_services,
+                    delivery_type=delivery_type
+                )
+
+                if not coupon_error and coupon:
+
+                    validated_coupon = coupon
+
+                    existing_customer = Customer_db.objects.filter(
+                        store=store,
+                        phone=phone
+                    ).first()
+
+                    customer_error = validate_coupon_customer(
+                        coupon,
+                        existing_customer
+                    )
+
+                    if customer_error:
+                        coupon_error = customer_error
+
+            if coupon_error:
+                return JsonResponse({
+                    'valid': False,
+                    'errors': [coupon_error]
+                }, status=400)
+
+            return JsonResponse({
+                'valid': True,
+                'message': 'Validation successful.',
+                'coupon_code': (
+                    validated_coupon.code
+                    if validated_coupon else ''
+                ),
+                'discount_amount': str(discount_amount),
             })
 
-        selected_services = Service_db.objects.filter(id__in=service_ids)
-        if not selected_services.exists():
-            messages.error(request, 'Selected services are invalid.')
-            return render(request, 'store/store_order_form.html', {
-                'services':      services,
-                'categories':    categories,
-                'form_data':     request.POST,
-                'scanner_label': scanner_label_post,
-                'razorpay_key':  settings.RAZORPAY_KEY_ID,
-            })
+        # =========================================
+        # FINAL COUPON VALIDATION
+        # =========================================
+
+        coupon = None
+        discount_amount = Decimal('0.00')
+
+        if coupon_code:
+
+            coupon, discount_amount, coupon_error = validate_cp_coupon(
+                coupon_code=coupon_code,
+                services_subtotal=service_total,
+                selected_services=selected_services,
+                delivery_type=delivery_type
+            )
+
+            if not coupon_error and coupon:
+
+                existing_customer = Customer_db.objects.filter(
+                    store=store,
+                    phone=phone
+                ).first()
+
+                coupon_error = validate_coupon_customer(
+                    coupon,
+                    existing_customer
+                )
+
+            if coupon_error:
+
+                messages.error(request, coupon_error)
+
+                return render(
+                    request,
+                    'store/store_order_form.html',
+                    {
+                        'services': services,
+                        'categories': categories,
+                        'coupons': coupons,
+                        'form_data': request.POST,
+                        'selected_service_ids': service_ids,
+                        'scanner_label': scanner_label_post,
+                        'razorpay_key': settings.RAZORPAY_KEY_ID,
+                    }
+                )
+
+        # =========================================
+        # CREATE / UPDATE CUSTOMER
+        # =========================================
 
         customer, created = Customer_db.objects.get_or_create(
-            store=store, phone=phone,
-            defaults={'customer_name': customer_name, 'email': email, 'address': address}
+            store=store,
+            phone=phone,
+            defaults={
+                'customer_name': customer_name,
+                'email': email,
+                'address': address
+            }
         )
+
         log_activity(
             actor_name=store.store_name,
             action="CREATE" if created else "UPDATE",
@@ -2229,96 +2678,216 @@ def store_order_form(request):
                 f"while creating a new order."
             )
         )
+
         if not created:
+
             customer.customer_name = customer_name
-            if email:   customer.email   = email
-            if address: customer.address = address
+
+            if email:
+                customer.email = email
+
+            if address:
+                customer.address = address
+
             customer.save()
 
-        service_total = sum(Decimal(str(s.service_price)) for s in selected_services)
-        base_total    = service_total + delivery_charge
+        # =========================================
+        # APPLY COUPON DISCOUNT
+        # =========================================
+
+        discounted_subtotal = max(
+            Decimal('0.00'),
+            service_total - discount_amount
+        )
+
+        base_total = discounted_subtotal + delivery_charge
+
+        # =========================================
+        # GATEWAY FEE CALCULATION
+        # =========================================
 
         if apply_fee:
-            gw_fee, gw_gst, total_amount = calculate_gateway_fee(base_total)
+
+            gw_fee, gw_gst, total_amount = calculate_gateway_fee(
+                base_total
+            )
+
             fee_note = (
-                f'Services: ₹{service_total} | Delivery: ₹{delivery_charge} | '
-                f'Gateway Fee (2%): ₹{gw_fee} | GST on Fee (18%): ₹{gw_gst} | '
+                f'Services: ₹{service_total} | '
+                f'Coupon: {coupon.code if coupon else "None"} | '
+                f'Discount: ₹{discount_amount} | '
+                f'Delivery: ₹{delivery_charge} | '
+                f'Gateway Fee (2%): ₹{gw_fee} | '
+                f'GST on Fee (18%): ₹{gw_gst} | '
                 f'Payment: UPI/Razorpay'
             )
+
         else:
-            gw_fee, gw_gst = Decimal('0.00'), Decimal('0.00')
-            total_amount   = base_total
-            fee_note       = (
-                f'Services: ₹{service_total} | Delivery: ₹{delivery_charge} | '
+
+            gw_fee = Decimal('0.00')
+            gw_gst = Decimal('0.00')
+            total_amount = base_total
+
+            fee_note = (
+                f'Services: ₹{service_total} | '
+                f'Coupon: {coupon.code if coupon else "None"} | '
+                f'Discount: ₹{discount_amount} | '
+                f'Delivery: ₹{delivery_charge} | '
                 f'Payment: Cash (no gateway fee)'
             )
 
+        # =========================================
+        # PAYMENT STATUS
+        # =========================================
+
         if payment_done:
-            payment_status = 'Paid' if payment_type_val == 'full' else 'Advance'
+            payment_status = (
+                'Paid'
+                if payment_type_val == 'full'
+                else 'Advance'
+            )
         else:
             payment_status = 'Pending'
+
+        # =========================================
+        # COMMISSION CALCULATION
+        # =========================================
 
         commission_percentage = Decimal(
             str(store.commission_percentage or 0)
         )
 
         commission_amount = (
-            total_amount * commission_percentage / Decimal('100')
+            total_amount
+            * commission_percentage
+            / Decimal('100')
         ).quantize(
             Decimal('0.01'),
             rounding=ROUND_HALF_UP
-        )    
-
-        order = ServiceOrder_db.objects.create(
-            store                = store,
-            customer             = customer,
-            product_type         = product_type,
-            product_brand        = product_brand,
-            product_model        = product_model,
-            product_color        = product_color,
-            product_condition    = product_condition,
-            service              = selected_services.first(),
-            special_instructions = special_instructions,
-            total_amount         = total_amount,
-            advance_amount       = advance_amount if payment_status == 'Advance' else Decimal('0'),
-            paid_amount=(
-                total_amount if payment_done and payment_type_val == 'full'
-                else advance_amount if payment_done and payment_type_val == 'advance'
-                else Decimal('0.00')
-            ),
-            notes                = fee_note,
-            pickup_date          = pickup_date,
-            delivery_date        = delivery_date,
-            delivery_type        = delivery_type,
-            delivery_city        = delivery_city,
-            delivery_pincode     = delivery_pincode,
-            delivery_address     = delivery_address,
-            delivery_charge      = delivery_charge,
-            commission_percentage_snapshot = commission_percentage,
-            commission_amount              = commission_amount,
-            gateway_fee          = gw_fee,
-            gateway_gst          = gw_gst,
-            payment_status       = payment_status,
-            order_status         = 'Pending',
-            order_type           = 'store',
-            scanner_label_used   = scanner_label_post or None,
         )
 
-        for svc in selected_services:
-            ServiceOrderItem_db.objects.create(
-                order=order, service=svc, price=svc.service_price
+        # =========================================
+        # CREATE ORDER
+        # =========================================
+
+        order = ServiceOrder_db.objects.create(
+
+            store=store,
+            customer=customer,
+
+            coupon=coupon,
+            subtotal_amount=service_total,
+            discount_amount=discount_amount,
+
+            product_type=product_type,
+            product_brand=product_brand,
+            product_model=product_model,
+            product_color=product_color,
+            product_condition=product_condition,
+
+            service=selected_services.first(),
+
+            special_instructions=special_instructions,
+
+            total_amount=total_amount,
+
+            advance_amount=(
+                advance_amount
+                if payment_status == 'Advance'
+                else Decimal('0.00')
+            ),
+
+            paid_amount=(
+                total_amount
+                if payment_done and payment_type_val == 'full'
+                else advance_amount
+                if payment_done and payment_type_val == 'advance'
+                else Decimal('0.00')
+            ),
+
+            notes=fee_note,
+
+            pickup_date=pickup_date,
+            delivery_date=delivery_date,
+
+            delivery_type=delivery_type,
+            delivery_city=delivery_city,
+            delivery_pincode=delivery_pincode,
+            delivery_address=delivery_address,
+            delivery_charge=delivery_charge,
+
+            commission_percentage_snapshot=commission_percentage,
+            commission_amount=commission_amount,
+
+            gateway_fee=gw_fee,
+            gateway_gst=gw_gst,
+
+            payment_status=payment_status,
+            order_status='Pending',
+            order_type='store',
+
+            scanner_label_used=scanner_label_post or None,
+        )
+
+        # =========================================
+        # SAVE COUPON USAGE
+        # =========================================
+
+        if coupon:
+
+            CouponUsage_db.objects.create(
+                coupon=coupon,
+                customer=customer,
+                order=order,
+                discount_amount=discount_amount
             )
 
+        # =========================================
+        # SAVE ORDER SERVICES
+        # =========================================
+
+        for svc in selected_services:
+
+            ServiceOrderItem_db.objects.create(
+                order=order,
+                service=svc,
+                price=svc.service_price
+            )
+
+        # =========================================
+        # SAVE UPLOADED MEDIA
+        # =========================================
+
         for f in uploaded_files:
-            media_type = 'photo' if f.content_type in allowed_image_types else 'video'
-            ServiceOrderMedia_db.objects.create(order=order, file=f, media_type=media_type)
+
+            media_type = (
+                'photo'
+                if f.content_type in allowed_image_types
+                else 'video'
+            )
+
+            ServiceOrderMedia_db.objects.create(
+                order=order,
+                file=f,
+                media_type=media_type
+            )
+
+        # =========================================
+        # SCANNER ASSIGNMENT
+        # =========================================
 
         if scanner_label_post:
+
             try:
-                sc = Scanner_db.objects.get(scanner_label=scanner_label_post)
+
+                sc = Scanner_db.objects.get(
+                    scanner_label=scanner_label_post
+                )
+
                 sc.current_order = order
-                sc.status        = 'in_use'
+                sc.status = 'in_use'
                 sc.save()
+
                 log_activity(
                     actor_name=store.store_name,
                     action="UPDATE",
@@ -2329,24 +2898,47 @@ def store_order_form(request):
                         f"order #{order.order_id}."
                     )
                 )
-                order.scanner           = sc
+
+                order.scanner = sc
                 order.scanner_code_used = sc.scanner_code
-                order.save(update_fields=['scanner', 'scanner_code_used'])
+
+                order.save(
+                    update_fields=[
+                        'scanner',
+                        'scanner_code_used'
+                    ]
+                )
+
             except Scanner_db.DoesNotExist:
                 pass
 
+        # =========================================
+        # PAYMENT TRANSACTION
+        # =========================================
+
         if payment_done and payment_status != 'Pending':
-            txn_amount = total_amount if payment_type_val == 'full' else advance_amount
-            PaymentTransaction_db.objects.create(
-                order               = order,
-                transaction_no      = 1,
-                payment_type        = payment_type_val,
-                payment_method      = payment_method if payment_method != 'pending' else 'cash',
-                amount              = txn_amount,
-                razorpay_payment_id = rz_payment_id,
-                razorpay_order_id   = rz_order_id_post,
-                paid_by             = store.store_name,
+
+            txn_amount = (
+                total_amount
+                if payment_type_val == 'full'
+                else advance_amount
             )
+
+            PaymentTransaction_db.objects.create(
+                order=order,
+                transaction_no=1,
+                payment_type=payment_type_val,
+                payment_method=(
+                    payment_method
+                    if payment_method != 'pending'
+                    else 'cash'
+                ),
+                amount=txn_amount,
+                razorpay_payment_id=rz_payment_id,
+                razorpay_order_id=rz_order_id_post,
+                paid_by=store.store_name,
+            )
+
             log_activity(
                 actor_name=store.store_name,
                 action="CREATE",
@@ -2359,21 +2951,31 @@ def store_order_form(request):
                 )
             )
 
-        # ✅ FIX: Log "Order Placed" so the timeline shows it from the start
-        # Use 'Order Placed' as the status so it renders as a single distinct
-        # event and does NOT duplicate the 'Pending' status entry in the timeline.
+        # =========================================
+        # ORDER STATUS LOG
+        # =========================================
+
         service_names = ', '.join(
-            svc.get_service_name_display() for svc in selected_services
+            svc.get_service_name_display()
+            for svc in selected_services
         )
+
         OrderStatusLog_db.objects.create(
-            order          = order,
-            order_status   = 'Order Placed',
-            payment_status = payment_status,
-            note           = f'Services: {service_names}.',
-            updated_by     = request.session.get('store_name', 'Store'),
+            order=order,
+            order_status='Order Placed',
+            payment_status=payment_status,
+            note=f'Services: {service_names}.',
+            updated_by=request.session.get(
+                'store_name',
+                'Store'
+            ),
         )
+
         log_activity(
-            actor_name=request.session.get('store_name', 'Store'),
+            actor_name=request.session.get(
+                'store_name',
+                'Store'
+            ),
             action="CREATE",
             module="Orders",
             source="Store",
@@ -2384,16 +2986,27 @@ def store_order_form(request):
             )
         )
 
-        return redirect('store_order_detail', order_id=order.order_id)
+        return redirect(
+            'store_order_detail',
+            order_id=order.order_id
+        )
 
-    return render(request, 'store/store_order_form.html', {
-        'services':             services,
-        'categories':           categories,
-        'selected_service_ids': [],
-        'scanner_label':        scanner_label,
-        'razorpay_key':         settings.RAZORPAY_KEY_ID,
-    })
+    # =========================================
+    # GET REQUEST
+    # =========================================
 
+    return render(
+        request,
+        'store/store_order_form.html',
+        {
+            'services': services,
+            'categories': categories,
+            'coupons': coupons,
+            'selected_service_ids': [],
+            'scanner_label': scanner_label,
+            'razorpay_key': settings.RAZORPAY_KEY_ID,
+        }
+    )
 
 # ─────────────────────────────────────────────
 # EDIT ORDER

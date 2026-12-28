@@ -188,7 +188,125 @@ def cp_customer_lookup(request):
         'delivery_type':    last_order.delivery_type    if last_order else 'store',
     })
 
+def validate_cp_coupon(
+    coupon_code,
+    services_subtotal,
+    selected_services,
+    delivery_type,
+    customer=None
+):
+    if not coupon_code:
+        return None, Decimal('0.00'), None
 
+    coupon = DiscountCoupon_db.objects.filter(
+        code__iexact=coupon_code.strip(),
+        status='active'
+    ).first()
+
+    if not coupon:
+        return None, Decimal('0.00'), 'Invalid coupon code.'
+
+    today = timezone.localdate()
+
+    if today < coupon.start_date:
+        return None, Decimal('0.00'), 'Coupon is not active yet.'
+
+    if today > coupon.expiry_date:
+        return None, Decimal('0.00'), 'Coupon has expired.'
+
+    if coupon.order_type != 'all':
+        if coupon.order_type != delivery_type:
+            return None, Decimal('0.00'), (
+                'Coupon is not applicable for this delivery type.'
+            )
+
+    if services_subtotal < coupon.min_order_amount:
+        return None, Decimal('0.00'), (
+            f'Minimum order amount is ₹{coupon.min_order_amount}.'
+        )
+
+    if coupon.total_usage_limit is not None:
+        if coupon.usages.count() >= coupon.total_usage_limit:
+            return None, Decimal('0.00'), (
+                'Coupon usage limit reached.'
+            )
+
+    if coupon.specific_services.exists():
+        selected_ids = set(
+            selected_services.values_list('id', flat=True)
+        )
+
+        allowed_ids = set(
+            coupon.specific_services.values_list('id', flat=True)
+        )
+
+        if not selected_ids.intersection(allowed_ids):
+            return None, Decimal('0.00'), (
+                'Coupon is not applicable for selected services.'
+            )
+
+    if coupon.discount_type == 'percentage':
+        discount = (
+            services_subtotal * coupon.discount_value
+            / Decimal('100')
+        )
+
+        if coupon.max_discount is not None:
+            discount = min(discount, coupon.max_discount)
+
+    else:
+        discount = coupon.discount_value
+
+    discount = max(
+        Decimal('0.00'),
+        min(discount, services_subtotal)
+    ).quantize(
+        Decimal('0.01'),
+        rounding=ROUND_HALF_UP
+    )
+
+    return coupon, discount, None
+
+def validate_coupon_customer(coupon, customer):
+    if not coupon:
+        return None
+
+    if not customer:
+        if coupon.customer_type == 'existing':
+            return 'Coupon is only for existing customers.'
+
+        if coupon.specific_customers.exists():
+            return 'Coupon is not available for this customer.'
+
+        return None
+
+    if coupon.specific_customers.exists():
+        if not coupon.specific_customers.filter(
+            pk=customer.pk
+        ).exists():
+            return 'Coupon is not available for this customer.'
+
+    previous_orders = ServiceOrder_db.objects.filter(
+        customer=customer
+    ).exclude(order_status='Cancelled')
+
+    if coupon.customer_type == 'new':
+        if previous_orders.exists():
+            return 'Coupon is only for new customers.'
+
+    elif coupon.customer_type == 'existing':
+        if not previous_orders.exists():
+            return 'Coupon is only for existing customers.'
+
+    usage_count = CouponUsage_db.objects.filter(
+        coupon=coupon,
+        customer=customer
+    ).count()
+
+    if usage_count >= coupon.per_customer_limit:
+        return 'You have already reached the coupon usage limit.'
+
+    return None
 # ─────────────────────────────────────────────────────────────────────────────
 # 4. RAZORPAY CREATE ORDER (AJAX)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -255,7 +373,33 @@ def cp_scan_payment_create(request):
                 'error': 'Invalid delivery charge.'
             }, status=400)
 
-        base_total = services_subtotal + delivery_charge
+        coupon_code = data.get(
+            'coupon_code', ''
+        ).strip().upper()
+
+        delivery_type = data.get(
+            'delivery_type', 'store'
+        )
+
+        coupon, discount_amount, coupon_error = validate_cp_coupon(
+            coupon_code=coupon_code,
+            services_subtotal=services_subtotal,
+            selected_services=selected_services,
+            delivery_type=delivery_type
+        )
+
+        if coupon_error:
+            return JsonResponse({
+                'error': coupon_error
+            }, status=400)
+
+        discounted_subtotal = (
+            services_subtotal - discount_amount
+        )
+
+        base_total = (
+            discounted_subtotal + delivery_charge
+        )
 
         # Business GST
         gst_rate, gst_amount, grand_total = calculate_business_gst(
@@ -292,6 +436,9 @@ def cp_scan_payment_create(request):
             'services_subtotal': str(services_subtotal),
             'delivery_charge': str(delivery_charge),
             'base_total': str(base_total),
+            'coupon_code': coupon.code if coupon else '',
+            'discount_amount': str(discount_amount),
+            'discounted_subtotal': str(discounted_subtotal),
 
             'gst_rate': str(gst_rate),
             'gst_amount': str(gst_amount),
@@ -329,6 +476,10 @@ def cp_qr_new_order(request, cp_code):
         Category_db.objects
         .filter(status='active')
         .order_by('category_name')
+    )
+    coupons = DiscountCoupon_db.objects.filter(
+        status='active',
+        is_visible=True
     )
 
     tag_code = (
@@ -378,6 +529,10 @@ def cp_qr_new_order(request, cp_code):
         )
 
         service_ids = request.POST.getlist('service_id')
+
+        coupon_code = request.POST.get(
+            'coupon_code', ''
+        ).strip().upper()
 
         special_instructions = (
             request.POST.get(
@@ -542,6 +697,7 @@ def cp_qr_new_order(request, cp_code):
             'store': store,
             'services': services,
             'categories': categories,
+            'coupons': coupons,
             'form_data': request.POST,
             'selected_service_ids': [
                 int(s)
@@ -553,6 +709,13 @@ def cp_qr_new_order(request, cp_code):
         }
 
         if errors:
+
+            if validate_only:
+                return JsonResponse({
+                    'valid': False,
+                    'errors': errors
+                }, status=400)
+
             for error in errors:
                 messages.error(request, error)
 
@@ -569,7 +732,6 @@ def cp_qr_new_order(request, cp_code):
 
             validation_errors = []
 
-            # Validate linked store
             validation_store = store
 
             if not validation_store:
@@ -587,7 +749,6 @@ def cp_qr_new_order(request, cp_code):
                     'or service centre. Please contact admin.'
                 )
 
-            # Validate selected services
             try:
                 submitted_ids = {
                     int(service_id)
@@ -599,18 +760,75 @@ def cp_qr_new_order(request, cp_code):
                     'Invalid service selection.'
                 )
 
-            if submitted_ids:
-                valid_ids = set(
-                    Service_db.objects.filter(
-                        id__in=submitted_ids,
-                        status=True
-                    ).values_list('id', flat=True)
+            selected_services = Service_db.objects.filter(
+                id__in=submitted_ids,
+                status=True
+            )
+
+            valid_ids = set(
+                selected_services.values_list(
+                    'id', flat=True
+                )
+            )
+
+            if not valid_ids or valid_ids != submitted_ids:
+                validation_errors.append(
+                    'Please select valid services.'
+                )
+            discount_amount = Decimal('0.00')
+            validated_coupon = None    
+
+            # COUPON VALIDATION
+            if not validation_errors and coupon_code:
+
+                services_subtotal = sum(
+                    (
+                        Decimal(str(service.service_price))
+                        for service in selected_services
+                    ),
+                    Decimal('0.00')
                 )
 
-                if valid_ids != submitted_ids:
-                    validation_errors.append(
-                        'Please select valid services.'
-                    )
+                coupon, discount_amount, coupon_error = validate_cp_coupon(
+                    coupon_code=coupon_code,
+                    services_subtotal=services_subtotal,
+                    selected_services=selected_services,
+                    delivery_type=delivery_type
+                )
+
+                if coupon_error:
+                    validation_errors.append(coupon_error)
+
+                elif coupon:
+
+                    validated_coupon = coupon
+
+                    customer = Customer_db.objects.filter(
+                        store=validation_store,
+                        phone=phone
+                    ).first()
+
+                    if customer:
+
+                        customer_error = validate_coupon_customer(
+                            coupon,
+                            customer
+                        )
+
+                        if customer_error:
+                            validation_errors.append(customer_error)
+
+                    else:
+
+                        if coupon.customer_type == 'existing':
+                            validation_errors.append(
+                                'Coupon is only for existing customers.'
+                            )
+
+                        if coupon.specific_customers.exists():
+                            validation_errors.append(
+                                'Coupon is not available for this customer.'
+                            )
 
             if validation_errors:
                 return JsonResponse({
@@ -620,7 +838,9 @@ def cp_qr_new_order(request, cp_code):
 
             return JsonResponse({
                 'valid': True,
-                'message': 'Validation successful.'
+                'message': 'Validation successful.',
+                'coupon_code': validated_coupon.code if validated_coupon else '',
+                'discount_amount': str(discount_amount),
             })
 
         if payment_method == 'online':
@@ -719,6 +939,7 @@ def cp_qr_new_order(request, cp_code):
                         'store': None,
                         'services': services,
                         'categories': categories,
+                        'coupons': coupons,
                         'tag_code': tag_code_post,
                         'razorpay_key': settings.RAZORPAY_KEY_ID,
                     }
@@ -795,9 +1016,34 @@ def cp_qr_new_order(request, cp_code):
             Decimal('0.00')
         )
 
+        coupon, discount_amount, coupon_error = validate_cp_coupon(
+            coupon_code=coupon_code,
+            services_subtotal=services_subtotal,
+            selected_services=selected_services,
+            delivery_type=delivery_type
+        )
+
+        if not coupon_error and coupon:
+            coupon_error = validate_coupon_customer(
+                coupon,
+                customer
+            )
+
+        if coupon_error:
+            messages.error(request, coupon_error)
+
+            return render(
+                request,
+                'cp/cp_qr_new_order.html',
+                form_context
+            )
+
+        discounted_subtotal = (
+            services_subtotal - discount_amount
+        )
+
         base_total = (
-            services_subtotal
-            + delivery_charge
+            discounted_subtotal + delivery_charge
         )
 
         # =========================================
@@ -907,6 +1153,9 @@ def cp_qr_new_order(request, cp_code):
             order_type='collection_point',
             commission_percentage_snapshot=commission_percentage,
             commission_amount=commission_amount,
+            coupon=coupon,
+            subtotal_amount=services_subtotal,
+            discount_amount=discount_amount,
 
             product_type=product_type,
             product_brand=product_brand,
@@ -940,6 +1189,13 @@ def cp_qr_new_order(request, cp_code):
             delivery_pincode=delivery_pincode,
             delivery_charge=delivery_charge,
         )
+        if coupon:
+            CouponUsage_db.objects.create(
+                coupon=coupon,
+                customer=customer,
+                order=order,
+                discount_amount=discount_amount
+            )
 
         for service in selected_services:
 
@@ -1128,6 +1384,7 @@ def cp_qr_new_order(request, cp_code):
             'store': store,
             'services': services,
             'categories': categories,
+            'coupons': coupons,
             'tag_code': tag_code,
             'razorpay_key': settings.RAZORPAY_KEY_ID,
         }

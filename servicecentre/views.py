@@ -2257,7 +2257,12 @@ def sc_order_detail(request, pk):
         (item['amount'] for item in bill_items),
         Decimal('0.00')
     )
+     # ==========================================
+    # COUPON DISCOUNT
+    # ==========================================
 
+    coupon_discount = order.discount_amount or Decimal('0.00')
+    coupon = order.coupon
     # ==========================================
     # GST CALCULATION FOR BILL
     # ==========================================
@@ -2277,7 +2282,10 @@ def sc_order_detail(request, pk):
         gst_rate = Decimal(str(gst_settings.default_gst_rate))
 
         # GST on complete bill subtotal
-        gst_base_amount = subtotal
+        gst_base_amount = max(
+            Decimal('0.00'),
+            subtotal - coupon_discount
+        )
 
         if gst_settings.price_includes_gst:
 
@@ -2301,7 +2309,9 @@ def sc_order_detail(request, pk):
                 rounding=ROUND_HALF_UP
             )
 
-            bill_grand_total = subtotal + gst_amount
+            bill_grand_total = (
+                subtotal - coupon_discount + gst_amount
+            )
 
         half_gst_rate = gst_rate / Decimal('2')
 
@@ -2400,6 +2410,8 @@ def sc_order_detail(request, pk):
             'draft_product_total': draft_product_total,
             'bill_items': bill_items,
             'bill_grand_total': bill_grand_total,
+            'coupon_discount': coupon_discount,
+            'coupon': coupon,
         }
     )
 

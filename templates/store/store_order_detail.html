@@ -1000,6 +1000,20 @@
                         {% endif %}
                     </span>
                 </div>
+                {% if order.discount_amount > 0 %}
+<div class="info-row">
+    <span class="info-label" style="color:#15803d;">
+        <i class="fa fa-ticket me-1"></i>
+        Coupon Discount
+        {% if order.coupon %}
+            ({{ order.coupon.code }})
+        {% endif %}
+    </span>
+    <span class="info-value" style="color:#15803d;">
+        -&#8377;{{ order.discount_amount|floatformat:2 }}
+    </span>
+</div>
+{% endif %}
               {% if gst_enabled %}
     <div class="info-row">
         <span class="info-label">
@@ -1594,7 +1608,17 @@
         ₹{{ subtotal|floatformat:2 }}
     </span>
 </p>
-
+{% if coupon_discount > 0 %}
+<p>
+    <b>
+        Coupon Discount
+        
+    </b>
+    <span style="float:right;">
+        -₹{{ coupon_discount|floatformat:2 }}
+    </span>
+</p>
+{% endif %}
 {% if gst_enabled %}
 
 <p style="margin-bottom:2px;">

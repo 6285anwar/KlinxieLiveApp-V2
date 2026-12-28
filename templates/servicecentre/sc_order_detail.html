@@ -1433,6 +1433,19 @@
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
                         <i class="fa fa-wallet me-1"></i>Payment Summary
                     </h6>
+                    {% if order.discount_amount > 0 %}
+    <div class="d-flex justify-content-between mb-2 small">
+        <span class="text-muted">
+            Coupon Discount
+            {% if order.coupon %}
+                ({{ order.coupon.code }})
+            {% endif %}
+        </span>
+        <strong class="text-danger">
+            -₹{{ order.discount_amount|floatformat:2 }}
+        </strong>
+    </div>
+{% endif %}
 
                     <div class="d-flex justify-content-between mb-2 small">
                         <span class="text-muted">Grand Total</span>
@@ -2139,6 +2152,17 @@
         ₹{{ subtotal|floatformat:2 }}
     </span>
 </p>
+{% if coupon_discount > 0 %}
+<p>
+    <b>
+        Coupon Discount
+        
+    </b>
+    <span style="float:right;">
+        -₹{{ coupon_discount|floatformat:2 }}
+    </span>
+</p>
+{% endif %}
 
 {% if gst_enabled %}
 

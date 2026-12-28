@@ -277,6 +277,165 @@
     #payment-status-indicator.loading {
         display: flex; background: #eff6ff; color: #2563eb; border: 1.5px solid #bfdbfe;
     }
+
+    /* COUPON SECTION */
+
+.coupon-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    margin: 14px 0;
+    border: 1px dashed #cbd5e1;
+    border-radius: 9px;
+    cursor: pointer;
+    background: #f8fafc;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.coupon-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.coupon-left i {
+    color: #16a34a;
+    font-size: 17px;
+}
+
+#applied-coupon {
+    padding: 10px 12px;
+    margin: 12px 0;
+    border: 1px solid #bbf7d0;
+    border-radius: 9px;
+    background: #f0fdf4;
+}
+
+.coupon-applied-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.coupon-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(15, 23, 42, .55);
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+
+.coupon-modal-content {
+    width: 100%;
+    max-width: 460px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 15px 45px rgba(0,0,0,.2);
+}
+
+.coupon-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.coupon-modal-header h5 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.coupon-close {
+    border: 0;
+    background: transparent;
+    font-size: 19px;
+    color: #64748b;
+}
+
+.coupon-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.coupon-input-row input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 9px 11px;
+    text-transform: uppercase;
+    font-size: 13px;
+}
+
+.coupon-input-row button,
+.coupon-apply {
+    border: 0;
+    border-radius: 7px;
+    padding: 8px 14px;
+    background: #2563eb;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.coupon-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    margin-top: 9px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+}
+
+.coupon-code {
+    font-weight: 700;
+    color: #15803d;
+    font-size: 14px;
+}
+
+.coupon-card p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 11px;
+}
+
+#coupon-message {
+    font-size: 12px;
+    margin: 8px 0;
+}
+
+#coupon-message.success {
+    color: #15803d;
+}
+
+#coupon-message.error {
+    color: #dc2626;
+}
+
+@media (max-width: 360px) {
+    .coupon-modal-content {
+        padding: 14px;
+    }
+
+    .coupon-card {
+        padding: 9px;
+    }
+}
 </style>
 
 <div class="p-3">
@@ -312,6 +471,9 @@
         <input type="hidden" name="gateway_fee"         id="hid_gateway_fee"      value="0">
         <input type="hidden" name="gateway_gst"         id="hid_gateway_gst"      value="0">
         <input type="hidden" name="apply_gateway_fee"   id="hid_apply_gateway_fee" value="0">
+        <input type="hidden" name="coupon_code" id="coupon-code" value="">
+        <input type="hidden" name="coupon_discount" id="coupon-discount" value="0">
+        
 
         <div class="row g-3">
             <div class="col-xl-8">
@@ -650,6 +812,42 @@
                         <span class="label">Services Total</span>
                         <span class="value" id="summary-price">₹0.00</span>
                     </div>
+                    <!-- COUPON OPTION -->
+<div class="coupon-option" id="coupon-option"
+     onclick="openCouponModal()">
+    <div class="coupon-left">
+        <i class="fa fa-ticket"></i>
+        <span>Apply Coupon</span>
+    </div>
+    <i class="fa fa-chevron-right"></i>
+</div>
+
+<!-- APPLIED COUPON -->
+<div id="applied-coupon" style="display:none;">
+    <div class="coupon-applied-row">
+        <span style="color:#15803d;">
+            <i class="fa fa-ticket me-1"></i>
+            <strong id="applied-coupon-code"></strong>
+        </span>
+
+        <span class="d-flex align-items-center gap-2">
+            <strong id="sum-discount" style="color:#15803d;">-₹0.00</strong>
+
+            <button type="button" onclick="removeCoupon()"
+                    style="border:0;background:none;color:#dc2626;">
+                <i class="fa fa-times-circle"></i>
+            </button>
+        </span>
+    </div>
+</div>
+
+<!-- COUPON DISCOUNT IN ORDER SUMMARY -->
+<div class="summary-row" id="coupon-summary-row"
+     style="display:none;">
+    <span class="label text-success">Coupon Discount</span>
+    <span class="value text-success"
+          id="summary-coupon-discount">-₹0.00</span>
+</div>
                     <div class="summary-row align-items-center mt-2">
                         <span class="label">Delivery Charge (₹)</span>
                         <div style="width:110px;">
@@ -729,6 +927,11 @@
                             <span class="ps-label">Services + Delivery</span>
                             <span class="ps-value" id="ps-base-total">₹0.00</span>
                         </div>
+                        <div class="ps-row" id="ps-coupon-row" style="display:none;">
+    <span class="ps-label text-success">Coupon Discount</span>
+    <span class="ps-value text-success"
+          id="ps-coupon-discount">-₹0.00</span>
+</div>
                         <div class="ps-row fee-sub" id="ps-fee-row">
                             <span class="ps-label">Gateway Fee (2%)</span>
                             <span class="ps-value" id="ps-gw-fee">₹0.00</span>
@@ -771,7 +974,58 @@
         </div>
     </form>
 </div>
+<!-- COUPON MODAL -->
+<div id="coupon-modal" class="coupon-modal">
+    <div class="coupon-modal-content">
 
+        <div class="coupon-modal-header">
+            <h5><i class="fa fa-ticket text-success me-2"></i>Available Coupons</h5>
+
+            <button type="button" class="coupon-close"
+                    onclick="closeCouponModal()">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+
+        <div class="coupon-input-row">
+            <input type="text" id="manual-coupon"
+                   placeholder="Enter coupon code">
+
+            <button type="button"
+                    onclick="applyCoupon(document.getElementById('manual-coupon').value)">
+                Apply
+            </button>
+        </div>
+
+        <div id="coupon-message"></div>
+
+        <div id="coupon-list">
+            {% for coupon in coupons %}
+            <div class="coupon-card">
+                <div>
+                    <div class="coupon-code">
+                        <i class="fa fa-ticket me-1"></i>
+                        {{ coupon.code }}
+                    </div>
+                    <p>Minimum Order: ₹{{ coupon.min_order_amount }}</p>
+                </div>
+
+                <button type="button"
+                        class="coupon-apply"
+                        data-code="{{ coupon.code }}"
+                        onclick="applyCoupon(this.dataset.code)">
+                    Apply
+                </button>
+            </div>
+            {% empty %}
+            <p class="text-muted text-center mb-0">
+                No coupons available.
+            </p>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
@@ -798,6 +1052,8 @@ let currentMode          = 'new';
 let payMethod            = 'cash';
 let payAmountType        = 'full';
 let paymentDone          = false;
+let appliedCoupon = '';
+let couponDiscount = 0;
 
 function computeFees(base) {
     const fee   = parseFloat((base * RZ_FEE_RATE).toFixed(2));
@@ -1290,31 +1546,350 @@ function setDelivery(type) {
 }
 
 function updateTotal() {
-    const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
-    baseTotal    = selectedServicePrice + charge;
-    const isUpi  = (payMethod === 'upi');
-    let fee = 0, gst = 0;
+
+    const charge = parseFloat(
+        document.getElementById('delivery_charge').value
+    ) || 0;
+
+    const subtotal = selectedServicePrice + charge;
+
+    const discountedBase = Math.max(
+        0,
+        subtotal - couponDiscount
+    );
+
+    baseTotal = discountedBase;
+
+    const isUpi = payMethod === 'upi';
+
+    let fee = 0;
+    let gst = 0;
+
     if (isUpi) {
         const computed = computeFees(baseTotal);
-        fee = computed.fee; gst = computed.gst; grandTotal = computed.total;
+
+        fee = computed.fee;
+        gst = computed.gst;
+        grandTotal = computed.total;
     } else {
         grandTotal = baseTotal;
     }
-    document.getElementById('hid_gateway_fee').value       = fee.toFixed(2);
-    document.getElementById('hid_gateway_gst').value       = gst.toFixed(2);
-    document.getElementById('hid_apply_gateway_fee').value = isUpi ? '1' : '0';
-    document.getElementById('summary-total').innerText    = '₹' + grandTotal.toFixed(2);
-    document.getElementById('summary-gw-fee').innerText   = '₹' + fee.toFixed(2);
-    document.getElementById('summary-gw-gst').innerText   = '₹' + gst.toFixed(2);
-    document.getElementById('ps-base-total').innerText    = '₹' + baseTotal.toFixed(2);
-    document.getElementById('ps-gw-fee').innerText        = '₹' + fee.toFixed(2);
-    document.getElementById('ps-gw-gst').innerText        = '₹' + gst.toFixed(2);
-    document.getElementById('ps-order-total').innerText   = '₹' + grandTotal.toFixed(2);
+
+    // Hidden gateway fields
+    document.getElementById('hid_gateway_fee').value =
+        fee.toFixed(2);
+
+    document.getElementById('hid_gateway_gst').value =
+        gst.toFixed(2);
+
+    document.getElementById('hid_apply_gateway_fee').value =
+        isUpi ? '1' : '0';
+
+    // Coupon summary
+    const couponRow = document.getElementById('coupon-summary-row');
+    const paymentCouponRow = document.getElementById('ps-coupon-row');
+
+    if (couponDiscount > 0) {
+
+        couponRow.style.display = 'flex';
+        paymentCouponRow.style.display = 'flex';
+
+        document.getElementById('summary-coupon-discount').innerText =
+            '-₹' + couponDiscount.toFixed(2);
+
+        document.getElementById('ps-coupon-discount').innerText =
+            '-₹' + couponDiscount.toFixed(2);
+
+    } else {
+
+        couponRow.style.display = 'none';
+        paymentCouponRow.style.display = 'none';
+    }
+
+    // Order Summary
+    document.getElementById('summary-total').innerText =
+        '₹' + grandTotal.toFixed(2);
+
+    document.getElementById('summary-gw-fee').innerText =
+        '₹' + fee.toFixed(2);
+
+    document.getElementById('summary-gw-gst').innerText =
+        '₹' + gst.toFixed(2);
+
+    // Payment Summary
+    document.getElementById('ps-base-total').innerText =
+        '₹' + baseTotal.toFixed(2);
+
+    document.getElementById('ps-gw-fee').innerText =
+        '₹' + fee.toFixed(2);
+
+    document.getElementById('ps-gw-gst').innerText =
+        '₹' + gst.toFixed(2);
+
+    document.getElementById('ps-order-total').innerText =
+        '₹' + grandTotal.toFixed(2);
+
     setFeeVisibility(isUpi);
-    if (payAmountType === 'advance') refreshMinAdvance();
+
+    if (payAmountType === 'advance') {
+        refreshMinAdvance();
+    }
+
     updatePaymentSummary();
 }
 
+// =========================================
+// COUPON VALIDATION
+// =========================================
+
+async function validateCouponOnServer(code) {
+
+    const form = document.getElementById('orderForm');
+    const formData = new FormData(form);
+
+    formData.delete('product_media');
+
+    formData.set('validate_only', '1');
+    formData.set('payment_done', '0');
+    formData.set('coupon_code', code);
+    formData.set('delivery_type', 'store');
+
+    try {
+
+        const response = await fetch(window.location.href, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: formData
+        });
+
+        const responseText = await response.text();
+
+        console.log('Coupon:', code);
+        console.log('HTTP Status:', response.status);
+        console.log('Response:', responseText);
+
+        let data;
+
+        try {
+            data = JSON.parse(responseText);
+        } catch (error) {
+            console.error('Invalid JSON response:', responseText);
+
+            return {
+                ok: false,
+                data: {
+                    errors: ['Server returned an invalid response.']
+                }
+            };
+        }
+
+        return {
+            ok: response.ok && data.valid === true,
+            data: data
+        };
+
+    } catch (error) {
+
+        console.error('Fetch Error:', error);
+
+        return {
+            ok: false,
+            data: {
+                errors: [error.message]
+            }
+        };
+    }
+}
+// =========================================
+// OPEN COUPON MODAL
+// =========================================
+
+function openCouponModal() {
+
+    document.getElementById('coupon-modal').style.display = 'flex';
+
+    document.getElementById('coupon-message').innerText = '';
+
+    loadEligibleCoupons();
+}
+
+
+function closeCouponModal() {
+
+    document.getElementById('coupon-modal').style.display = 'none';
+}
+
+
+// =========================================
+// LOAD ELIGIBLE COUPONS
+// =========================================
+async function loadEligibleCoupons() {
+
+    const message = document.getElementById('coupon-message');
+    const cards = document.querySelectorAll('.coupon-card');
+
+    const name = document.getElementById('field-name').value.trim();
+    const phone = document.getElementById('field-phone').value.trim();
+    const category = document.querySelector('[name="product_type"]').value;
+    const selectedServices = document.querySelectorAll(
+        'input[name="service_id"]:checked'
+    );
+
+    if (!name || phone.length !== 10 || !category ||
+        selectedServices.length === 0 ||
+        !document.getElementById('delivery_city').value.trim()) {
+
+        message.className = 'error';
+        message.innerText =
+            'Please fill customer name, phone, category, city and select services before applying a coupon.';
+
+        return;
+    }
+
+    message.className = '';
+    message.innerText = 'Checking available coupons...';
+
+    let eligibleCount = 0;
+    let errors = [];
+
+    cards.forEach(card => {
+        card.style.display = 'none';
+    });
+
+    for (const card of cards) {
+
+        card.style.display = 'flex';
+
+        const button = card.querySelector('.coupon-apply');
+        const code = button.dataset.code;
+
+        const result = await validateCouponOnServer(code);
+
+        console.log('Coupon:', code);
+        console.log('Backend response:', result.data);
+
+        if (result.ok) {
+
+            card.style.display = 'flex';
+            eligibleCount++;
+
+        } else {
+
+            card.style.display = 'none';
+        }
+    }
+
+    if (eligibleCount > 0) {
+
+        message.className = 'success';
+        message.innerText =
+            eligibleCount + ' eligible coupon(s) available.';
+
+    } else {
+
+        message.className = 'error';
+        message.innerText = errors.join(' | ') ||
+            'No eligible coupons for this order.';
+    }
+}
+
+// =========================================
+// APPLY COUPON
+// =========================================
+
+async function applyCoupon(code) {
+
+    code = (code || '').trim().toUpperCase();
+
+    const message = document.getElementById('coupon-message');
+
+    if (!code) {
+        message.className = 'error';
+        message.innerText = 'Please enter a coupon code.';
+        return;
+    }
+
+    if (selectedServicePrice <= 0) {
+        message.className = 'error';
+        message.innerText = 'Please select at least one service.';
+        return;
+    }
+
+    message.className = '';
+    message.innerText = 'Validating coupon...';
+
+    const result = await validateCouponOnServer(code);
+
+    if (!result.ok) {
+
+        const errors = result.data.errors || ['Invalid coupon code.'];
+
+        message.className = 'error';
+        message.innerText = errors.join(' ');
+
+        return;
+    }
+
+    appliedCoupon = result.data.coupon_code || code;
+
+    couponDiscount = parseFloat(
+        result.data.discount_amount || 0
+    );
+
+    document.getElementById('coupon-code').value = appliedCoupon;
+
+    document.getElementById('coupon-discount').value =
+        couponDiscount.toFixed(2);
+
+    document.getElementById('applied-coupon-code').innerText =
+        appliedCoupon;
+
+    document.getElementById('sum-discount').innerText =
+        '-₹' + couponDiscount.toFixed(2);
+
+    document.getElementById('coupon-option').style.display = 'none';
+
+    document.getElementById('applied-coupon').style.display = 'block';
+
+    updateTotal();
+
+    message.className = 'success';
+    message.innerText =
+        'Coupon applied successfully! You saved ₹' +
+        couponDiscount.toFixed(2);
+
+    document.getElementById('manual-coupon').value = '';
+
+    setTimeout(closeCouponModal, 700);
+}
+
+
+// =========================================
+// REMOVE COUPON
+// =========================================
+
+function removeCoupon() {
+
+    appliedCoupon = '';
+    couponDiscount = 0;
+
+    document.getElementById('coupon-code').value = '';
+    document.getElementById('coupon-discount').value = '0';
+
+    document.getElementById('manual-coupon').value = '';
+
+    document.getElementById('applied-coupon').style.display = 'none';
+
+    document.getElementById('coupon-option').style.display = 'flex';
+
+    document.getElementById('coupon-message').innerText = '';
+
+    updateTotal();
+
+    closeCouponModal();
+}
 function refreshMinAdvance() {
     const minAdv = parseFloat((grandTotal * ADVANCE_MIN_PCT).toFixed(2));
     document.getElementById('min-advance-hint').textContent = '₹' + minAdv.toFixed(2);
@@ -1436,6 +2011,32 @@ function validateForm() {
 async function initiatePayment() {
     /* validate first — same checks as the old submit listener */
     if (!validateForm()) return;
+      // Revalidate applied coupon before payment
+if (appliedCoupon) {
+
+    const couponCheck = await validateCouponOnServer(appliedCoupon);
+
+    if (!couponCheck.ok) {
+
+        removeCoupon();
+
+        alert(
+            couponCheck.data.errors?.join(' ') ||
+            'Coupon is no longer valid. Please apply another coupon.'
+        );
+
+        return;
+    }
+
+    couponDiscount = parseFloat(
+        couponCheck.data.discount_amount || 0
+    );
+
+    document.getElementById('coupon-discount').value =
+        couponDiscount.toFixed(2);
+
+    updateTotal();
+}
 
     let amountToPay = grandTotal;
     if (payAmountType === 'advance') {

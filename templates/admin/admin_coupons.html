@@ -338,6 +338,10 @@ document.addEventListener("DOMContentLoaded", function () {
 <!-- EDIT COUPON MODALS -->
 <!-- ====================================== -->
 
+<!-- ====================================== -->
+<!-- EDIT COUPON MODALS -->
+<!-- ====================================== -->
+
 {% for coupon in coupons %}
 
 <div class="modal fade"
@@ -355,6 +359,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 {% csrf_token %}
 
+                <!-- Header -->
                 <div class="modal-header border-0 px-4 pt-4">
 
                     <h4 class="mb-0">Edit Coupon</h4>
@@ -366,12 +371,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 </div>
 
+                <!-- Body -->
                 <div class="modal-body px-4">
 
                     <div class="row g-3">
 
+                        <!-- Coupon Code -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Coupon Code</label>
+
                             <input type="text"
                                    name="code"
                                    class="form-control"
@@ -379,8 +387,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Coupon Title -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Coupon Title</label>
+
                             <input type="text"
                                    name="title"
                                    class="form-control"
@@ -388,27 +398,40 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Description -->
                         <div class="col-12">
                             <label class="form-label fw-bold">Description</label>
+
                             <textarea name="description"
                                       class="form-control"
                                       rows="2">{{ coupon.description|default:'' }}</textarea>
                         </div>
 
+                        <!-- Discount Type -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Discount Type</label>
-                            <select name="discount_type" class="form-select" required>
-                                <option value="percentage" {% if coupon.discount_type == 'percentage' %}selected{% endif %}>
+
+                            <select name="discount_type"
+                                    class="form-select"
+                                    required>
+
+                                <option value="percentage"
+                                        {% if coupon.discount_type == 'percentage' %}selected{% endif %}>
                                     Percentage
                                 </option>
-                                <option value="flat" {% if coupon.discount_type == 'flat' %}selected{% endif %}>
+
+                                <option value="flat"
+                                        {% if coupon.discount_type == 'flat' %}selected{% endif %}>
                                     Flat Amount
                                 </option>
+
                             </select>
                         </div>
 
+                        <!-- Discount Value -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Discount Value</label>
+
                             <input type="number"
                                    name="discount_value"
                                    class="form-control"
@@ -418,8 +441,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Maximum Discount -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Maximum Discount (₹)</label>
+
                             <input type="number"
                                    name="max_discount"
                                    class="form-control"
@@ -428,8 +453,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    step="0.01">
                         </div>
 
+                        <!-- Minimum Order Amount -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Minimum Order Amount (₹)</label>
+
                             <input type="number"
                                    name="min_order_amount"
                                    class="form-control"
@@ -439,38 +466,58 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Customer Type -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Customer Type</label>
+
                             <select name="customer_type" class="form-select">
-                                <option value="all" {% if coupon.customer_type == 'all' %}selected{% endif %}>
+
+                                <option value="all"
+                                        {% if coupon.customer_type == 'all' %}selected{% endif %}>
                                     All Customers
                                 </option>
-                                <option value="new" {% if coupon.customer_type == 'new' %}selected{% endif %}>
+
+                                <option value="new"
+                                        {% if coupon.customer_type == 'new' %}selected{% endif %}>
                                     New Customers
                                 </option>
-                                <option value="existing" {% if coupon.customer_type == 'existing' %}selected{% endif %}>
+
+                                <option value="existing"
+                                        {% if coupon.customer_type == 'existing' %}selected{% endif %}>
                                     Existing Customers
                                 </option>
+
                             </select>
                         </div>
 
+                        <!-- Order Type -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Order Type</label>
+
                             <select name="order_type" class="form-select">
-                                <option value="all" {% if coupon.order_type == 'all' %}selected{% endif %}>
+
+                                <option value="all"
+                                        {% if coupon.order_type == 'all' %}selected{% endif %}>
                                     All Orders
                                 </option>
-                                <option value="store" {% if coupon.order_type == 'store' %}selected{% endif %}>
+
+                                <option value="store"
+                                        {% if coupon.order_type == 'store' %}selected{% endif %}>
                                     Pickup Orders
                                 </option>
-                                <option value="home" {% if coupon.order_type == 'home' %}selected{% endif %}>
+
+                                <option value="home"
+                                        {% if coupon.order_type == 'home' %}selected{% endif %}>
                                     Delivery Orders
                                 </option>
+
                             </select>
                         </div>
 
+                        <!-- Total Usage Limit -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Total Usage Limit</label>
+
                             <input type="number"
                                    name="total_usage_limit"
                                    class="form-control"
@@ -479,8 +526,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    placeholder="Unlimited">
                         </div>
 
+                        <!-- Per Customer Limit -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Per Customer Limit</label>
+
                             <input type="number"
                                    name="per_customer_limit"
                                    class="form-control"
@@ -489,8 +538,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Start Date -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Start Date</label>
+
                             <input type="date"
                                    name="start_date"
                                    class="form-control"
@@ -498,8 +549,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Expiry Date -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Expiry Date</label>
+
                             <input type="date"
                                    name="expiry_date"
                                    class="form-control"
@@ -507,13 +560,65 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+
+                        <!-- Advanced Settings -->
                         <div class="col-12 mt-4">
+
                             <h5 class="fw-bold mb-2">Advanced Settings</h5>
+
                             <hr class="mt-0">
+
                         </div>
 
-                        <!-- Specific Services -->
+                        <!-- First Row: Status -->
                         <div class="col-md-6">
+
+                            <label class="form-label fw-bold">Status</label>
+
+                            <select name="status" class="form-select">
+
+                                <option value="active"
+                                        {% if coupon.status == 'active' %}selected{% endif %}>
+                                    Active
+                                </option>
+
+                                <option value="inactive"
+                                        {% if coupon.status == 'inactive' %}selected{% endif %}>
+                                    Inactive
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- First Row: Visibility -->
+                        <div class="col-md-6">
+
+                            <label class="form-label fw-bold">Visibility</label>
+
+                            <select name="is_visible" class="form-select">
+
+                                <option value="True"
+                                        {% if coupon.is_visible %}selected{% endif %}>
+                                    Show
+                                </option>
+
+                                <option value="False"
+                                        {% if not coupon.is_visible %}selected{% endif %}>
+                                    Hide
+                                </option>
+
+                            </select>
+
+                            <small class="text-body-tertiary">
+                                Choose whether customers can see this coupon.
+                            </small>
+
+                        </div>
+
+                        <!-- Second Row: Specific Services -->
+                        <div class="col-12">
+
                             <label class="form-label fw-bold">Specific Services</label>
 
                             <div class="service-multiselect"
@@ -522,8 +627,11 @@ document.addEventListener("DOMContentLoaded", function () {
                                 <button type="button"
                                         class="service-select-trigger"
                                         aria-expanded="false">
+
                                     <span data-selected-text>Select services</span>
+
                                     <i class="fas fa-chevron-down"></i>
+
                                 </button>
 
                                 <div class="service-select-menu">
@@ -537,6 +645,7 @@ document.addEventListener("DOMContentLoaded", function () {
                                     <div class="service-options-list">
 
                                         {% for service in services %}
+
                                         <label class="service-option"
                                                data-service-option>
 
@@ -548,6 +657,7 @@ document.addEventListener("DOMContentLoaded", function () {
                                             <span>{{ service }}</span>
 
                                         </label>
+
                                         {% endfor %}
 
                                     </div>
@@ -563,25 +673,14 @@ document.addEventListener("DOMContentLoaded", function () {
                             <small class="text-body-tertiary">
                                 Leave empty for all services.
                             </small>
-                        </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Status</label>
-
-                            <select name="status" class="form-select">
-                                <option value="active" {% if coupon.status == 'active' %}selected{% endif %}>
-                                    Active
-                                </option>
-                                <option value="inactive" {% if coupon.status == 'inactive' %}selected{% endif %}>
-                                    Inactive
-                                </option>
-                            </select>
                         </div>
 
                     </div>
 
                 </div>
 
+                <!-- Footer -->
                 <div class="modal-footer border-0 px-4 pb-4">
 
                     <button class="btn btn-link text-danger"
@@ -605,8 +704,6 @@ document.addEventListener("DOMContentLoaded", function () {
 </div>
 
 {% endfor %}
-
-
 <!-- ====================================== -->
 <!-- ADD COUPON MODAL -->
 <!-- ====================================== -->
@@ -626,6 +723,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 {% csrf_token %}
 
+                <!-- Header -->
                 <div class="modal-header px-4 pt-4 border-0">
 
                     <h4 class="mb-0">Create New Coupon</h4>
@@ -637,12 +735,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 </div>
 
+                <!-- Body -->
                 <div class="modal-body px-4">
 
                     <div class="row g-3">
 
+                        <!-- Coupon Code -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Coupon Code</label>
+
                             <input class="form-control text-uppercase"
                                    type="text"
                                    name="code"
@@ -650,8 +751,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Coupon Title -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Coupon Title</label>
+
                             <input class="form-control"
                                    type="text"
                                    name="title"
@@ -659,16 +762,20 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Description -->
                         <div class="col-12">
                             <label class="form-label fw-bold">Description</label>
+
                             <textarea class="form-control"
                                       name="description"
                                       rows="2"
                                       placeholder="Enter coupon description"></textarea>
                         </div>
 
+                        <!-- Discount Type -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Discount Type</label>
+
                             <select class="form-select"
                                     name="discount_type"
                                     required>
@@ -677,8 +784,10 @@ document.addEventListener("DOMContentLoaded", function () {
                             </select>
                         </div>
 
+                        <!-- Discount Value -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Discount Value</label>
+
                             <input class="form-control"
                                    type="number"
                                    name="discount_value"
@@ -688,8 +797,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Maximum Discount -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Maximum Discount (₹)</label>
+
                             <input class="form-control"
                                    type="number"
                                    name="max_discount"
@@ -698,8 +809,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    placeholder="Optional">
                         </div>
 
+                        <!-- Minimum Order Amount -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Minimum Order Amount (₹)</label>
+
                             <input class="form-control"
                                    type="number"
                                    name="min_order_amount"
@@ -709,8 +822,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Customer Type -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Customer Type</label>
+
                             <select class="form-select" name="customer_type">
                                 <option value="all">All Customers</option>
                                 <option value="new">New Customers</option>
@@ -718,8 +833,10 @@ document.addEventListener("DOMContentLoaded", function () {
                             </select>
                         </div>
 
+                        <!-- Order Type -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Order Type</label>
+
                             <select class="form-select" name="order_type">
                                 <option value="all">All Orders</option>
                                 <option value="store">Pickup Orders</option>
@@ -727,8 +844,10 @@ document.addEventListener("DOMContentLoaded", function () {
                             </select>
                         </div>
 
+                        <!-- Total Usage Limit -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Total Usage Limit</label>
+
                             <input class="form-control"
                                    type="number"
                                    name="total_usage_limit"
@@ -736,8 +855,10 @@ document.addEventListener("DOMContentLoaded", function () {
                                    placeholder="Leave empty for unlimited">
                         </div>
 
+                        <!-- Per Customer Limit -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Per Customer Limit</label>
+
                             <input class="form-control"
                                    type="number"
                                    name="per_customer_limit"
@@ -746,29 +867,59 @@ document.addEventListener("DOMContentLoaded", function () {
                                    required>
                         </div>
 
+                        <!-- Start Date -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Start Date</label>
+
                             <input class="form-control"
                                    type="date"
                                    name="start_date"
                                    required>
                         </div>
 
+                        <!-- Expiry Date -->
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Expiry Date</label>
+
                             <input class="form-control"
                                    type="date"
                                    name="expiry_date"
                                    required>
                         </div>
 
+                        <!-- Advanced Settings Heading -->
                         <div class="col-12 mt-4">
                             <h5 class="fw-bold mb-2">Advanced Settings</h5>
                             <hr class="mt-0">
                         </div>
 
-                        <!-- Specific Services -->
+                        <!-- First Row: Status -->
                         <div class="col-md-6">
+                            <label class="form-label fw-bold">Status</label>
+
+                            <select class="form-select" name="status">
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+
+                        <!-- First Row: Visibility -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Visibility</label>
+
+                            <select class="form-select" name="is_visible">
+                                <option value="True" selected>Show</option>
+                                <option value="False">Hide</option>
+                            </select>
+
+                            <small class="text-body-tertiary">
+                                Choose whether customers can see this coupon.
+                            </small>
+                        </div>
+
+                        <!-- Second Row: Specific Services -->
+                        <div class="col-12">
+
                             <label class="form-label fw-bold">Specific Services</label>
 
                             <div class="service-multiselect"
@@ -777,8 +928,11 @@ document.addEventListener("DOMContentLoaded", function () {
                                 <button type="button"
                                         class="service-select-trigger"
                                         aria-expanded="false">
+
                                     <span data-selected-text>Select services</span>
+
                                     <i class="fas fa-chevron-down"></i>
+
                                 </button>
 
                                 <div class="service-select-menu">
@@ -792,6 +946,7 @@ document.addEventListener("DOMContentLoaded", function () {
                                     <div class="service-options-list">
 
                                         {% for service in services %}
+
                                         <label class="service-option"
                                                data-service-option>
 
@@ -802,6 +957,7 @@ document.addEventListener("DOMContentLoaded", function () {
                                             <span>{{ service }}</span>
 
                                         </label>
+
                                         {% endfor %}
 
                                     </div>
@@ -817,21 +973,14 @@ document.addEventListener("DOMContentLoaded", function () {
                             <small class="text-body-tertiary">
                                 Leave empty for all services.
                             </small>
-                        </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Status</label>
-
-                            <select class="form-select" name="status">
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
-                            </select>
                         </div>
 
                     </div>
 
                 </div>
 
+                <!-- Footer -->
                 <div class="modal-footer border-0 px-4 pb-4">
 
                     <button type="button"
@@ -840,7 +989,8 @@ document.addEventListener("DOMContentLoaded", function () {
                         Cancel
                     </button>
 
-                    <button type="submit" class="btn btn-primary px-5">
+                    <button type="submit"
+                            class="btn btn-primary px-5">
                         Create Coupon
                     </button>
 
@@ -853,7 +1003,6 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
 
 </div>
-
 
 <!-- ====================================== -->
 <!-- DELETE CONFIRMATION -->

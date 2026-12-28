@@ -3084,9 +3084,13 @@ def admin_order_detail(request, pk):
         gst_rate = Decimal(str(gst_settings.default_gst_rate))
 
         # Service subtotal + delivery charge
-        gst_base_amount = (
-            service_subtotal +
-            (order.delivery_charge or Decimal('0.00'))
+        coupon_discount = Decimal(str(order.discount_amount or 0))
+
+        gst_base_amount = max(
+            Decimal('0.00'),
+            service_subtotal
+            + (order.delivery_charge or Decimal('0.00'))
+            - coupon_discount
         )
 
         if gst_settings.price_includes_gst:
@@ -3261,6 +3265,12 @@ def admin_order_detail(request, pk):
         (charge.amount or Decimal('0.00'))
         for charge in product_extra_charges
     )
+    # ==========================================
+# COUPON DISCOUNT
+# ==========================================
+
+    coupon_discount = order.discount_amount or Decimal('0.00')
+    applied_coupon = order.coupon
 
     # ==========================================
     # MANUAL EXTRA CHARGES
@@ -5103,6 +5113,7 @@ def add_coupon(request):
 
     order_type = request.POST.get('order_type', 'all').strip()
     status = request.POST.get('status', 'active').strip()
+    is_visible = request.POST.get('is_visible') == 'True'
     allow_stacking = request.POST.get('allow_stacking') == 'on'
 
     if not code or not title or not discount_type or not discount_value:
@@ -5183,6 +5194,7 @@ def add_coupon(request):
         order_type=order_type,
         allow_stacking=allow_stacking,
         status=status,
+        is_visible=is_visible,
     )
 
     coupon.specific_services.set(request.POST.getlist('specific_services'))
@@ -5229,6 +5241,10 @@ def update_coupon(request, coupon_id):
 
     order_type = request.POST.get('order_type', 'all').strip()
     status = request.POST.get('status', 'active').strip()
+
+    # Coupon visibility
+    is_visible = request.POST.get('is_visible') == 'True'
+
     allow_stacking = request.POST.get('allow_stacking') == 'on'
 
     if not code or not title or not discount_type or not discount_value:
@@ -5292,9 +5308,13 @@ def update_coupon(request, coupon_id):
             return redirect('admin_coupons')
 
     except (ValueError, InvalidOperation, TypeError):
-        messages.error(request, 'Please enter valid discount, amount, limit and date values.')
+        messages.error(
+            request,
+            'Please enter valid discount, amount, limit and date values.'
+        )
         return redirect('admin_coupons')
 
+    # Update coupon fields
     coupon.code = code
     coupon.title = title
     coupon.description = description
@@ -5310,11 +5330,17 @@ def update_coupon(request, coupon_id):
     coupon.order_type = order_type
     coupon.allow_stacking = allow_stacking
     coupon.status = status
+    coupon.is_visible = is_visible
 
     coupon.save()
 
-    coupon.specific_services.set(request.POST.getlist('specific_services'))
-    coupon.specific_customers.set(request.POST.getlist('specific_customers'))
+    # Update specific services and customers
+    coupon.specific_services.set(
+        request.POST.getlist('specific_services')
+    )
+    coupon.specific_customers.set(
+        request.POST.getlist('specific_customers')
+    )
 
     log_activity(
         actor_name=request.user.get_username(),
@@ -5324,7 +5350,11 @@ def update_coupon(request, coupon_id):
         comment=f"Coupon '{code}' updated successfully."
     )
 
-    messages.success(request, f'Coupon "{code}" updated successfully.')
+    messages.success(
+        request,
+        f'Coupon "{code}" updated successfully.'
+    )
+
     return redirect('admin_coupons')
 
 def toggle_coupon_status(request, coupon_id):
