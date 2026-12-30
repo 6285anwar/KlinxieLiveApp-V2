@@ -1365,6 +1365,22 @@ def order_detail(request, order_id):
     # ORDER SUMMARY
     # ==========================================
 
+        # ==========================================
+    # DISPLAY DELIVERY TYPE
+    # ==========================================
+
+    if order.ready_delivery_method == 'india_post_pickup':
+        display_delivery_type = 'Home Delivery'
+
+    elif order.ready_delivery_method == 'service_centre_pickup':
+        display_delivery_type = 'Pickup Delivery'
+
+    elif order.delivery_type == 'home':
+        display_delivery_type = 'Home Delivery'
+
+    else:
+        display_delivery_type = 'Pickup Delivery'
+
     steps = build_steps(order)
 
     subtotal = sum(
@@ -1572,6 +1588,7 @@ def order_detail(request, order_id):
         {
             'order': order,
             'customer': customer,
+            'display_delivery_type': display_delivery_type,
 
             # ORDER ITEMS
             'items': items,

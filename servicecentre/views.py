@@ -957,15 +957,19 @@ def sc_status_video_upload(request, token):
                 note=locked.note,
                 updated_by='Service Centre'
             )
-
             # ======================================
             # READY FOR DELIVERY
             # ======================================
 
             if locked.status == 'ready_for_delivery':
 
-                order.order_status = 'Shipped'
                 order.ready_delivery_method = locked.delivery_method
+
+                if locked.delivery_method == 'service_centre_pickup':
+                    order.order_status = 'Ready'
+
+                elif locked.delivery_method == 'india_post_pickup':
+                    order.order_status = 'Shipped'
 
                 order.save(update_fields=[
                     'order_status',
@@ -984,7 +988,6 @@ def sc_status_video_upload(request, token):
                     ),
                     updated_by='Service Centre'
                 )
-
         # ==========================================
         # SUCCESS RESPONSE
         # ==========================================

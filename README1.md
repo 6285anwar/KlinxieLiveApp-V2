@@ -1,3 +1,20 @@
+# 30-12-2026
+>>servicecentre/views.py
+def sc_status_video_upload(request, token):
+>>app/views.py
+def order_detail(request, order_id):
+
+>>templates
+templates/order_list.html
+templates/order_list.html
+
+
+* Pending Task – India Post Delivery
+------------------------------------------
+" The India Post Delivery section on the Service Centre Order Detail page currently redirects to a separate page displaying the From and To addresses. This section needs to be updated later."
+
+
+
 # 26-12-2026 & 28-12-2026 (coupon updates)
 Add templates
 templates/admin/admin_coupons.html

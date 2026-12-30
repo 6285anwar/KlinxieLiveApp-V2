@@ -141,10 +141,16 @@
                 {{ order.payment_status }}
             </span>
 
-            <span class="px-3 py-1.5 rounded-full text-xs font-semibold
-                {% if order.delivery_type == 'home' %}bg-purple-100 text-purple-700
+                      <span class="px-3 py-1.5 rounded-full text-xs font-semibold
+                {% if display_delivery_type == 'Home Delivery' %}bg-purple-100 text-purple-700
                 {% else %}bg-gray-100 text-gray-600{% endif %}">
-                {% if order.delivery_type == 'home' %}🏠 Home Delivery{% else %}🏪 Store Pickup{% endif %}
+
+                {% if display_delivery_type == 'Home Delivery' %}
+                    🏠 Home Delivery
+                {% else %}
+                    🏪 Pickup Delivery
+                {% endif %}
+
             </span>
         </div>
     </div>

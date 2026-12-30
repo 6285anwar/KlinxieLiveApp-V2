@@ -251,21 +251,23 @@
                     </div>
 
 
-                    <div>
-                        <p class="text-xs text-gray-400 mb-1">
-                            Delivery Type
-                        </p>
+<div>
+    <p class="text-xs text-gray-400 mb-1">
+        Delivery Type
+    </p>
 
-                        <p class="text-sm font-medium text-gray-800">
-                            {% if order.delivery_type == 'home' %}
-                                🏠 Home Delivery
-                            {% else %}
-                                🏪 Store Pickup
-                            {% endif %}
-                        </p>
-                    </div>
-
-
+    <p class="text-sm font-medium text-gray-800">
+        {% if order.ready_delivery_method == 'india_post_pickup' %}
+            🏠 Home Delivery
+        {% elif order.ready_delivery_method == 'service_centre_pickup' %}
+            🏪 Pickup Delivery
+        {% elif order.delivery_type == 'home' %}
+            🏠 Home Delivery
+        {% else %}
+            🏪 Pickup Delivery
+        {% endif %}
+    </p>
+</div>
                     <div>
                         <p class="text-xs text-gray-400 mb-1">
                             Grand Total
